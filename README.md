@@ -1,0 +1,58 @@
+# FUSION
+
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-lightgrey)](LICENSE)
+
+FUSION liga três IAs em rodadas divergentes automáticas que se atacam e constroem uma ideia do começo ao fim, a partir de uma semente plantada pelo dono. O portal é o GitHub: a semente vira issue, as rodadas vivem em PR, comentários e checks, e a proteção de branch segura todos, inclusive as IAs.
+
+O diferencial é a [Auditoria Sentinela](https://github.com/gazzire/auditoria-sentinela) dentro do FUSION, como juíza embutida de cada rodada. Debate entre IAs já existe; juiz de código determinístico dentro do processo, não.
+
+## Papéis do trio
+
+- **Claude pensa:** desenho, arquitetura, ataque fundo de lógica e, no fim, revisão final como divisor de mares para a melhoria.
+- **Gemini interpela:** visão de fora, pergunta o que ninguém perguntou, ataca a premissa antes e depois da construção.
+- **Muse executa e prova:** constrói, roda testes, confere na fonte, opera o GitHub. O ataque dela é reprodução, não opinião.
+
+Quem executa não aprova o próprio trabalho. As três se atacam, cada uma do seu lugar.
+
+## A rodada
+
+1. **Semente fechada:** ideia, invariantes e critério de pronto. Sem invariante declarada, o motor não parte.
+2. **Claude arquiteta:** desenho quebrado em fatias com interfaces fechadas.
+3. **Gemini interpela o desenho** antes de qualquer código.
+4. **Muse constrói e prova:** fatia por fatia, com testes e conferência na fonte.
+5. **Ataque cruzado completo:** cada ataque traz reprodução da falha ou declaração explícita de nenhuma falha.
+6. **Conjunto escondido:** parte dos ataques fica guardada e só roda no fim.
+7. **Sentinela julga cada rodada**, em versão fixada na semente. Escape bloqueia.
+8. **Revisão final do Claude:** a melhoria volta para a rodada e passa pelo ataque dos outros dois e pela Sentinela. O revisor final propõe, não decreta.
+9. **Consenso:** divergência com reprodução reabre a rodada; sem reprodução, vira limite declarado com dissenso registrado.
+10. **Parada e fusão:** duas rodadas limpas seguidas, conjunto escondido limpo e consenso dos três chamam o dono. Fusão e publicação só com ordem do dono. Teto de 100 rodadas por semente.
+
+## Regra de fronteira
+
+O repositório da Sentinela não é alterado pelo FUSION: nada de commit, branch ou mudança lá. O FUSION é projeto e repositório separados e consome a Sentinela como dependência em versão fixada, só leitura.
+
+## Estado
+
+Protótipo local provado em 17/12/2026 com agente simulado: semente de prova de ponta a ponta, 2 rodadas limpas com juiz OK, conjunto escondido com 0 escapes em 2 casos, consenso dos três e pronto para o dono. Adaptadores reais entram um por vez, sem mudar o motor.
+
+## Como rodar a prova
+
+Pré-requisito: a Auditoria Sentinela em uma pasta local ou instalada. Aponte `FUSION_SENTINELA` para a pasta que contém `sentinela.py`, ou deixe os dois repositórios lado a lado.
+
+```bash
+cd prototipo
+FUSION_SENTINELA=/caminho/para/auditoria-sentinela python3 motor.py sementes/semente-de-prova.json
+```
+
+Testes:
+
+```bash
+FUSION_SENTINELA=/caminho/para/auditoria-sentinela python3 -m unittest discover -s testes -v
+```
+
+## Documentos
+
+- [Desenho oficial](FUSION-DESENHO-OFICIAL.md): a especificação aprovada pelo dono.
+- `prototipo/`: motor de rodadas, juiz Sentinela somente leitura, contrato dos adaptadores e semente de prova.
+
+Projeto de André Luiz Gazire Maia ([GAZIRE.inc](https://github.com/gazzire)). Licença [MIT](LICENSE).

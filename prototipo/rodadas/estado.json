@@ -1,18 +1,1 @@
-{
- "estado": "corrigir_escape",
- "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
- "rodadas": 3,
- "tarefa_muse": "rodada-003-corrigir-diario-modo",
- "motivo_parada": "rodada 003 com escape confirmado B1: diario reaproveita resultado simulado em papel real",
- "avisos": [
-  "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
- ],
- "rodadas_limpas_seguidas": 0,
- "ultima_rodada": {
-  "numero": 3,
-  "escapes": 1,
-  "juiz": "OK",
-  "conjunto_escondido": "limpo",
-  "limpa": false
- }
-}
+{"avisos":["interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"],"estado":"aguardando_ataque_claude","motivo_parada":"correcao do escape B1 entregue pela Muse: diario por modo, selo conferido na origem e diario versionado marcado como simulado; aguarda o ataque do Claude","rodadas":3,"rodadas_limpas_seguidas":0,"semente":"Criar todo o processo do FUSION e interligar todas as IAs","tarefa_muse":null,"ultima_rodada":{"conjunto_escondido":"limpo","escapes":1,"juiz":"OK","limpa":false,"numero":3}}

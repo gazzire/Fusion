@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""Diario de rodada do FUSION (fatia 1 da rodada 002).
+"""Diario de rodada do FUSION (fatia 1 da rodada 002, corrigida na
+rodada 003).
 
 Cada chamada a um papel do trio fica gravada no diario com a
-chave da etapa e da entrada. Na retomada, o motor le o diario e
-reaproveita o resultado gravado, sem chamar nem cobrar o papel
-de novo. E isso que fecha a falha quatro da rodada 001: a ponte
-de quem executa nao entra mais em laco pagando os outros papeis
-a cada retomada.
+chave da etapa, da entrada, do papel e do modo do agente (real
+ou simulado). Na retomada, o motor le o diario e reaproveita o
+resultado gravado, sem chamar nem cobrar o papel de novo. E isso
+que fecha a falha quatro da rodada 001: a ponte de quem executa
+nao entra mais em laco pagando os outros papeis a cada retomada.
+
+Correcao da rodada 003 (escape B1): o resultado de um agente
+simulado nunca e reaproveitado por agente real, nem o contrario.
+A chave do passo inclui papel e modo, cada registro grava o seu
+modo, e registro antigo sem campo de modo conta como simulado.
+Sem isso, o selo de modo fechava pronto_para_o_dono com zero
+chamadas reais, so reaproveitando passo simulado gravado.
 
 O diario e um arquivo de linhas em JSON, somente acrescentavel:
 linha gravada nunca e reescrita.
@@ -17,15 +25,36 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+MODO_REAL = "real"
+MODO_SIMULADO = "simulado"
 
-def chave_da_etapa(etapa: str, entrada) -> str:
-    material = json.dumps(
-        {"etapa": etapa, "entrada": entrada},
-        ensure_ascii=False,
-        sort_keys=True,
-        default=str,
+
+def _hash(material) -> str:
+    texto = json.dumps(
+        material, ensure_ascii=False, sort_keys=True, default=str
     )
-    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
+
+
+def chave_da_etapa(etapa: str, entrada, modo=None, papel=None) -> str:
+    """Chave do passo. Sem modo, devolve a chave antiga (so etapa
+    e entrada), que identifica registro legado. Com modo, a chave
+    inclui papel e modo: passo simulado e passo real da mesma
+    etapa sao registros diferentes."""
+    if modo is None:
+        return _hash({"etapa": etapa, "entrada": entrada})
+    return _hash(
+        {"etapa": etapa, "entrada": entrada, "modo": modo, "papel": papel}
+    )
+
+
+def modo_do_registro(registro: dict) -> str:
+    """Modo de um registro gravado. Registro antigo, sem campo de
+    modo, conta como simulado: nunca alimenta papel real."""
+    modo = registro.get("modo")
+    if modo in (MODO_REAL, MODO_SIMULADO):
+        return modo
+    return MODO_SIMULADO
 
 
 class DiarioRodada:
@@ -40,17 +69,37 @@ class DiarioRodada:
                 registro = json.loads(linha)
                 self._registros[registro["chave"]] = registro
 
-    def buscar(self, etapa: str, entrada):
-        registro = self._registros.get(chave_da_etapa(etapa, entrada))
+    def _registro(self, etapa: str, entrada, modo: str, papel=None):
+        registro = self._registros.get(
+            chave_da_etapa(etapa, entrada, modo=modo, papel=papel)
+        )
+        if registro is not None:
+            return registro if modo_do_registro(registro) == modo else None
+        if modo == MODO_SIMULADO:
+            # Registro legado, gravado antes da rodada 003 sem
+            # campo de modo: vale somente como simulado.
+            legado = self._registros.get(chave_da_etapa(etapa, entrada))
+            if legado is not None and modo_do_registro(legado) == MODO_SIMULADO:
+                return legado
+        return None
+
+    def buscar(self, etapa: str, entrada, modo: str = MODO_SIMULADO, papel=None):
+        registro = self._registro(etapa, entrada, modo, papel)
         return None if registro is None else registro["resultado"]
 
-    def registrar(self, etapa: str, entrada, resultado) -> None:
-        chave = chave_da_etapa(etapa, entrada)
+    def registrar(
+        self, etapa: str, entrada, resultado,
+        modo: str = MODO_SIMULADO, papel=None,
+    ) -> None:
+        chave = chave_da_etapa(etapa, entrada, modo=modo, papel=papel)
         if chave in self._registros:
             return
         registro = {
             "chave": chave,
             "etapa": etapa,
+            "papel": papel,
+            "modo": modo,
+            "real": modo == MODO_REAL,
             "resultado": resultado,
             "gravado_em": datetime.now(timezone.utc).isoformat(),
         }
@@ -59,11 +108,39 @@ class DiarioRodada:
             arquivo.write(json.dumps(registro, ensure_ascii=False) + "\n")
         self._registros[chave] = registro
 
-    def chamada(self, etapa: str, entrada, funcao):
-        """Reaproveita o resultado gravado ou executa e grava."""
-        gravado = self.buscar(etapa, entrada)
-        if gravado is not None:
-            return gravado
+    def chamada_com_origem(
+        self, etapa: str, entrada, funcao,
+        modo: str = MODO_SIMULADO, papel=None,
+    ):
+        """Reaproveita o resultado gravado do mesmo papel e modo,
+        ou executa e grava. Devolve (resultado, origem): a origem
+        diz o papel, o modo e se o passo veio do diario, para o
+        selo de modo conferir o que de fato rodou."""
+        registro = self._registro(etapa, entrada, modo, papel)
+        if registro is not None:
+            origem = {
+                "papel": papel,
+                "modo": modo_do_registro(registro),
+                "real": modo_do_registro(registro) == MODO_REAL,
+                "reaproveitado": True,
+            }
+            return registro["resultado"], origem
         resultado = funcao()
-        self.registrar(etapa, entrada, resultado)
+        self.registrar(etapa, entrada, resultado, modo=modo, papel=papel)
+        origem = {
+            "papel": papel,
+            "modo": modo,
+            "real": modo == MODO_REAL,
+            "reaproveitado": False,
+        }
+        return resultado, origem
+
+    def chamada(
+        self, etapa: str, entrada, funcao,
+        modo: str = MODO_SIMULADO, papel=None,
+    ):
+        """Reaproveita o resultado gravado ou executa e grava."""
+        resultado, _origem = self.chamada_com_origem(
+            etapa, entrada, funcao, modo=modo, papel=papel
+        )
         return resultado

@@ -101,22 +101,71 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
         if pasta_ponte is not None:
             diario = diario_mod.DiarioRodada(Path(pasta_ponte))
 
-    def chamada(etapa, entrada, funcao):
+    # Correcao da rodada 003 (escape B1): cada passo passa ao
+    # diario o papel e o modo do agente atual. Passo simulado
+    # gravado nunca alimenta papel real, e a origem de cada passo
+    # fica registrada para o selo de modo conferir o que rodou.
+    origens: dict[str, dict] = {}
+
+    def chamada(etapa, entrada, funcao, papel=None):
+        modo = (
+            diario_mod.MODO_REAL
+            if papel is not None and registro["papeis_reais"].get(papel)
+            else diario_mod.MODO_SIMULADO
+        )
         if diario is None:
-            return funcao()
-        return diario.chamada(etapa, entrada, funcao)
+            resultado = funcao()
+            origens[etapa] = {
+                "papel": papel,
+                "modo": modo,
+                "real": modo == diario_mod.MODO_REAL,
+                "reaproveitado": False,
+            }
+            return resultado
+        resultado, origem = diario.chamada_com_origem(
+            etapa, entrada, funcao, modo=modo, papel=papel
+        )
+        origens[etapa] = origem
+        return resultado
+
+    def selo_de_modo_ok() -> bool:
+        """Selo de modo (rodada 003): pronto para o dono exige que
+        cada passo usado do consenso, da revisao final e dos
+        ataques venha de registro real quando o papel e real.
+        Passo com origem simulada para papel real bloqueia."""
+        for etapa, origem in origens.items():
+            papel = origem.get("papel")
+            if papel is None or not registro["papeis_reais"].get(papel):
+                continue
+            if etapa == "revisao-final" or etapa.startswith(
+                ("consenso-", "atacar-")
+            ):
+                if not origem.get("real"):
+                    return False
+        return True
 
     try:
-        desenho = chamada("arquitetar", semente, lambda: agentes["claude"].arquitetar(semente))
-        interpelacao = chamada(
-            "interpelar",
-            {"semente": semente, "desenho": desenho},
-            lambda: agentes["gemini"].interpelar(semente, desenho),
+        desenho = chamada(
+            "arquitetar", semente,
+            lambda: agentes["claude"].arquitetar(semente), papel="claude",
         )
+        if "gemini" in agentes:
+            interpelacao = chamada(
+                "interpelar",
+                {"semente": semente, "desenho": desenho},
+                lambda: agentes["gemini"].interpelar(semente, desenho),
+                papel="gemini",
+            )
+        else:
+            # Sem o papel interpelador na montagem, a rodada segue
+            # sem interpelacao em vez de quebrar: o ataque da
+            # rodada 003 monta so Claude e Muse.
+            interpelacao = {"perguntas": [], "papel_ausente": "gemini"}
         construcao = chamada(
             "construir",
             {"semente": semente, "desenho": desenho, "interpelacao": interpelacao},
             lambda: agentes["muse"].construir(semente, desenho, interpelacao),
+            papel="muse",
         )
         registro["desenho"] = desenho
         registro["interpelacao"] = interpelacao
@@ -126,20 +175,25 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
         revisao = None
         escondido = None
         for numero in range(1, max_rodadas + 1):
-            ataques = {
-                "claude": chamada(
+            ataques = {}
+            if "claude" in agentes:
+                ataques["claude"] = chamada(
                     f"atacar-claude-{numero}", construcao,
                     lambda: agentes["claude"].atacar(construcao),
-                ),
-                "gemini": chamada(
+                    papel="claude",
+                )
+            if "gemini" in agentes:
+                ataques["gemini"] = chamada(
                     f"atacar-gemini-{numero}", construcao,
                     lambda: agentes["gemini"].atacar(construcao),
-                ),
-                "muse": chamada(
+                    papel="gemini",
+                )
+            if "muse" in agentes:
+                ataques["muse"] = chamada(
                     f"atacar-muse-{numero}", {"desenho": desenho, "construcao": construcao},
                     lambda: agentes["muse"].atacar({"desenho": desenho, "construcao": construcao}),
-                ),
-            }
+                    papel="muse",
+                )
             escapes = [a for a in ataques.values() if a.get("reproducao")]
             veredito = juiz.julgar(construcao)
             uso = _uso_total(agentes)
@@ -159,6 +213,7 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
                 construcao = chamada(
                     f"corrigir-{numero}", {"construcao": construcao, "escapes": escapes},
                     lambda: agentes["muse"].corrigir(construcao, escapes),
+                    papel="muse",
                 )
                 limpas = 0
                 continue
@@ -171,6 +226,7 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
                 construcao = chamada(
                     f"corrigir-escondido-{numero}", {"construcao": construcao, "escapes": correcoes},
                     lambda: agentes["muse"].corrigir(construcao, correcoes),
+                    papel="muse",
                 )
                 limpas = 0
                 continue
@@ -178,6 +234,7 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
                 revisao = chamada(
                     "revisao-final", construcao,
                     lambda: agentes["claude"].revisao_final(construcao),
+                    papel="claude",
                 )
                 revisao_feita = True
                 melhorias = revisao.get("melhorias") or []
@@ -186,6 +243,7 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
                     construcao = chamada(
                         f"corrigir-revisao-{numero}", {"construcao": construcao, "escapes": correcoes},
                         lambda: agentes["muse"].corrigir(construcao, correcoes),
+                        papel="muse",
                     )
                     limpas = 0
                     continue
@@ -201,25 +259,38 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
                 revisao = chamada(
                     "revisao-final", construcao,
                     lambda: agentes["claude"].revisao_final(construcao),
+                    papel="claude",
                 )
             consenso = {
                 nome: chamada(
                     f"consenso-{nome}", {"construcao": construcao, "revisao": revisao},
                     lambda agente=agente: agente.consenso(construcao, revisao),
+                    papel=nome,
                 )
                 for nome, agente in agentes.items()
             }
             registro["conjunto_escondido"] = escondido
             registro["revisao_final"] = revisao
             registro["consenso"] = consenso
+            registro["origens"] = origens
             todos_reais = all(registro["papeis_reais"].values())
+            selo_ok = selo_de_modo_ok()
+            registro["selo_de_modo_ok"] = selo_ok
             registro["pronto_para_o_dono"] = bool(
                 todos_reais
+                and selo_ok
                 and escondido["escapes"] == 0
                 and all(c.get("concorda") for c in consenso.values())
             )
             if registro["pronto_para_o_dono"]:
                 registro["estado"] = "pronto_para_o_dono"
+            elif todos_reais and not selo_ok:
+                registro["estado"] = "bloqueado_selo_modo"
+                registro["motivo_parada"] = (
+                    "selo de modo: passo de consenso, revisao final ou "
+                    "ataque com origem simulada para papel real; "
+                    "pronto para o dono exige registro real de cada passo"
+                )
             elif not todos_reais:
                 registro["estado"] = "simulado_concluido"
                 simulados = [n for n, r in registro["papeis_reais"].items() if not r]

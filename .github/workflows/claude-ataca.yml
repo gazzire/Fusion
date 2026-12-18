@@ -71,8 +71,32 @@ jobs:
             python -I prototipo/rodadas/rodada-002-claude-ataque.py
           fi
 
-  claude-ataca:
+  gemini-interpela:
     needs: [guarda, julgar]
+    if: needs.guarda.outputs.atacar == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: semente-001
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Gemini interpela pela chave do dono
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -I prototipo/interpelacao_gemini.py
+      - name: Registra a interpelacao
+        run: |
+          git config user.name "fusion-gemini"
+          git config user.email "fusion-gemini@users.noreply.github.com"
+          git add prototipo/rodadas/interpelacao-gemini-*.md
+          git commit -m "FUSION: interpelacao do Gemini registrada" || echo "sem interpelacao para registrar"
+          git push origin semente-001
+
+  claude-ataca:
+    needs: [guarda, julgar, gemini-interpela]
     if: needs.guarda.outputs.atacar == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -99,8 +123,12 @@ jobs:
             raciocinio e faz a revisao final. Leia FUSION-DESENHO-OFICIAL.md,
             a semente em prototipo/sementes/semente-001-fusion.json, o
             estado em prototipo/rodadas/estado.json, o diario em
-            prototipo/rodadas/diario.jsonl e o resultado mais recente da
-            Muse em prototipo/rodadas/resultado-muse-*.json.
+            prototipo/rodadas/diario.jsonl, o resultado mais recente da
+            Muse em prototipo/rodadas/resultado-muse-*.json e a
+            interpelacao mais recente do Gemini em
+            prototipo/rodadas/interpelacao-gemini-*.md. Enfrente cada
+            objecao do Gemini no seu ataque: confirme com reproducao
+            ou declare por que ela nao se confirma.
 
             Sua tarefa nesta rodada:
             1. Invariantes primeiro: declare o respeito a cada invariante

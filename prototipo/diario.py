@@ -29,10 +29,53 @@ MODO_REAL = "real"
 MODO_SIMULADO = "simulado"
 
 
+def _gravavel(caractere: str) -> bool:
+    try:
+        caractere.encode("utf-8")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
+def normalizar_texto(texto: str) -> str:
+    """Texto gravavel em utf-8: substituto isolado vira U+FFFD
+    (escape E9, rodada 007). Funcao pequena duplicada de
+    adaptadores/base.py: o diario nao importa modulo irmao."""
+    try:
+        texto.encode("utf-8")
+        return texto
+    except UnicodeEncodeError:
+        return "".join(
+            caractere if _gravavel(caractere) else "\ufffd"
+            for caractere in texto
+        )
+
+
+def normalizar_estrutura(valor):
+    """Normaliza toda string da estrutura (valores, chaves e
+    listas aninhadas) sem alterar tipo nem ordem (E9)."""
+    if isinstance(valor, str):
+        return normalizar_texto(valor)
+    if isinstance(valor, dict):
+        return {
+            normalizar_texto(chave) if isinstance(chave, str) else chave:
+            normalizar_estrutura(item)
+            for chave, item in valor.items()
+        }
+    if isinstance(valor, list):
+        return [normalizar_estrutura(item) for item in valor]
+    if isinstance(valor, tuple):
+        return tuple(normalizar_estrutura(item) for item in valor)
+    return valor
+
+
 def _hash(material) -> str:
     texto = json.dumps(
         material, ensure_ascii=False, sort_keys=True, default=str
     )
+    # Normalizar antes de codificar: entrada valida gera a
+    # mesma chave de sempre; substituto isolado nao levanta.
+    texto = normalizar_texto(texto)
     return hashlib.sha256(texto.encode("utf-8")).hexdigest()
 
 
@@ -90,10 +133,17 @@ class DiarioRodada:
     def registrar(
         self, etapa: str, entrada, resultado,
         modo: str = MODO_SIMULADO, papel=None,
-    ) -> None:
+    ):
+        """Grava o resultado normalizado e devolve esse mesmo
+        valor: substituto isolado vira U+FFFD antes de montar
+        o registro, para a gravacao nao levantar depois da
+        chamada e a retomada nao chamar o lado de novo (E9)."""
+        etapa = normalizar_texto(etapa) if isinstance(etapa, str) else etapa
+        papel = normalizar_texto(papel) if isinstance(papel, str) else papel
+        resultado = normalizar_estrutura(resultado)
         chave = chave_da_etapa(etapa, entrada, modo=modo, papel=papel)
         if chave in self._registros:
-            return
+            return self._registros[chave]["resultado"]
         registro = {
             "chave": chave,
             "etapa": etapa,
@@ -107,6 +157,7 @@ class DiarioRodada:
         with self.caminho.open("a", encoding="utf-8") as arquivo:
             arquivo.write(json.dumps(registro, ensure_ascii=False) + "\n")
         self._registros[chave] = registro
+        return resultado
 
     def chamada_com_origem(
         self, etapa: str, entrada, funcao,
@@ -126,7 +177,11 @@ class DiarioRodada:
             }
             return registro["resultado"], origem
         resultado = funcao()
-        self.registrar(etapa, entrada, resultado, modo=modo, papel=papel)
+        # Devolve o valor normalizado, o mesmo que fica gravado:
+        # a primeira execucao e a retomada devolvem o mesmo.
+        resultado = self.registrar(
+            etapa, entrada, resultado, modo=modo, papel=papel
+        )
         origem = {
             "papel": papel,
             "modo": modo,

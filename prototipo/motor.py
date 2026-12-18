@@ -307,7 +307,7 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
         registro["pronto_para_o_dono"] = False
     except base.ErroAdaptador as erro:
         registro["estado"] = "parado_adaptador"
-        registro["motivo_parada"] = str(erro)
+        registro["motivo_parada"] = base.normalizar_texto(str(erro))
         registro["pronto_para_o_dono"] = False
 
     registro["uso_total"] = _uso_total(agentes)
@@ -327,6 +327,10 @@ def main() -> int:
     resultado = rodar(semente, agentes, diario=diario)
     resultado["modo"] = args.modo
     resultado["avisos"] = avisos
+    # Normaliza antes de gravar ou imprimir: substituto isolado
+    # vindo de resposta de fora vira U+FFFD e nenhuma gravacao
+    # levanta (escape E9, rodada 007).
+    resultado = base.normalizar_estrutura(resultado)
 
     for rodada in resultado["rodadas"]:
         caminho = PASTA_RODADAS / f"rodada-{rodada['numero']:03d}.json"

@@ -15,9 +15,57 @@ class ErroAdaptador(Exception):
     """Falha fechada de adaptador: sem credencial ou resposta invalida."""
 
 
+def normalizar_texto(texto: str) -> str:
+    """Texto gravavel em utf-8: substituto isolado vira U+FFFD.
+
+    Resposta de adaptador real pode trazer substituto isolado
+    (\\ud800 em JSON valido), que o utf-8 estrito recusa ao
+    gravar ou imprimir. Par substituto valido ja vem unido
+    pelo json.loads em um so caractere gravavel e passa
+    intacto (escape E9, rodada 007)."""
+    try:
+        texto.encode("utf-8")
+        return texto
+    except UnicodeEncodeError:
+        return "".join(
+            caractere if _gravavel(caractere) else "\ufffd"
+            for caractere in texto
+        )
+
+
+def _gravavel(caractere: str) -> bool:
+    try:
+        caractere.encode("utf-8")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
+def normalizar_estrutura(valor):
+    """Normaliza toda string da estrutura (valores, chaves e
+    listas aninhadas) sem alterar tipo nem ordem: substituto
+    isolado vira U+FFFD (escape E9, rodada 007)."""
+    if isinstance(valor, str):
+        return normalizar_texto(valor)
+    if isinstance(valor, dict):
+        return {
+            normalizar_texto(chave) if isinstance(chave, str) else chave:
+            normalizar_estrutura(item)
+            for chave, item in valor.items()
+        }
+    if isinstance(valor, list):
+        return [normalizar_estrutura(item) for item in valor]
+    if isinstance(valor, tuple):
+        return tuple(normalizar_estrutura(item) for item in valor)
+    return valor
+
+
 def extrair_json(texto: str, quem: str) -> dict:
     """Extrai o objeto JSON da resposta da IA. Resposta sem JSON
-    valido nao entra na rodada: a falha e fechada."""
+    valido nao entra na rodada: a falha e fechada. O objeto sai
+    normalizado: substituto isolado vira U+FFFD em toda string,
+    para a gravacao do diario nao levantar depois da chamada
+    (escape E9, rodada 007)."""
     inicio = texto.find("{")
     fim = texto.rfind("}")
     if inicio < 0 or fim <= inicio:
@@ -28,7 +76,7 @@ def extrair_json(texto: str, quem: str) -> dict:
         raise ErroAdaptador(f"{quem} respondeu JSON invalido: {exc}") from exc
     if not isinstance(resultado, dict):
         raise ErroAdaptador(f"{quem} respondeu JSON que nao e objeto")
-    return resultado
+    return normalizar_estrutura(resultado)
 
 
 class AgenteSimulado:

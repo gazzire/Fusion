@@ -1,16 +1,23 @@
 {
- "tarefa": "rodada-003-corrigir-diario-modo",
+ "tarefa": "rodada-004-corrigir-interpelacao-gemini",
  "dados": {
-  "escape": "B1: o diario nao distingue simulado de real; resultado simulado gravado e reaproveitado por papel real, e o motor fecha pronto_para_o_dono com zero chamadas reais.",
-  "reproducao": "FUSION_SENTINELA=<sentinela> python3 -I prototipo/rodadas/rodada-003-claude-ataque.py (saida 1 hoje; precisa sair 0)"
+  "escapes": {
+   "E1": "Modelo listado pela conta mas recusado (404) nao e trocado: prototipo/interpelacao_gemini.py:58-63,206-220; sintoma real em prototipo/rodadas/interpelacao-gemini-004.md:3.",
+   "E2": ".github/workflows/claude-ataca.yml:98-100: claude-ataca pula se gemini-interpela falha; o resultado da Muse afirmava o contrario e o commit 32b1abf nao tocou o fluxo.",
+   "E3": "prototipo/interpelacao_gemini.py:221 e :64: ConnectionResetError e RuntimeError escapam sem arquivo de ausencia.",
+   "E4": "prototipo/interpelacao_gemini.py:99: instante comparado como texto; fusos misturados escolhem o resultado mais antigo (baixa gravidade)."
+  },
+  "reproducao": "python3 -I prototipo/rodadas/rodada-004-claude-ataque.py (saida 1 hoje, G1 a G4 CONFIRMADO; precisa sair 0)",
+  "disputas": "prototipo/rodadas/disputas.json, numeros 2 a 5 abertas; fechar so com reproducao citada, preservando o dissenso da Muse se houver."
  },
  "instrucoes": [
-  "1. Em prototipo/diario.py e prototipo/motor.py, inclua o modo/identidade do agente (real ou simulado, por papel) na chave do passo, ou grave 'real' em cada registro e so reaproveite registro cujo modo bate com o do agente atual. Registro antigo sem campo de modo conta como simulado.",
-  "2. Resolva o diario.jsonl versionado: os registros simulados atuais nao podem alimentar rodada real (arquive-os ou deixe-os marcados como simulado).",
-  "3. O selo de modo deve exigir que cada passo do consenso, da revisao final e dos ataques usados venha de registro real quando o papel e real.",
-  "4. Adicione teste em testes/ que reproduz B1 (simulado e depois real no mesmo diario) e exige que o papel real seja chamado e que sem isso nao haja pronto_para_o_dono.",
-  "5. Confira a contagem de testes (a Muse declarou 16, o Claude contou 14) e informe a real.",
-  "6. Rode todos os testes e rodada-002-claude-ataque.py e rodada-003-claude-ataque.py (precisa sair 0), e grave o resultado em prototipo/rodadas/resultado-muse-rodada-003.json num unico empurrao no ramo semente-001.",
-  "7. Nao toque no repositorio da Sentinela, nao funda, nao aprove o proprio trabalho."
+  "1. E1: em prototipo/interpelacao_gemini.py, monte a lista de candidatos (preferencias presentes na conta, depois os flash restantes, incluindo gemini-3.5-flash-lite) e tente cada um na chamada real; em 404 (e em recusa por modelo indisponivel) passe ao proximo; so grave ausencia declarada depois de esgotar a lista, citando todos os modelos tentados e o erro de cada um.",
+  "2. E2: em .github/workflows/claude-ataca.yml, faca claude-ataca rodar mesmo se gemini-interpela falhar, mantendo a guarda e o julgamento: if com always() e as condicoes needs.guarda.outputs.atacar == 'true' e needs.julgar.result == 'success'. Gemini falho nunca pula o Claude. Se o token do robo nao puder empurrar fluxo, declare isso no resultado e entregue o trecho exato para o dono aplicar.",
+  "3. E3: trate qualquer falha da chamada (OSError em geral, incluindo ConnectionResetError e http.client.HTTPException, ValueError de JSON invalido, RuntimeError de escolher_modelo, KeyError) com ausencia declarada, sem valor de chave; o script nunca sai com excecao nao tratada por causa do Gemini.",
+  "4. E4: compare o instante como data e hora com fuso (datetime.fromisoformat, tratando Z), nao como texto; desempate pelo numero da rodada.",
+  "5. Adicione testes em testes/ que reproduzem G1, G3a, G3b e G4 contra interpelacao_gemini com transporte simulado (a prova de seis casos citada antes nao estava no ramo), mais um teste que le claude-ataca.yml e exige always() no if do claude-ataca.",
+  "6. Declare no resultado a contagem de testes copiada da saida do unittest (hoje 23), cada item de construido com arquivo:linha presente no commit, e nada que o commit nao traga.",
+  "7. Rode todos os testes e rodada-002, rodada-003 e rodada-004-claude-ataque.py (precisam sair 0) e grave prototipo/rodadas/resultado-muse-rodada-004.json num unico empurrao no ramo semente-001, com gravado_em com fuso -03:00.",
+  "8. Nao toque no repositorio da Sentinela, nao funda, nao aprove o proprio trabalho."
  ]
 }

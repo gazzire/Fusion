@@ -165,3 +165,15 @@ pela mao do dono.
 8. Destrave por terceiro dialogo: divergencia sem reproducao
    dos dois lados chama o Gemini para formular a reproducao
    que falta.
+9. Resultado da Muse so afirma o que o commit traz: cada item
+   de `construido` cita arquivo:linha presente no diff, e a
+   contagem de testes vem copiada da saida do `unittest`, nao de
+   memoria (licao da rodada 004: fluxo declarado e nao alterado,
+   25 testes declarados para 23 reais).
+10. Correcao de falha reproduz a falha original ponta a ponta:
+    o teste da correcao faz o caso que quebrou quebrar de novo
+    antes do conserto e passar depois (licao da rodada 004).
+11. Cadeia de fallback e provada contra o caso em que o primeiro
+    item falha na chamada real: lista de disponibilidade nao
+    garante chamada aceita (licao da rodada 004, modelo do
+    Gemini).

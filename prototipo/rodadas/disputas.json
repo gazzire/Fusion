@@ -9,6 +9,57 @@
       "estado": "fechada",
       "reproducao": "python -I prototipo/rodadas/rodada-003-claude-ataque.py (saida zero apos a correcao)",
       "dissenso": "Muse corrigiu: diario por modo, selo conferido na origem, diario versionado marcado como simulado."
+    },
+    {
+      "numero": 2,
+      "titulo": "E1: modelo listado pela conta mas recusado (404) nao e trocado; Gemini segue ausente",
+      "autor": "Claude",
+      "evidencia": "prototipo/interpelacao_gemini.py:58",
+      "descricao": "Reproducao G1 em python3 -I prototipo/rodadas/rodada-004-claude-ataque.py: lista traz gemini-2.5-flash e gemini-3.5-flash-lite, o primeiro responde 404, o script grava ausencia sem tentar o segundo. Mesmo sintoma real em prototipo/rodadas/interpelacao-gemini-004.md:3. A correcao declarada nao corrige.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 3,
+      "titulo": "E2: claude-ataca continua pulado se gemini-interpela falha, contra o que o resultado da Muse afirma",
+      "autor": "Claude",
+      "evidencia": ".github/workflows/claude-ataca.yml:100",
+      "descricao": "Reproducao G2 em python3 -I prototipo/rodadas/rodada-004-claude-ataque.py: o if do trabalho nao tem always() nem !cancelled(). O commit 32b1abf nao toca o fluxo; o item do resultado em resultado-muse-correcao-gemini.json:1 e falso.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 4,
+      "titulo": "E3: conexao cortada na leitura e RuntimeError de escolher_modelo derrubam o script sem ausencia declarada",
+      "autor": "Claude",
+      "evidencia": "prototipo/interpelacao_gemini.py:221",
+      "descricao": "Reproducoes G3a e G3b em python3 -I prototipo/rodadas/rodada-004-claude-ataque.py: ConnectionResetError e RuntimeError (linha 64) escapam; nao ha arquivo de ausencia e, com E2, o ciclo para em silencio, a falha original que a correcao dizia remover.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 5,
+      "titulo": "E4: instante comparado como texto escolhe o resultado errado com fusos misturados (gravidade baixa)",
+      "autor": "Claude",
+      "evidencia": "prototipo/interpelacao_gemini.py:99",
+      "descricao": "Reproducao G4 em python3 -I prototipo/rodadas/rodada-004-claude-ataque.py: +00:00 vs -03:00 inverte a ordem. Hoje todos os resultados da Muse usam -03:00, entao e risco latente.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 6,
+      "titulo": "Ideia: migrar a interpelacao para a Interactions API sugerida na mensagem do 404",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-004.md:3",
+      "descricao": "A mensagem do Google recomenda a Interactions API. Troca de API e mais que corrigir a escolha de modelo.",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null,
+      "motivo_estacionamento": "Fora do escopo da semente-001 (interligar as IAs com a chamada atual); estacionada, nao entra na construcao."
     }
   ]
 }

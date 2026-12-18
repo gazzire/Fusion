@@ -97,7 +97,7 @@ jobs:
 
   claude-ataca:
     needs: [guarda, julgar, gemini-interpela]
-    if: needs.guarda.outputs.atacar == 'true'
+    if: always() && needs.guarda.outputs.atacar == 'true' && needs.julgar.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -133,23 +133,38 @@ jobs:
             Sua tarefa nesta rodada:
             1. Invariantes primeiro: declare o respeito a cada invariante
                tocada.
-            2. Ataque a construcao da Muse com reproducao executavel:
+            2. Analise independente: grave a sua leitura propria da
+               construcao em prototipo/rodadas/analise-independente-claude-<numero>.md
+               antes de enfrentar as objecoes do Gemini. Sem ancora.
+            3. Ataque a construcao da Muse com reproducao executavel:
                grave o ataque em prototipo/rodadas/rodada-<numero>-claude-ataque.py
                e rode. Reproducao que nao se confirma nao conta como falha.
-            3. Rode os testes e o ataque. Grave o resultado da rodada em
+               Toda afirmacao cita evidencia no formato arquivo:linha.
+               Enfrente cada objecao numerada do Gemini: confirmada com
+               reproducao, ou nao confirmada com o motivo.
+            4. Rode os testes e o ataque. Grave o resultado da rodada em
                prototipo/rodadas/rodada-<numero>-claude.md, com escapes,
-               veredito e consenso.
-            4. Atualize prototipo/rodadas/estado.json: conte rodadas limpas
+               veredito e consenso. Atualize o registro de disputas em
+               prototipo/rodadas/disputas.json: abra disputa so com
+               evidencia arquivo:linha, feche so com reproducao citada,
+               preserve o dissenso de quem perdeu, estacione ideia fora
+               do escopo da semente.
+            5. Sintese: grave prototipo/rodadas/sintese-<numero>.md com o
+               que a divergencia ensinou; aprendizado que vira regra
+               permanente entra no FUSION-DESENHO-OFICIAL.md.
+            6. Atualize prototipo/rodadas/estado.json: conte rodadas limpas
                seguidas; rodada limpa e rodada sem escape confirmado, com
                juiz OK e conjunto escondido limpo.
-            5. Se houver falha confirmada, grave prototipo/rodadas/pacote-muse.json
+            7. Se houver falha confirmada, grave prototipo/rodadas/pacote-muse.json
                com a tarefa de correcao completa para a Muse executar de
                uma vez. Se a rodada for limpa mas ainda faltar rodada limpa,
                grave o pacote com a proxima tarefa. Se duas rodadas limpas
                seguidas e o conjunto escondido limpo fecharem o ciclo,
                grave o estado pronto_para_o_dono e comente no pedido de
-               fusao numero dois que esta pronto para o dono.
-            6. Empurre tudo para o ramo semente-001. Nunca empurre no ramo
+               fusao numero dois que esta pronto para o dono. Parada
+               proposta por qualquer papel so vale com confirmacao do
+               terceiro voto com evidencia.
+            8. Empurre tudo para o ramo semente-001. Nunca empurre no ramo
                principal, nunca funde, nunca aprove o proprio trabalho,
                nunca toque no repositorio da Auditoria Sentinela.
           claude_args: |

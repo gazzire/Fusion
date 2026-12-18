@@ -30,6 +30,21 @@ sem modelo utilizavel) vira ausencia declarada: o script nao
 sai com excecao nao tratada por causa do Gemini. O instante
 de gravacao e comparado como data e hora com fuso, com
 desempate pelo numero da rodada.
+
+Correcao da rodada 005 (escapes E5 e E6, endurecimentos O1b e
+H3): nenhuma excecao nascida dentro de um tratamento de erro
+escapa da cadeia de candidatos: a leitura do corpo do erro
+HTTP tem tratamento proprio e, se falhar, a cadeia segue o
+fluxo normal. A forma de toda resposta e validada antes do
+uso: resposta que nao e objeto, candidates, content ou parts
+de tipo errado e texto que nao e texto contam como falha
+daquele candidato e a cadeia passa ao proximo; so a lista
+esgotada grava ausencia. Resposta com sucesso mas sem texto
+tambem passa ao proximo candidato; bloqueio do pedido
+inteiro encerra a lista cedo, declarado no motivo. Todo texto
+de erro que entra em arquivo versionavel ou em linha impressa
+passa por redacao: o valor da chave e qualquer trecho de
+chave em endereco sao trocados por [chave-omitida].
 """
 import glob
 import http.client
@@ -55,13 +70,38 @@ ESPERA_REPETICAO_SEGUNDOS = 20
 CODIGOS_PASSAGEIROS = (429, 500, 503)
 
 
+def redigir_chave(texto, chave=None):
+    """Troca o valor da chave por [chave-omitida] em texto de erro.
+
+    Vale para o valor conhecido da chave (argumento ou variavel
+    de ambiente) e para qualquer trecho de chave em endereco,
+    no formato de parametro de consulta ou de cabecalho.
+    """
+    resultado = str(texto)
+    valor = chave if chave is not None else os.environ.get("GEMINI_API_KEY", "")
+    if valor:
+        resultado = resultado.replace(valor, "[chave-omitida]")
+    resultado = re.sub(
+        r"([?&]key=)[^&\s\"'<>]+", r"\1[chave-omitida]", resultado
+    )
+    resultado = re.sub(
+        r"(x-goog-api-key\s*[:=]\s*)[^\s\"'<>]+",
+        r"\1[chave-omitida]",
+        resultado,
+        flags=re.IGNORECASE,
+    )
+    return resultado
+
+
 class FalhaGemini(Exception):
     """Lista de candidatos esgotada: guarda modelo e erro de cada um."""
 
     def __init__(self, tentativas):
-        self.tentativas = tentativas
+        self.tentativas = [
+            (modelo, redigir_chave(erro)) for modelo, erro in tentativas
+        ]
         detalhes = "; ".join(
-            f"{modelo}: {erro}" for modelo, erro in tentativas
+            f"{modelo}: {erro}" for modelo, erro in self.tentativas
         )
         super().__init__(
             f"nenhum modelo candidato respondeu; tentados: {detalhes}"
@@ -77,10 +117,33 @@ def modelos_disponiveis(chave):
     )
     with urllib.request.urlopen(pedido, timeout=60) as resposta:
         dados = json.loads(resposta.read().decode("utf-8"))
+    if not isinstance(dados, dict):
+        raise ValueError(
+            "resposta da lista de modelos com forma invalida: "
+            f"esperado objeto, veio {type(dados).__name__}"
+        )
+    lista = dados.get("models", [])
+    if not isinstance(lista, list):
+        raise ValueError(
+            "resposta da lista de modelos com forma invalida: "
+            f"models nao e lista, veio {type(lista).__name__}"
+        )
     disponiveis = {}
-    for modelo in dados.get("models", []):
-        nome = modelo.get("name", "").replace("models/", "")
-        if "generateContent" in modelo.get("supportedGenerationMethods", []):
+    for modelo in lista:
+        if not isinstance(modelo, dict):
+            raise ValueError(
+                "resposta da lista de modelos com forma invalida: "
+                f"item nao e objeto, veio {type(modelo).__name__}"
+            )
+        nome_bruto = modelo.get("name", "")
+        metodos = modelo.get("supportedGenerationMethods", [])
+        if not isinstance(nome_bruto, str) or not isinstance(metodos, list):
+            raise ValueError(
+                "resposta da lista de modelos com forma invalida: "
+                "name ou supportedGenerationMethods de tipo errado"
+            )
+        nome = nome_bruto.replace("models/", "")
+        if "generateContent" in metodos:
             disponiveis[nome] = True
     return disponiveis
 
@@ -124,12 +187,15 @@ def instante_gravado(caminho):
     """Instante de gravacao como data e hora com fuso.
 
     Sem instante valido, devolve o menor instante possivel,
-    para o desempate cair no numero da rodada.
+    para o desempate cair no numero da rodada. Arquivo com
+    forma que nao e objeto conta como sem instante valido.
     """
     menor = datetime.min.replace(tzinfo=timezone.utc)
     try:
         dados = json.loads(ler(caminho))
     except (OSError, ValueError):
+        return menor
+    if not isinstance(dados, dict):
         return menor
     for campo in ("gravado_em", "registrado_em", "recorded_at"):
         valor = dados.get(campo)
@@ -163,12 +229,19 @@ def resultado_mais_recente():
 
 def numero_da_interpelacao(estado):
     try:
-        return int(json.loads(estado).get("rodadas", 0)) + 1
+        dados = json.loads(estado)
     except ValueError:
+        return 1
+    if not isinstance(dados, dict):
+        return 1
+    try:
+        return int(dados.get("rodadas", 0)) + 1
+    except (TypeError, ValueError):
         return 1
 
 
 def gravar_ausencia_declarada(numero, motivo):
+    motivo = redigir_chave(motivo)
     destino = f"prototipo/rodadas/interpelacao-gemini-{numero:03d}.md"
     with open(destino, "w", encoding="utf-8") as f:
         f.write("# Interpelacao do Gemini\n\n")
@@ -186,14 +259,17 @@ def gravar_ausencia_declarada(numero, motivo):
 def mensagem_do_erro(corpo):
     try:
         dados = json.loads(corpo)
-        erro = dados.get("error", {})
-        mensagem = erro.get("message", "")
-        estado = erro.get("status", "")
-        if mensagem:
-            return f"{estado} {mensagem}".strip()
-    except ValueError:
+        if isinstance(dados, dict):
+            erro = dados.get("error", {})
+            if isinstance(erro, dict):
+                mensagem = erro.get("message", "")
+                estado = erro.get("status", "")
+                if isinstance(mensagem, str) and mensagem:
+                    texto_estado = estado if isinstance(estado, str) else ""
+                    return redigir_chave(f"{texto_estado} {mensagem}".strip())
+    except (ValueError, AttributeError, TypeError):
         pass
-    return corpo.strip()[:300]
+    return redigir_chave(corpo.strip()[:300])
 
 
 def modelo_indisponivel(erro, detalhe):
@@ -207,6 +283,23 @@ def modelo_indisponivel(erro, detalhe):
         or "not available" in texto
         or "not found" in texto
     )
+
+
+def detalhe_do_erro_http(erro):
+    """Detalhe do corpo do erro HTTP, sem deixar a leitura escapar.
+
+    Se a leitura do corpo falhar dentro do tratamento do erro,
+    devolve o texto do erro sem corpo e a cadeia segue o fluxo
+    normal: nenhuma excecao nascida dentro de um tratamento de
+    erro pode escapar da cadeia de candidatos (escape E5).
+    """
+    try:
+        corpo = erro.read().decode("utf-8", "replace")
+    except (OSError, http.client.HTTPException, ValueError) as falha:
+        return redigir_chave(
+            f"corpo do erro nao pode ser lido ({type(falha).__name__}: {falha})"
+        )
+    return mensagem_do_erro(corpo)
 
 
 def chamar_modelo(chave, modelo, corpo):
@@ -223,13 +316,88 @@ def chamar_modelo(chave, modelo, corpo):
         return json.loads(resposta.read().decode("utf-8"))
 
 
+def bloqueio_do_prompt(dados):
+    """Motivo de bloqueio do pedido inteiro, ou None."""
+    if not isinstance(dados, dict):
+        return None
+    retorno = dados.get("promptFeedback")
+    if isinstance(retorno, dict):
+        motivo = retorno.get("blockReason")
+        if isinstance(motivo, str) and motivo:
+            return motivo
+    return None
+
+
+def texto_da_resposta(dados):
+    """Texto da resposta, com a forma validada antes de cada uso.
+
+    Resposta que nao e objeto, candidates, content ou parts de
+    tipo errado e texto que nao e texto levantam ValueError:
+    contam como falha daquele candidato (escape E6).
+    """
+    if not isinstance(dados, dict):
+        raise ValueError(
+            "resposta com forma invalida: esperado objeto, "
+            f"veio {type(dados).__name__}"
+        )
+    candidatos = dados.get("candidates")
+    if candidatos is not None and not isinstance(candidatos, list):
+        raise ValueError(
+            "resposta com forma invalida: candidates nao e lista, "
+            f"veio {type(candidatos).__name__}"
+        )
+    if not candidatos:
+        motivo = bloqueio_do_prompt(dados) or "resposta sem candidatos"
+        raise ValueError(f"Gemini nao devolveu texto: {motivo}")
+    primeiro = candidatos[0]
+    if not isinstance(primeiro, dict):
+        raise ValueError(
+            "resposta com forma invalida: candidato nao e objeto, "
+            f"veio {type(primeiro).__name__}"
+        )
+    conteudo = primeiro.get("content")
+    if not isinstance(conteudo, dict):
+        raise ValueError(
+            "resposta com forma invalida: content nao e objeto, "
+            f"veio {type(conteudo).__name__}"
+        )
+    partes = conteudo.get("parts")
+    if not isinstance(partes, list):
+        raise ValueError(
+            "resposta com forma invalida: parts nao e lista, "
+            f"veio {type(partes).__name__}"
+        )
+    textos = []
+    for parte in partes:
+        if not isinstance(parte, dict):
+            raise ValueError(
+                "resposta com forma invalida: parte nao e objeto, "
+                f"veio {type(parte).__name__}"
+            )
+        texto_parte = parte.get("text", "")
+        if not isinstance(texto_parte, str):
+            raise ValueError(
+                "resposta com forma invalida: text nao e texto, "
+                f"veio {type(texto_parte).__name__}"
+            )
+        textos.append(texto_parte)
+    texto = "".join(textos).strip()
+    if not texto:
+        raise ValueError("Gemini devolveu resposta vazia")
+    return texto
+
+
 def chamar_gemini(chave, prompt):
     """Tenta cada candidato na chamada real, na ordem da lista.
 
     Modelo recusado (404 ou indisponivel) passa ao proximo.
     Erro passageiro tenta de novo uma vez no mesmo modelo.
-    Esgotada a lista, levanta FalhaGemini com o modelo e o
-    erro de cada tentativa, sem nenhum valor de chave.
+    Resposta de forma invalida ou com sucesso mas sem texto
+    conta como falha daquele candidato e passa ao proximo;
+    bloqueio do pedido inteiro encerra a lista cedo, declarado
+    no motivo. Esgotada a lista, levanta FalhaGemini com o
+    modelo e o erro de cada tentativa, sem nenhum valor de
+    chave.
     """
     corpo = json.dumps(
         {"contents": [{"parts": [{"text": prompt}]}]}
@@ -239,16 +407,21 @@ def chamar_gemini(chave, prompt):
     for modelo in candidatos_modelos(chave):
         print(f"tentando modelo candidato: {modelo}")
         for tentativa in (1, 2):
+            dados = None
             try:
                 dados = chamar_modelo(chave, modelo, corpo)
+                texto_da_resposta(dados)
                 MODELO = modelo
                 print(f"modelo que respondeu: {MODELO}")
                 return dados
             except urllib.error.HTTPError as erro:
-                detalhe = mensagem_do_erro(
-                    erro.read().decode("utf-8", "replace")
+                detalhe = detalhe_do_erro_http(erro)
+                print(
+                    redigir_chave(
+                        f"{modelo}, tentativa {tentativa}: erro {erro.code}: {detalhe}",
+                        chave,
+                    )
                 )
-                print(f"{modelo}, tentativa {tentativa}: erro {erro.code}: {detalhe}")
                 if erro.code in CODIGOS_PASSAGEIROS and tentativa == 1:
                     time.sleep(ESPERA_REPETICAO_SEGUNDOS)
                     continue
@@ -258,33 +431,34 @@ def chamar_gemini(chave, prompt):
                     (modelo, f"erro {erro.code}: {detalhe}")
                 )
                 break
+            except ValueError as erro:
+                motivo = redigir_chave(str(erro), chave)
+                print(
+                    f"{modelo}, tentativa {tentativa}: resposta sem texto utilizavel: {motivo}"
+                )
+                bloqueio = bloqueio_do_prompt(dados)
+                if bloqueio:
+                    tentativas.append(
+                        (modelo, f"pedido bloqueado: {bloqueio}")
+                    )
+                    raise FalhaGemini(tentativas)
+                tentativas.append((modelo, f"falha: {motivo}"))
+                break
             except (
                 OSError,
                 http.client.HTTPException,
-                ValueError,
                 KeyError,
+                AttributeError,
+                TypeError,
             ) as erro:
-                print(f"{modelo}, tentativa {tentativa}: falha: {erro}")
+                motivo = redigir_chave(str(erro), chave)
+                print(f"{modelo}, tentativa {tentativa}: falha: {motivo}")
                 if tentativa == 1:
                     time.sleep(ESPERA_REPETICAO_SEGUNDOS)
                     continue
-                tentativas.append((modelo, f"falha: {erro}"))
+                tentativas.append((modelo, f"falha: {motivo}"))
                 break
     raise FalhaGemini(tentativas)
-
-
-def texto_da_resposta(dados):
-    candidatos = dados.get("candidates") or []
-    if not candidatos:
-        retorno = dados.get("promptFeedback", {})
-        motivo = retorno.get("blockReason", "resposta sem candidatos")
-        raise ValueError(f"Gemini nao devolveu texto: {motivo}")
-    partes = candidatos[0].get("content", {}).get("parts", [])
-    textos = [parte.get("text", "") for parte in partes]
-    texto = "".join(textos).strip()
-    if not texto:
-        raise ValueError("Gemini devolveu resposta vazia")
-    return texto
 
 
 def main():
@@ -334,9 +508,12 @@ def main():
         ValueError,
         RuntimeError,
         KeyError,
+        AttributeError,
+        TypeError,
     ) as erro:
         gravar_ausencia_declarada(
-            numero, f"chamada ao Gemini falhou: {erro}"
+            numero,
+            f"chamada ao Gemini falhou: {type(erro).__name__}: {erro}",
         )
         return 0
 

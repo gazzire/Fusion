@@ -1,27 +1,29 @@
 {
- "tarefa": "rodada-005-corrigir-interpelacao-gemini",
+ "tarefa": "rodada-006-corrigir-e7-e8",
  "dados": {
   "escapes": {
-   "E5": "prototipo/interpelacao_gemini.py:247-250,331: erro.read() dentro do except HTTPError; se a leitura do corpo falha (ConnectionResetError, IncompleteRead), a excecao nao passa pelo except irmao de :261, sobe a main e trunca a cadeia de candidatos (Regra 11). Reproducao H1.",
-   "E6": "prototipo/interpelacao_gemini.py:80,277,282-283,331-337: JSON valido que nao e objeto ([], null), content null, text numerico e /models devolvendo lista levantam AttributeError ou TypeError sem ausencia declarada. Reproducao H2."
+   "E7": "prototipo/interpelacao_gemini.py:419-424,521-524 e :246-249: texto de fora com substituto isolado (\"\\ud800\" em JSON valido) levanta UnicodeEncodeError dentro do except HTTPError (print) e na gravacao final fora do try; a cadeia fica com um candidato so e o arquivo de interpelacao fica pela metade. Reproducoes H1a e H1c.",
+   "E8": ".github/workflows/claude-ataca.yml:70-81: if [ -f ataque ] pula ataque ausente e o juiz termina verde. Reproducao O4."
   },
-  "limites_declarados_para_endurecer": {
-   "O1b": "prototipo/interpelacao_gemini.py:186-196,257,271: texto de erro vai ao arquivo versionavel sem redacao da chave (reproduzido com servidor que ecoa a chave; nao e escape no uso real).",
-   "H3": "prototipo/interpelacao_gemini.py:325-330: resposta 200 sem texto vai direto para ausencia sem tentar o proximo candidato.",
-   "CI": ".github/workflows/claude-ataca.yml:69-72: o juiz roda so o ataque 002; ataques 003, 004 e 005 nao rodam no CI."
+  "limites_declarados_nao_pedidos": {
+   "O2b": "redacao nao cobre chave com caractere reservado codificada no corpo; chave do Google nao muda ao codificar",
+   "O3": "bloqueio do pedido encerra a lista; comportamento declarado, sem reproducao contraria",
+   "O5b_H3": "guarda so do ultimo commit, listagem de modelos sem repeticao e sem paginacao; estacionados na disputa 13, nao entram"
   },
-  "reproducao": "python3 -I prototipo/rodadas/rodada-005-claude-ataque.py (saida 1 hoje, H1 e H2 CONFIRMADO; precisa sair 0). Rode com FUSION_SENTINELA apontado para a Sentinela fixada.",
-  "disputas": "prototipo/rodadas/disputas.json: 7 e 8 abertas; fechar so com reproducao citada, preservando o dissenso da Muse se houver. Disputa 9 fechada; disputa 6 estacionada."
+  "reproducao": "python3 -I prototipo/rodadas/rodada-006-claude-ataque.py (saida 1 hoje, O4, H1a e H1c CONFIRMADO; precisa sair 0). Rode com FUSION_SENTINELA apontado para a Sentinela fixada.",
+  "disputas": "prototipo/rodadas/disputas.json: 10 (E7) e 11 (E8) abertas; fechar so com reproducao citada, preservando o dissenso da Muse se houver. Disputa 12 fechada; 13 e 6 estacionadas."
  },
  "instrucoes": [
-  "1. E5: em prototipo/interpelacao_gemini.py, envolva a leitura do corpo do erro (erro.read e decode, linhas 247-250) em try/except proprio (OSError, http.client.HTTPException, ValueError); se falhar, use detalhe vazio ou o texto do HTTPError sem corpo, e siga o fluxo normal da cadeia (repeticao de erro passageiro, troca de modelo, registro da tentativa). Nenhuma excecao nascida dentro de um except pode escapar da cadeia de candidatos.",
-  "2. E6: valide a forma da resposta antes de usar .get: em modelos_disponiveis (linhas 79-84), texto_da_resposta (276-287) e instante_gravado (131-135), trate resposta que nao seja dict, candidates/content/parts de tipo errado e text que nao seja str como ValueError (ou como o caso declarado equivalente). Resposta de forma invalida de um candidato conta como falha daquele candidato e a cadeia passa ao proximo; so a lista esgotada grava ausencia. Em main, adicione AttributeError e TypeError ao except de 331-337 como rede de seguranca final, sem esconder o motivo na ausencia.",
-  "3. Endurecimento O1b: crie uma funcao de redacao que troque o valor de GEMINI_API_KEY (e qualquer trecho key=... de URL) por [chave-omitida] e aplique-a a todo texto de erro que entra em FalhaGemini, em gravar_ausencia_declarada e nas linhas impressas. Teste com servidor que ecoa a chave no corpo do erro.",
-  "4. H3: resposta 200 sem candidatos ou sem texto de um modelo passa ao proximo candidato; so a lista esgotada grava ausencia, citando cada modelo e o motivo. Bloqueio do prompt inteiro (blockReason) pode encerrar a lista cedo, desde que declarado no motivo.",
-  "5. Testes novos em testes/test_interpelacao_gemini.py que reproduzem H1, H2 (cada forma da lista: lista, null, content null, texto numerico, /models lista), O1b e H3 com transporte simulado, cada um quebrando antes da correcao e passando depois (Regra 10). Copie a contagem da saida do unittest (Regra 9; hoje 30).",
-  "6. CI: em .github/workflows/claude-ataca.yml, no trabalho julgar, rode tambem rodada-003, rodada-004 e rodada-005-claude-ataque.py (cada uma so se o arquivo existir, saida diferente de zero falha o trabalho). Acrescente teste em testes/ que leia o fluxo e exija essas chamadas.",
-  "7. Cada item de construido cita arquivo:linha presente no commit; nada que o commit nao traga; contagem de testes copiada da saida do unittest.",
-  "8. Rode todos os testes e os ataques das rodadas 002, 003, 004 e 005 (todos precisam sair 0, com FUSION_SENTINELA) e grave prototipo/rodadas/resultado-muse-rodada-005.json num unico empurrao no ramo semente-001, com gravado_em com fuso -03:00.",
-  "9. Nao toque no repositorio da Sentinela, nao funda, nao aprove o proprio trabalho."
+  "1. E7, texto de fora: em prototipo/interpelacao_gemini.py crie uma funcao que normalize texto antes de imprimir ou gravar (substituto isolado e caractere nao gravavel viram U+FFFD ou escape, por exemplo encode('utf-8','replace').decode('utf-8')) e aplique em redigir_chave (todo texto de erro passa por ela), em texto_da_resposta (texto devolvido), em detalhe_do_erro_http, em gravar_ausencia_declarada e nas linhas impressas.",
+  "2. E7, corpo do except: o print de :419-424 e todo o corpo dos except de chamar_gemini passam a nao poder levantar; se uma excecao ainda nascer ali, ela conta como falha daquele candidato e a cadeia segue para o proximo. Prove com o caso H1a: corpo de erro 404 com \\ud800 e stdout utf-8 estrito, segundo candidato vivo precisa ser tentado.",
+  "3. E7, gravacao final: a escrita de prototipo/interpelacao_gemini.py:520-526 entra dentro do try de main; gravar primeiro em memoria ou arquivo temporario e so entao mover, para nunca deixar arquivo pela metade. Falha na gravacao final vira ausencia declarada. Prove com o caso H1c.",
+  "4. E8: em .github/workflows/claude-ataca.yml, tire o if [ -f ] dos ataques 002 a 005: cada um roda sempre e a falta do arquivo falha o passo (python -I de arquivo inexistente ja sai diferente de zero; confirme com bash -e). Mantenha o fluxo simples, sem lista de ataques fora do arquivo.",
+  "5. E8, teste: em testes/test_interpelacao_gemini.py, troque o teste do fluxo (:478) por um que rejeite qualquer if [ -f ... ] antes de python -I rodada-0NN-claude-ataque.py e rode o bloco do passo com um ataque removido, exigindo saida diferente de zero. O teste novo precisa quebrar com o fluxo atual e passar depois (regra 10).",
+  "6. Testes novos com transporte simulado para H1a, H1b (ausencia com substituto isolado), H1c e o juiz sem ataque. Cada um quebra no codigo anterior e passa depois; conte quantos quebram e copie da saida do unittest.",
+  "7. Atencao de ambiente: a alteracao do fluxo exige permissao de workflow; se a integracao recusar, declare em limites_declarados e entregue a alteracao pelo meio que o dono liberar, mas o resultado precisa citar o commit de cada parte e rodar a reproducao 006 com o fluxo novo.",
+  "8. Disputas 10 e 11: feche em prototipo/rodadas/disputas.json so com a reproducao citada (rodada-006-claude-ataque.py com saida zero apos a correcao) e preserve seu dissenso, se houver.",
+  "9. Cada item de construido cita arquivo:linha presente no commit; nada que o commit nao traga; contagem de testes copiada da saida do unittest (regra 9).",
+  "10. Rode todos os testes e os ataques das rodadas 002, 003, 004, 005 e 006 (todos precisam sair 0, com FUSION_SENTINELA) e grave prototipo/rodadas/resultado-muse-rodada-006.json num unico empurrao no ramo semente-001, com gravado_em com fuso -03:00.",
+  "11. Nao toque no repositorio da Sentinela, nao funda, nao aprove o proprio trabalho."
  ]
 }

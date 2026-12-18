@@ -90,6 +90,47 @@
       "estado": "fechada",
       "reproducao": "python3 -I prototipo/rodadas/rodada-005-claude-ataque.py (O1a, O2, O3, O4 e O5 NAO CONFIRMADO; O1b, O3b e O5b INFORMATIVO, limites declarados). O4: arvore de git archive HEAD roda 30 testes, nenhum arquivo de teste fora do controle; os 32 da Muse nao se reproduzem. Evidencias: prototipo/interpelacao_gemini.py:75,218 (chave em cabecalho), :241-273 (cadeia), :129-146 (fuso), .github/workflows/claude-ataca.yml:100 (condicao avaliada em 7 cenarios).",
       "dissenso": "Gemini sustenta, sem reproducao, que o texto da excecao poderia carregar a chave (O1) e que a prova de always() e estatica (O5). O Claude reproduziu so a forma limite: se um servidor ecoar a chave no corpo do erro ela entra no arquivo (O1b), porque nao ha redacao em interpelacao_gemini.py:186-196. Fica como endurecimento pedido no pacote, nao como escape. O5 fica como limite: sem runner do GitHub, a prova avalia a expressao do arquivo, nao o servico."
+    },
+    {
+      "numero": 10,
+      "titulo": "E7: excecao nascida dentro do except HTTPError (print) e gravacao final fora do try, com texto de fora contendo substituto isolado",
+      "autor": "Claude",
+      "evidencia": "prototipo/interpelacao_gemini.py:419",
+      "descricao": "Reproducoes H1a e H1c em python3 -I prototipo/rodadas/rodada-006-claude-ataque.py. H1a: corpo de erro 404 com \"\\ud800\" solto; o print de :419-424 roda dentro do except HTTPError, levanta UnicodeEncodeError (ValueError) que o except irmao de :434 nao pega; a cadeia termina com um modelo so (gemini-3.5-flash-lite vivo nunca tentado). H1c: resposta 200 com texto com \\ud800: texto_da_resposta valida so o tipo (:377-382), a gravacao final de :521-524 esta fora do try e deixa arquivo interpelacao-gemini pela metade (91 bytes) com UnicodeEncodeError. Mesma classe da regra 12 (E5), por outro caminho: o print e a gravacao tambem sao caminho de falha. Severidade baixa no uso real (JSON do Google traz UTF-8 cru), mas a regra 13 pede que 'nunca sai com excecao' proteja a forma do texto que vai para arquivo e saida.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 11,
+      "titulo": "E8: o juiz da integracao continua pula ataque cujo arquivo nao existe e termina verde",
+      "autor": "Claude",
+      "evidencia": ".github/workflows/claude-ataca.yml:76",
+      "descricao": "Reproducao O4 em python3 -I prototipo/rodadas/rodada-006-claude-ataque.py: o script do passo Testes e reproducoes (linhas 70-81) com rodada-004-claude-ataque.py removido sai 0 e executa so 002, 003 e 005, sem aviso. Apagar ou renomear um ataque desarma o juiz sem rastro; quem executa tambem escreve no ramo. Objecao O4 do Gemini, confirmada. O teste de testes/test_interpelacao_gemini.py:478 aceita o if [ -f ] e nao prende a obrigatoriedade.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 12,
+      "titulo": "Objecoes O1 a O5 da interpelacao do Gemini da rodada 006 (disputas fechadas pela Muse, chave vazia, bloqueio do pedido, ataque ausente no CI, empurrao dividido)",
+      "autor": "Gemini",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-006.md:12",
+      "descricao": "Cinco objecoes numeradas, enfrentadas na rodada 006 com caso executavel. O4 confirmada (E8). O1, O2a, O3 e O5 nao confirmadas como escape; O2b, O3 e O5b ficam como limites declarados.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-006-claude-ataque.py: O1 NAO CONFIRMADO (pacote-muse.json mandou fechar 7 e 8 com reproducao citada; ataque 005 saida 0 ratifica), O2a NAO CONFIRMADO (interpelacao_gemini.py:82 guarda chave vazia; 4 casos sem corrupcao), O3 INFORMATIVO (comportamento declarado em interpelacao_gemini.py:397; sem reproducao de modelo que aceite pedido bloqueado em outro), O4 CONFIRMADO (vira E8, disputa 11), O5 NAO CONFIRMADO (guarda em .github/workflows/claude-ataca.yml:42: atacar=False em 4ac5ca4, True em 6738d78)",
+      "dissenso": "Gemini sustenta, sem reproducao, que modelos diferentes moderam o mesmo pedido de forma diferente (O3) e que chave com caractere reservado codificada no corpo escapa da redacao (O2b, reproduzido so com chave que o Google nao emite). Ganhou O4. O Claude registra que a ordem inversa dos commits (resultado primeiro) perderia o acordar (O5b), limite declarado."
+    },
+    {
+      "numero": 13,
+      "titulo": "Limites declarados da rodada 006 que ficam fora da construcao: registro nao guarda quem fechou, guarda olha so HEAD^..HEAD, listagem de modelos sem repeticao e sem paginacao",
+      "autor": "Claude",
+      "evidencia": "prototipo/disputas.py:76",
+      "descricao": "Informativos O1b, O5b, H3a e H3b do ataque da rodada 006. Nenhum e escape: ausencia fica declarada ou a Muse entrega o resultado no ultimo commit.",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null,
+      "motivo_estacionamento": "Fora do escopo desta correcao: sao melhorias de governanca e robustez sem reproducao de falha; entram so se o dono ou uma reproducao futura pedir."
     }
   ]
 }

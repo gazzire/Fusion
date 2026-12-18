@@ -187,3 +187,13 @@ pela mao do dono.
     texto de erro que vai para arquivo versionado passam por
     validacao de forma e por redacao da credencial antes de
     qualquer `.get` ou gravacao (licao da rodada 005, escape E6).
+14. Todo o corpo de um `except` e caminho de falha: `print`,
+    gravacao e leitura ali dentro entram na prova com o caso que
+    quebra. Texto que vem de fora e vai para arquivo ou saida e
+    normalizado (substituto isolado, caractere nao gravavel) antes
+    de imprimir ou gravar, e a gravacao final fica dentro do `try`
+    (licao da rodada 006, escape E7).
+15. O juiz nao pula o que nao encontra: ataque obrigatorio
+    ausente falha o passo do CI, nunca passa verde. Teste do
+    fluxo prende a obrigatoriedade (licao da rodada 006, escape
+    E8).

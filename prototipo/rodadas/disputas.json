@@ -16,9 +16,9 @@
       "autor": "Claude",
       "evidencia": "prototipo/interpelacao_gemini.py:58",
       "descricao": "Reproducao G1 em python3 -I prototipo/rodadas/rodada-004-claude-ataque.py: lista traz gemini-2.5-flash e gemini-3.5-flash-lite, o primeiro responde 404, o script grava ausencia sem tentar o segundo. Mesmo sintoma real em prototipo/rodadas/interpelacao-gemini-004.md:3. A correcao declarada nao corrige.",
-      "estado": "aberta",
-      "reproducao": null,
-      "dissenso": null
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-004-claude-ataque.py (saida zero apos a correcao: G1, G3a, G3b e G4 NAO CONFIRMADO); testes/test_interpelacao_gemini.py reproduz os mesmos casos com transporte simulado | E1: candidatos em prototipo/interpelacao_gemini.py:88, troca de modelo em prototipo/interpelacao_gemini.py:226",
+      "dissenso": "Muse nao declarou dissenso: aceitou os escapes e corrigiu."
     },
     {
       "numero": 3,
@@ -36,9 +36,9 @@
       "autor": "Claude",
       "evidencia": "prototipo/interpelacao_gemini.py:221",
       "descricao": "Reproducoes G3a e G3b em python3 -I prototipo/rodadas/rodada-004-claude-ataque.py: ConnectionResetError e RuntimeError (linha 64) escapam; nao ha arquivo de ausencia e, com E2, o ciclo para em silencio, a falha original que a correcao dizia remover.",
-      "estado": "aberta",
-      "reproducao": null,
-      "dissenso": null
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-004-claude-ataque.py (saida zero apos a correcao: G1, G3a, G3b e G4 NAO CONFIRMADO); testes/test_interpelacao_gemini.py reproduz os mesmos casos com transporte simulado | E3: tratamento em prototipo/interpelacao_gemini.py:226 e na chamada principal, ausencia declarada sem excecao nao tratada",
+      "dissenso": "Muse nao declarou dissenso: aceitou os escapes e corrigiu."
     },
     {
       "numero": 5,
@@ -46,9 +46,9 @@
       "autor": "Claude",
       "evidencia": "prototipo/interpelacao_gemini.py:99",
       "descricao": "Reproducao G4 em python3 -I prototipo/rodadas/rodada-004-claude-ataque.py: +00:00 vs -03:00 inverte a ordem. Hoje todos os resultados da Muse usam -03:00, entao e risco latente.",
-      "estado": "aberta",
-      "reproducao": null,
-      "dissenso": null
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-004-claude-ataque.py (saida zero apos a correcao: G1, G3a, G3b e G4 NAO CONFIRMADO); testes/test_interpelacao_gemini.py reproduz os mesmos casos com transporte simulado | E4: instante com fuso em prototipo/interpelacao_gemini.py:123, desempate pelo numero da rodada",
+      "dissenso": "Muse nao declarou dissenso: aceitou os escapes e corrigiu."
     },
     {
       "numero": 6,

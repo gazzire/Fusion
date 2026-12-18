@@ -17,8 +17,22 @@ com o codigo e a mensagem do erro, sem nenhum valor de chave,
 e o Claude ataca sabendo que o Gemini nao interpelou. O
 resultado interpelado e o de gravacao mais recente, nao o
 ultimo nome em ordem alfabetica.
+
+Correcao da rodada 004 (escapes E1, E3 e E4): modelo listado
+pela conta mas recusado na chamada (404 ou recusa por modelo
+indisponivel) nao encerra a tentativa: o script monta a lista
+de candidatos (preferencias presentes na conta, depois os
+modelos flash restantes) e tenta cada um na chamada real. A
+ausencia declarada so sai depois de esgotar a lista, citando
+todos os modelos tentados e o erro de cada um. Qualquer falha
+da chamada (rede, conexao cortada, resposta invalida, conta
+sem modelo utilizavel) vira ausencia declarada: o script nao
+sai com excecao nao tratada por causa do Gemini. O instante
+de gravacao e comparado como data e hora com fuso, com
+desempate pelo numero da rodada.
 """
 import glob
+import http.client
 import json
 import os
 import re
@@ -26,23 +40,36 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 
 MODELOS_PREFERIDOS = (
     "gemini-2.5-flash",
     "gemini-flash-latest",
     "gemini-2.0-flash",
     "gemini-2.5-flash-lite",
+    "gemini-3.5-flash-lite",
 )
 BASE = "https://generativelanguage.googleapis.com/v1beta"
 MODELO = MODELOS_PREFERIDOS[0]
+ESPERA_REPETICAO_SEGUNDOS = 20
+CODIGOS_PASSAGEIROS = (429, 500, 503)
 
 
-def escolher_modelo(chave):
-    """Escolhe o primeiro modelo da lista que a conta aceita.
+class FalhaGemini(Exception):
+    """Lista de candidatos esgotada: guarda modelo e erro de cada um."""
 
-    Nome fixo fora da lista da conta responde nao encontrado,
-    entao o script pergunta a lista antes de chamar.
-    """
+    def __init__(self, tentativas):
+        self.tentativas = tentativas
+        detalhes = "; ".join(
+            f"{modelo}: {erro}" for modelo, erro in tentativas
+        )
+        super().__init__(
+            f"nenhum modelo candidato respondeu; tentados: {detalhes}"
+        )
+
+
+def modelos_disponiveis(chave):
+    """Modelos da conta que aceitam generateContent."""
     pedido = urllib.request.Request(
         BASE + "/models",
         headers={"x-goog-api-key": chave},
@@ -55,17 +82,37 @@ def escolher_modelo(chave):
         nome = modelo.get("name", "").replace("models/", "")
         if "generateContent" in modelo.get("supportedGenerationMethods", []):
             disponiveis[nome] = True
-    for preferido in MODELOS_PREFERIDOS:
-        if preferido in disponiveis:
-            return preferido
+    return disponiveis
+
+
+def candidatos_modelos(chave):
+    """Lista ordenada de modelos a tentar na chamada real.
+
+    Primeiro as preferencias presentes na conta, na ordem das
+    preferencias; depois os modelos flash restantes, em ordem
+    alfabetica. Modelo listado nao garante chamada aceita
+    (licao da rodada 004): quem decide e a chamada real.
+    """
+    disponiveis = modelos_disponiveis(chave)
+    candidatos = [
+        preferido
+        for preferido in MODELOS_PREFERIDOS
+        if preferido in disponiveis
+    ]
     for nome in sorted(disponiveis):
-        if "flash" in nome:
-            return nome
-    raise RuntimeError(
-        "nenhum modelo com generateContent na conta; "
-        f"disponiveis: {sorted(disponiveis)[:10]}"
-    )
-ESPERA_REPETICAO_SEGUNDOS = 20
+        if "flash" in nome and nome not in candidatos:
+            candidatos.append(nome)
+    if not candidatos:
+        raise RuntimeError(
+            "nenhum modelo com generateContent na conta; "
+            f"disponiveis: {sorted(disponiveis)[:10]}"
+        )
+    return candidatos
+
+
+def escolher_modelo(chave):
+    """Primeiro candidato da lista da conta."""
+    return candidatos_modelos(chave)[0]
 
 
 def ler(caminho):
@@ -74,15 +121,29 @@ def ler(caminho):
 
 
 def instante_gravado(caminho):
+    """Instante de gravacao como data e hora com fuso.
+
+    Sem instante valido, devolve o menor instante possivel,
+    para o desempate cair no numero da rodada.
+    """
+    menor = datetime.min.replace(tzinfo=timezone.utc)
     try:
         dados = json.loads(ler(caminho))
     except (OSError, ValueError):
-        return ""
+        return menor
     for campo in ("gravado_em", "registrado_em", "recorded_at"):
         valor = dados.get(campo)
         if isinstance(valor, str) and valor:
-            return valor
-    return ""
+            try:
+                instante = datetime.fromisoformat(
+                    valor.replace("Z", "+00:00")
+                )
+            except ValueError:
+                return menor
+            if instante.tzinfo is None:
+                instante = instante.replace(tzinfo=timezone.utc)
+            return instante
+    return menor
 
 
 def numero_da_rodada(caminho):
@@ -135,15 +196,22 @@ def mensagem_do_erro(corpo):
     return corpo.strip()[:300]
 
 
-def chamar_gemini(chave, prompt):
-    corpo = json.dumps(
-        {"contents": [{"parts": [{"text": prompt}]}]}
-    ).encode("utf-8")
-    global MODELO
-    MODELO = escolher_modelo(chave)
-    print(f"modelo escolhido pela lista da conta: {MODELO}")
+def modelo_indisponivel(erro, detalhe):
+    """Recusa por modelo indisponivel: passa ao proximo candidato."""
+    if erro.code == 404:
+        return True
+    texto = detalhe.lower()
+    return (
+        "not_found" in texto
+        or "no longer available" in texto
+        or "not available" in texto
+        or "not found" in texto
+    )
+
+
+def chamar_modelo(chave, modelo, corpo):
     pedido = urllib.request.Request(
-        f"{BASE}/models/{MODELO}:generateContent",
+        f"{BASE}/models/{modelo}:generateContent",
         data=corpo,
         headers={
             "Content-Type": "application/json",
@@ -153,6 +221,56 @@ def chamar_gemini(chave, prompt):
     )
     with urllib.request.urlopen(pedido, timeout=120) as resposta:
         return json.loads(resposta.read().decode("utf-8"))
+
+
+def chamar_gemini(chave, prompt):
+    """Tenta cada candidato na chamada real, na ordem da lista.
+
+    Modelo recusado (404 ou indisponivel) passa ao proximo.
+    Erro passageiro tenta de novo uma vez no mesmo modelo.
+    Esgotada a lista, levanta FalhaGemini com o modelo e o
+    erro de cada tentativa, sem nenhum valor de chave.
+    """
+    corpo = json.dumps(
+        {"contents": [{"parts": [{"text": prompt}]}]}
+    ).encode("utf-8")
+    global MODELO
+    tentativas = []
+    for modelo in candidatos_modelos(chave):
+        print(f"tentando modelo candidato: {modelo}")
+        for tentativa in (1, 2):
+            try:
+                dados = chamar_modelo(chave, modelo, corpo)
+                MODELO = modelo
+                print(f"modelo que respondeu: {MODELO}")
+                return dados
+            except urllib.error.HTTPError as erro:
+                detalhe = mensagem_do_erro(
+                    erro.read().decode("utf-8", "replace")
+                )
+                print(f"{modelo}, tentativa {tentativa}: erro {erro.code}: {detalhe}")
+                if erro.code in CODIGOS_PASSAGEIROS and tentativa == 1:
+                    time.sleep(ESPERA_REPETICAO_SEGUNDOS)
+                    continue
+                if modelo_indisponivel(erro, detalhe):
+                    print(f"{modelo} indisponivel; passando ao proximo candidato")
+                tentativas.append(
+                    (modelo, f"erro {erro.code}: {detalhe}")
+                )
+                break
+            except (
+                OSError,
+                http.client.HTTPException,
+                ValueError,
+                KeyError,
+            ) as erro:
+                print(f"{modelo}, tentativa {tentativa}: falha: {erro}")
+                if tentativa == 1:
+                    time.sleep(ESPERA_REPETICAO_SEGUNDOS)
+                    continue
+                tentativas.append((modelo, f"falha: {erro}"))
+                break
+    raise FalhaGemini(tentativas)
 
 
 def texto_da_resposta(dados):
@@ -202,36 +320,24 @@ def main():
         "RESULTADO DA MUSE:\n" + resultado
     )
 
-    dados = None
-    for tentativa in (1, 2):
-        try:
-            dados = chamar_gemini(chave, prompt)
-            break
-        except urllib.error.HTTPError as erro:
-            corpo = erro.read().decode("utf-8", "replace")
-            detalhe = mensagem_do_erro(corpo)
-            print(f"tentativa {tentativa}: erro {erro.code}: {detalhe}")
-            if erro.code in (429, 500, 503) and tentativa == 1:
-                time.sleep(ESPERA_REPETICAO_SEGUNDOS)
-                continue
-            gravar_ausencia_declarada(
-                numero, f"chamada ao Gemini falhou com erro {erro.code}: {detalhe}"
-            )
-            return 0
-        except (urllib.error.URLError, TimeoutError) as erro:
-            print(f"tentativa {tentativa}: falha de rede: {erro}")
-            if tentativa == 1:
-                time.sleep(ESPERA_REPETICAO_SEGUNDOS)
-                continue
-            gravar_ausencia_declarada(
-                numero, f"chamada ao Gemini falhou por rede: {erro}"
-            )
-            return 0
-
     try:
+        dados = chamar_gemini(chave, prompt)
         texto = texto_da_resposta(dados)
-    except ValueError as erro:
-        gravar_ausencia_declarada(numero, str(erro))
+    except FalhaGemini as erro:
+        gravar_ausencia_declarada(
+            numero, f"chamada ao Gemini falhou: {erro}"
+        )
+        return 0
+    except (
+        OSError,
+        http.client.HTTPException,
+        ValueError,
+        RuntimeError,
+        KeyError,
+    ) as erro:
+        gravar_ausencia_declarada(
+            numero, f"chamada ao Gemini falhou: {erro}"
+        )
         return 0
 
     destino = f"prototipo/rodadas/interpelacao-gemini-{numero:03d}.md"

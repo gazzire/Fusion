@@ -70,6 +70,15 @@ jobs:
           if [ -f prototipo/rodadas/rodada-002-claude-ataque.py ]; then
             python -I prototipo/rodadas/rodada-002-claude-ataque.py
           fi
+          if [ -f prototipo/rodadas/rodada-003-claude-ataque.py ]; then
+            python -I prototipo/rodadas/rodada-003-claude-ataque.py
+          fi
+          if [ -f prototipo/rodadas/rodada-004-claude-ataque.py ]; then
+            python -I prototipo/rodadas/rodada-004-claude-ataque.py
+          fi
+          if [ -f prototipo/rodadas/rodada-005-claude-ataque.py ]; then
+            python -I prototipo/rodadas/rodada-005-claude-ataque.py
+          fi
 
   gemini-interpela:
     needs: [guarda, julgar]

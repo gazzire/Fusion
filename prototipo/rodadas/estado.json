@@ -1,10 +1,10 @@
 {
- "estado": "pronto_para_o_dono",
+ "estado": "simulado_concluido",
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
  "rodadas": 2,
  "tarefa_muse": null,
- "motivo_parada": null,
+ "motivo_parada": "selo de modo: papel simulado nao gera pronto para o dono: claude, gemini, muse",
  "avisos": [
-  "interligacao real aguardando credencial: falta ANTHROPIC_API_KEY (credencial do Claude); GEMINI_API_KEY (chave gratuita do Gemini)"
+  "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); GEMINI_API_KEY (chave gratuita do Gemini); preco do Claude nao declarado"
  ]
 }

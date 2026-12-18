@@ -35,6 +35,8 @@ class AgenteSimulado:
     """Agente de prova: devolve respostas fechadas para exercitar o
     motor de ponta a ponta sem chamar nenhuma IA."""
 
+    real = False
+
     def __init__(self, nome: str):
         self.nome = nome
         self.uso = {"tokens_entrada": 0, "tokens_saida": 0, "custo_usd": 0.0, "chamadas": 0}

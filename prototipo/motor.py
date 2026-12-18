@@ -29,6 +29,7 @@ RAIZ = Path(__file__).resolve().parent
 sys.path.insert(0, str(RAIZ / "adaptadores"))
 sys.path.insert(0, str(RAIZ))
 
+import diario as diario_mod  # noqa: E402
 import juiz  # noqa: E402
 from adaptadores import base, reais  # noqa: E402
 from adaptadores.muse_estado import AguardandoMuse  # noqa: E402
@@ -64,16 +65,59 @@ def _teto_estourado(uso: dict, variaveis: dict) -> str | None:
     return None
 
 
-def rodar(semente: dict, agentes: dict, variaveis: dict | None = None) -> dict:
+def _papeis_reais(agentes: dict) -> dict:
+    """Selo de modo (fatia 2 da rodada 002): papel real e quem
+    trabalha de verdade. Agente simulado nao conta como real."""
+    return {nome: bool(getattr(agente, "real", False)) for nome, agente in agentes.items()}
+
+
+def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=None) -> dict:
     variaveis = variaveis or semente.get("variaveis") or {}
     max_rodadas = int(variaveis.get("max_rodadas", 100))
     limpas_para_parar = int(variaveis.get("rodadas_limpas_para_parar", 2))
     registro = {"semente": semente["ideia"], "rodadas": [], "estado": "rodando"}
+    registro["papeis_reais"] = _papeis_reais(agentes)
+
+    # Falha cinco da rodada 001: preco zero desliga o teto de
+    # custo. Papel real pago sem preco declarado nao roda.
+    claude = agentes.get("claude")
+    if registro["papeis_reais"].get("claude") and claude is not None:
+        preco_entrada = float(getattr(claude, "preco_entrada", 0) or 0)
+        preco_saida = float(getattr(claude, "preco_saida", 0) or 0)
+        if preco_entrada == 0 and preco_saida == 0:
+            registro["estado"] = "parado_preco"
+            registro["motivo_parada"] = (
+                "preco do Claude nao declarado: teto de custo nao protege "
+                "com preco zero; declare os precos antes da rodada real"
+            )
+            registro["pronto_para_o_dono"] = False
+            registro["uso_total"] = _uso_total(agentes)
+            return registro
+
+    # Diario ligado por padrao na pasta da ponte de quem executa:
+    # a retomada reaproveita o passo gravado sem chamar de novo.
+    if diario is None:
+        pasta_ponte = getattr(agentes.get("muse"), "pasta", None)
+        if pasta_ponte is not None:
+            diario = diario_mod.DiarioRodada(Path(pasta_ponte))
+
+    def chamada(etapa, entrada, funcao):
+        if diario is None:
+            return funcao()
+        return diario.chamada(etapa, entrada, funcao)
 
     try:
-        desenho = agentes["claude"].arquitetar(semente)
-        interpelacao = agentes["gemini"].interpelar(semente, desenho)
-        construcao = agentes["muse"].construir(semente, desenho, interpelacao)
+        desenho = chamada("arquitetar", semente, lambda: agentes["claude"].arquitetar(semente))
+        interpelacao = chamada(
+            "interpelar",
+            {"semente": semente, "desenho": desenho},
+            lambda: agentes["gemini"].interpelar(semente, desenho),
+        )
+        construcao = chamada(
+            "construir",
+            {"semente": semente, "desenho": desenho, "interpelacao": interpelacao},
+            lambda: agentes["muse"].construir(semente, desenho, interpelacao),
+        )
         registro["desenho"] = desenho
         registro["interpelacao"] = interpelacao
 
@@ -83,9 +127,18 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None) -> dict:
         escondido = None
         for numero in range(1, max_rodadas + 1):
             ataques = {
-                "claude": agentes["claude"].atacar(construcao),
-                "gemini": agentes["gemini"].atacar(construcao),
-                "muse": agentes["muse"].atacar({"desenho": desenho, "construcao": construcao}),
+                "claude": chamada(
+                    f"atacar-claude-{numero}", construcao,
+                    lambda: agentes["claude"].atacar(construcao),
+                ),
+                "gemini": chamada(
+                    f"atacar-gemini-{numero}", construcao,
+                    lambda: agentes["gemini"].atacar(construcao),
+                ),
+                "muse": chamada(
+                    f"atacar-muse-{numero}", {"desenho": desenho, "construcao": construcao},
+                    lambda: agentes["muse"].atacar({"desenho": desenho, "construcao": construcao}),
+                ),
             }
             escapes = [a for a in ataques.values() if a.get("reproducao")]
             veredito = juiz.julgar(construcao)
@@ -103,7 +156,10 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None) -> dict:
                 registro["motivo_parada"] = teto
                 break
             if escapes or veredito["estado"] != "OK":
-                construcao = agentes["muse"].corrigir(construcao, escapes)
+                construcao = chamada(
+                    f"corrigir-{numero}", {"construcao": construcao, "escapes": escapes},
+                    lambda: agentes["muse"].corrigir(construcao, escapes),
+                )
                 limpas = 0
                 continue
             limpas += 1
@@ -111,20 +167,25 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None) -> dict:
                 continue
             escondido = juiz.conjunto_escondido(construcao)
             if escondido["escapes"] > 0:
-                construcao = agentes["muse"].corrigir(
-                    construcao,
-                    [{"reproducao": f"conjunto escondido: {escondido['escapes']} escape(s)"}],
+                correcoes = [{"reproducao": f"conjunto escondido: {escondido['escapes']} escape(s)"}]
+                construcao = chamada(
+                    f"corrigir-escondido-{numero}", {"construcao": construcao, "escapes": correcoes},
+                    lambda: agentes["muse"].corrigir(construcao, correcoes),
                 )
                 limpas = 0
                 continue
             if not revisao_feita:
-                revisao = agentes["claude"].revisao_final(construcao)
+                revisao = chamada(
+                    "revisao-final", construcao,
+                    lambda: agentes["claude"].revisao_final(construcao),
+                )
                 revisao_feita = True
                 melhorias = revisao.get("melhorias") or []
                 if melhorias:
-                    construcao = agentes["muse"].corrigir(
-                        construcao,
-                        [{"reproducao": f"revisao final: {m}"} for m in melhorias],
+                    correcoes = [{"reproducao": f"revisao final: {m}"} for m in melhorias]
+                    construcao = chamada(
+                        f"corrigir-revisao-{numero}", {"construcao": construcao, "escapes": correcoes},
+                        lambda: agentes["muse"].corrigir(construcao, correcoes),
                     )
                     limpas = 0
                     continue
@@ -137,19 +198,37 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None) -> dict:
             if escondido is None:
                 escondido = juiz.conjunto_escondido(construcao)
             if revisao is None:
-                revisao = agentes["claude"].revisao_final(construcao)
+                revisao = chamada(
+                    "revisao-final", construcao,
+                    lambda: agentes["claude"].revisao_final(construcao),
+                )
             consenso = {
-                nome: agente.consenso(construcao, revisao)
+                nome: chamada(
+                    f"consenso-{nome}", {"construcao": construcao, "revisao": revisao},
+                    lambda agente=agente: agente.consenso(construcao, revisao),
+                )
                 for nome, agente in agentes.items()
             }
             registro["conjunto_escondido"] = escondido
             registro["revisao_final"] = revisao
             registro["consenso"] = consenso
-            registro["pronto_para_o_dono"] = (
-                escondido["escapes"] == 0
+            todos_reais = all(registro["papeis_reais"].values())
+            registro["pronto_para_o_dono"] = bool(
+                todos_reais
+                and escondido["escapes"] == 0
                 and all(c.get("concorda") for c in consenso.values())
             )
-            registro["estado"] = "pronto_para_o_dono" if registro["pronto_para_o_dono"] else "sem_consenso"
+            if registro["pronto_para_o_dono"]:
+                registro["estado"] = "pronto_para_o_dono"
+            elif not todos_reais:
+                registro["estado"] = "simulado_concluido"
+                simulados = [n for n, r in registro["papeis_reais"].items() if not r]
+                registro["motivo_parada"] = (
+                    "selo de modo: papel simulado nao gera pronto para o dono: "
+                    + ", ".join(simulados)
+                )
+            else:
+                registro["estado"] = "sem_consenso"
     except AguardandoMuse as pausa:
         registro["estado"] = "aguardando_muse"
         registro["tarefa_muse"] = pausa.tarefa
@@ -173,7 +252,8 @@ def main() -> int:
     semente = carregar_semente(Path(args.semente))
     PASTA_RODADAS.mkdir(parents=True, exist_ok=True)
     agentes, avisos = reais.montar_agentes(args.modo, PASTA_RODADAS)
-    resultado = rodar(semente, agentes)
+    diario = diario_mod.DiarioRodada(PASTA_RODADAS)
+    resultado = rodar(semente, agentes, diario=diario)
     resultado["modo"] = args.modo
     resultado["avisos"] = avisos
 

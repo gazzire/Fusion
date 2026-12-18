@@ -11,7 +11,7 @@ sys.path.insert(0, str(PROTOTIPO))
 sys.path.insert(0, str(PROTOTIPO / "adaptadores"))
 
 import motor  # noqa: E402
-import base  # noqa: E402
+from adaptadores import base  # noqa: E402
 import claude_api  # noqa: E402
 import gemini_api  # noqa: E402
 import muse_estado  # noqa: E402
@@ -109,7 +109,8 @@ class TestAdaptadores(unittest.TestCase):
             "muse": base.AgenteSimulado("muse"),
         }
         resultado = motor.rodar(semente, agentes)
-        self.assertEqual(resultado["estado"], "pronto_para_o_dono")
+        # Selo de modo (rodada 002): simulado nao gera pronto.
+        self.assertEqual(resultado["estado"], "simulado_concluido")
         self.assertEqual(resultado["conjunto_escondido"], {"casos": 2, "escapes": 0})
 
 

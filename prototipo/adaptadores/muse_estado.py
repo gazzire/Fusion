@@ -28,6 +28,7 @@ class AguardandoMuse(Exception):
 
 class AgenteMuseEstado:
     nome = "muse"
+    real = True
 
     def __init__(self, pasta_rodadas: Path):
         self.pasta = Path(pasta_rodadas)

@@ -16,7 +16,10 @@ import json
 import os
 import urllib.request
 
-from base import ErroAdaptador, extrair_json
+try:
+    from adaptadores.base import ErroAdaptador, extrair_json
+except ImportError:  # execucao direta dentro da pasta adaptadores
+    from base import ErroAdaptador, extrair_json
 
 ENDERECO = "https://api.anthropic.com/v1/messages"
 MODELO_PADRAO = "claude-sonnet-5-5"
@@ -39,6 +42,7 @@ def _transporte_real(payload: dict, chave: str) -> dict:
 
 class AgenteClaude:
     nome = "claude"
+    real = True
 
     def __init__(self, transporte=None, modelo: str | None = None):
         self.chave = os.environ.get("ANTHROPIC_API_KEY", "")

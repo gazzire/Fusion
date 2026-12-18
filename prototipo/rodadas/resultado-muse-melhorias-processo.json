@@ -1,0 +1,22 @@
+{
+  "tarefa": "melhorias-processo",
+  "autor": "Muse, ponte automatica do FUSION",
+  "gravado_em": "2026-12-18T15:46:00-03:00",
+  "construido": [
+    "Registro de disputas com estados aberta, fechada e estacionada, evidencia obrigatoria arquivo:linha, fechamento so com reproducao executavel e dissenso preservado (prototipo/disputas.py)",
+    "Registro inicial com a disputa do escape B1 fechada com reproducao citada (prototipo/rodadas/disputas.json)",
+    "Modelos de passagem fixos por papel, ficha de papel, analise independente, sintese que aprende e parada proposta (prototipo/modelos/modelos-de-passagem.md)",
+    "Secao de melhorias de processo no desenho oficial, com a primeira regra aprendida: todo registro carrega o modo de origem"
+  ],
+  "prova": {
+    "testes": "vinte e cinco testes verdes, incluindo cinco novos do registro de disputas",
+    "ataque": "ataques 002 e 003 seguem passando"
+  },
+  "disputas": {
+    "abertas": [],
+    "fechadas": [
+      1
+    ]
+  },
+  "estado": "aguardando interpelacao do Gemini e ataque do Claude sobre as melhorias de processo"
+}

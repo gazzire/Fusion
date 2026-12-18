@@ -133,3 +133,35 @@ tinham perdido. O FUSION automatiza o que já funcionou.
 Primeiro passo: uma semente real, motor local de rodadas com
 adaptadores por IA, Sentinela de juíza e consenso no fim. Provado
 numa semente, o limite abre.
+
+## Melhorias de processo (rodada de 18/12/2026, ordem do dono)
+
+Inspiradas em agent-debate, agent-arena, Agora, MetaGPT, AutoGen,
+CrewAI e CAMEL, adaptadas ao FUSION. Nada de colaboracao sem
+ataque: o FUSION continua construindo, provando e fundindo so
+pela mao do dono.
+
+1. Registro de disputas unico (`prototipo/disputas.py` e
+   `prototipo/rodadas/disputas.json`): toda divergencia ganha
+   linha com estado aberta, fechada ou estacionada. Abrir exige
+   evidencia no formato arquivo:linha. Fechar exige reproducao
+   executavel citada. Dissenso de quem perdeu fica gravado.
+2. Evidencia obrigatoria: objecao e afirmacao de ataque citam
+   arquivo e linha. Sem evidencia, nao conta.
+3. Estacionamento: ideia fora do escopo da semente estaciona no
+   registro, nao entra na construcao.
+4. Analise independente: Gemini e Claude gravam a propria
+   leitura antes de ler um ao outro. Sem ancora.
+5. Sintese que aprende: no fim da rodada, o que a divergencia
+   ensinou vira regra permanente gravada neste desenho.
+   Primeira regra nascida assim: todo registro carrega o modo
+   de origem (licao do escape B1).
+6. Modelos de passagem fixos por papel
+   (`prototipo/modelos/modelos-de-passagem.md`), com ficha de
+   papel: objetivo e limite escritos.
+7. Parada proposta: qualquer papel propoe parar com motivo; a
+   parada so vale com confirmacao do terceiro voto com
+   evidencia.
+8. Destrave por terceiro dialogo: divergencia sem reproducao
+   dos dois lados chama o Gemini para formular a reproducao
+   que falta.

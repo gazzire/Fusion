@@ -1,0 +1,14 @@
+{
+  "disputas": [
+    {
+      "numero": 1,
+      "titulo": "Diario reaproveita resultado simulado em papel real (escape B1)",
+      "autor": "Claude",
+      "evidencia": "prototipo/diario.py:1",
+      "descricao": "Escape confirmado na rodada 003: o diario reaproveitava resultado de papel simulado em papel real.",
+      "estado": "fechada",
+      "reproducao": "python -I prototipo/rodadas/rodada-003-claude-ataque.py (saida zero apos a correcao)",
+      "dissenso": "Muse corrigiu: diario por modo, selo conferido na origem, diario versionado marcado como simulado."
+    }
+  ]
+}

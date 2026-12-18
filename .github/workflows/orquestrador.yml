@@ -1,0 +1,92 @@
+name: Orquestrador FUSION
+
+on:
+  workflow_dispatch:
+    inputs:
+      semente:
+        description: "Caminho do JSON da semente"
+        required: true
+        default: "prototipo/sementes/semente-001-fusion.json"
+      modo:
+        description: "Modo dos adaptadores"
+        required: true
+        default: "auto"
+        type: choice
+        options: ["auto", "real", "simulado"]
+  issues:
+    types: [labeled]
+  push:
+    branches: ["semente-**"]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: orquestrador-fusion
+  cancel-in-progress: false
+
+jobs:
+  rodar:
+    if: >-
+      github.actor != 'github-actions[bot]' &&
+      (github.event_name != 'issues' || github.event.label.name == 'semente-pronta')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir o dono
+        run: |
+          if [ "${{ github.actor }}" != "gazzire" ]; then
+            echo "Somente o dono acorda o orquestrador. Ator: ${{ github.actor }}"
+            exit 1
+          fi
+      - name: Baixar o FUSION
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.ref_name || 'main' }}
+          fetch-depth: 0
+      - name: Baixar a Sentinela fixada, somente leitura
+        uses: actions/checkout@v4
+        with:
+          repository: gazzire/auditoria-sentinela
+          ref: c143fe7a5218dae7ecba7943617f8678d93538e2
+          path: sentinela
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Entrar na branch da semente
+        run: |
+          BRANCH="${{ github.event_name == 'push' && github.ref_name || 'semente-001' }}"
+          echo "BRANCH=$BRANCH" >> "$GITHUB_ENV"
+          git fetch origin "$BRANCH" || true
+          git checkout "$BRANCH" || git checkout -b "$BRANCH"
+      - name: Rodar o motor
+        env:
+          FUSION_SENTINELA: ${{ github.workspace }}/sentinela
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          SEMENTE="${{ inputs.semente || 'prototipo/sementes/semente-001-fusion.json' }}"
+          MODO="${{ inputs.modo || 'auto' }}"
+          python prototipo/motor.py "$SEMENTE" --modo "$MODO" > /tmp/resultado-motor.json || true
+          cat prototipo/rodadas/estado.json
+      - name: Gravar estado e rodadas na branch da semente
+        run: |
+          git config user.name "fusion[bot]"
+          git config user.email "fusion@users.noreply.github.com"
+          git add prototipo/rodadas
+          if git diff --cached --quiet; then
+            echo "Nada novo para gravar."
+          else
+            git commit -m "FUSION: estado e rodadas da semente"
+            git push origin "$BRANCH"
+          fi
+      - name: Abrir o PR para o dono
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr create --base main --head "$BRANCH" \
+            --title "FUSION: semente em rodada" \
+            --body "Rodadas do FUSION gravadas pelo orquestrador. Estado em prototipo/rodadas/estado.json. Fusao somente por ordem do dono." \
+            || echo "PR ja existe ou ainda nao ha o que propor."

@@ -1,7 +1,7 @@
 {
   "tarefa": "melhorias-processo",
   "autor": "Muse, ponte automatica do FUSION",
-  "gravado_em": "2026-12-18T15:46:00-03:00",
+  "gravado_em": "2026-12-18T16:27:00-03:00",
   "construido": [
     "Registro de disputas com estados aberta, fechada e estacionada, evidencia obrigatoria arquivo:linha, fechamento so com reproducao executavel e dissenso preservado (prototipo/disputas.py)",
     "Registro inicial com a disputa do escape B1 fechada com reproducao citada (prototipo/rodadas/disputas.json)",
@@ -18,5 +18,6 @@
       1
     ]
   },
-  "estado": "aguardando interpelacao do Gemini e ataque do Claude sobre as melhorias de processo"
+  "estado": "aguardando interpelacao do Gemini e ataque do Claude sobre as melhorias de processo",
+  "correcao": "Interpelacao do Gemini corrigida: o modelo agora e escolhido pela lista de modelos da conta, porque o nome fixo respondeu nao encontrado na primeira chamada real."
 }

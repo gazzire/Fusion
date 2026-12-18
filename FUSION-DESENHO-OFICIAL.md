@@ -204,3 +204,11 @@ pela mao do dono.
     O teste da correcao cobre cada caminho de gravacao e prova que o
     diario nao chama o lado duas vezes quando o texto traz
     substituto isolado (licao da rodada 007, escape E9).
+17. Valor que abre um portao tem tipo exato e forma validada: consenso,
+    selo, escape e parada comparam com `is True` (texto "false" ou
+    "nao" e verdadeiro em Python) e validam que a resposta e um
+    objeto antes de qualquer `.get`. A entrega de quem executa (o
+    resultado da Muse) so e apagada depois de validada, para a forma
+    errada nao perder a entrega nem repetir a chamada. Citacao
+    arquivo:linha de resultado se confere por maquina contra o
+    commit (licao da rodada 008, escapes E10 a E13).

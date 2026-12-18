@@ -108,18 +108,11 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
 
     try:
         desenho = chamada("arquitetar", semente, lambda: agentes["claude"].arquitetar(semente))
-        if "gemini" in agentes:
-            interpelacao = chamada(
-                "interpelar",
-                {"semente": semente, "desenho": desenho},
-                lambda: agentes["gemini"].interpelar(semente, desenho),
-            )
-        else:
-            # Gemini fora por decisao do dono (18/12/2026): a
-            # interpelacao de premissas passa ao ataque do Claude
-            # na arquitetura e a prova da Muse; a Sentinela e a
-            # Integracao Continua sao o terceiro voto.
-            interpelacao = {"perguntas": [], "origem": "sem interpelador: Gemini fora por decisao do dono"}
+        interpelacao = chamada(
+            "interpelar",
+            {"semente": semente, "desenho": desenho},
+            lambda: agentes["gemini"].interpelar(semente, desenho),
+        )
         construcao = chamada(
             "construir",
             {"semente": semente, "desenho": desenho, "interpelacao": interpelacao},
@@ -138,16 +131,15 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
                     f"atacar-claude-{numero}", construcao,
                     lambda: agentes["claude"].atacar(construcao),
                 ),
+                "gemini": chamada(
+                    f"atacar-gemini-{numero}", construcao,
+                    lambda: agentes["gemini"].atacar(construcao),
+                ),
                 "muse": chamada(
                     f"atacar-muse-{numero}", {"desenho": desenho, "construcao": construcao},
                     lambda: agentes["muse"].atacar({"desenho": desenho, "construcao": construcao}),
                 ),
             }
-            if "gemini" in agentes:
-                ataques["gemini"] = chamada(
-                    f"atacar-gemini-{numero}", construcao,
-                    lambda: agentes["gemini"].atacar(construcao),
-                )
             escapes = [a for a in ataques.values() if a.get("reproducao")]
             veredito = juiz.julgar(construcao)
             uso = _uso_total(agentes)

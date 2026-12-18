@@ -1,10 +1,18 @@
 {
- "estado": "simulado_concluido",
+ "estado": "corrigir_escape",
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
- "rodadas": 2,
- "tarefa_muse": null,
- "motivo_parada": "selo de modo: papel simulado nao gera pronto para o dono: claude, muse",
+ "rodadas": 3,
+ "tarefa_muse": "rodada-003-corrigir-diario-modo",
+ "motivo_parada": "rodada 003 com escape confirmado B1: diario reaproveita resultado simulado em papel real",
  "avisos": [
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
- ]
+ ],
+ "rodadas_limpas_seguidas": 0,
+ "ultima_rodada": {
+  "numero": 3,
+  "escapes": 1,
+  "juiz": "OK",
+  "conjunto_escondido": "limpo",
+  "limpa": false
+ }
 }

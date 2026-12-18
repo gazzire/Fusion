@@ -34,6 +34,8 @@ Base: ramo `semente-001` em `b874c43`. Resultado da Muse lido: o mais recente po
 
 Alarme falso: nenhum. A prova "seis de seis casos" da Muse não está em `testes/` (G6): não é falha de comportamento, é prova não reproduzível no ramo.
 
+**Atualizacao no empurrao:** a Muse corrigiu E2 no commit `d86a064` (`.github/workflows/claude-ataca.yml:100`) enquanto esta rodada fechava; G2 deixou de se confirmar e a disputa 3 foi fechada com essa reproducao. A rodada continua nao limpa: o escape existia na construcao atacada e restam E1, E3 e E4 reproduzidos.
+
 ## 5. Veredito
 
 Rodada **não limpa**: 4 escapes confirmados (E1 a E3 e E4 de baixa gravidade). Juiz OK, conjunto escondido limpo, mas a regra exige rodada sem escape confirmado. Rodadas limpas seguidas: **0 de 2**. A correção do B1 está de pé.

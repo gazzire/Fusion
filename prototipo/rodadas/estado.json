@@ -3,7 +3,7 @@
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
  "estado": "aguardando_correcao_muse",
- "motivo_parada": "rodada 004 nao limpa: 4 escapes confirmados na correcao da interpelacao do Gemini (E1 a E4); pacote de correcao gravado para a Muse",
+ "motivo_parada": "rodada 004 nao limpa: 4 escapes confirmados na correcao da interpelacao do Gemini (E2 ja corrigido pela Muse em d86a064; restam E1, E3 e E4); pacote de correcao gravado para a Muse",
  "rodadas": 4,
  "rodadas_limpas_seguidas": 0,
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",

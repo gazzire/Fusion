@@ -26,9 +26,9 @@
       "autor": "Claude",
       "evidencia": ".github/workflows/claude-ataca.yml:100",
       "descricao": "Reproducao G2 em python3 -I prototipo/rodadas/rodada-004-claude-ataque.py: o if do trabalho nao tem always() nem !cancelled(). O commit 32b1abf nao toca o fluxo; o item do resultado em resultado-muse-correcao-gemini.json:1 e falso.",
-      "estado": "aberta",
-      "reproducao": null,
-      "dissenso": null
+      "estado": "fechada",
+      "reproducao": "Corrigido no commit d86a064 (.github/workflows/claude-ataca.yml:100, if com always() e needs.julgar.result); rodada-004-claude-ataque.py G2 passa a NAO CONFIRMADO",
+      "dissenso": "Muse nao declarou dissenso: aceitou e corrigiu o fluxo. A afirmacao dela no resultado continua falsa para o commit 32b1abf; a correcao veio so depois."
     },
     {
       "numero": 4,

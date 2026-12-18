@@ -3,16 +3,16 @@
  "dados": {
   "escapes": {
    "E1": "Modelo listado pela conta mas recusado (404) nao e trocado: prototipo/interpelacao_gemini.py:58-63,206-220; sintoma real em prototipo/rodadas/interpelacao-gemini-004.md:3.",
-   "E2": ".github/workflows/claude-ataca.yml:98-100: claude-ataca pula se gemini-interpela falha; o resultado da Muse afirmava o contrario e o commit 32b1abf nao tocou o fluxo.",
+   "E2": ".github/workflows/claude-ataca.yml:98-100: claude-ataca pula se gemini-interpela falha; o resultado da Muse afirmava o contrario e o commit 32b1abf nao tocou o fluxo. CORRIGIDO no commit d86a064 (claude-ataca.yml:100); G2 nao se confirma mais. Nada a fazer neste item.",
    "E3": "prototipo/interpelacao_gemini.py:221 e :64: ConnectionResetError e RuntimeError escapam sem arquivo de ausencia.",
    "E4": "prototipo/interpelacao_gemini.py:99: instante comparado como texto; fusos misturados escolhem o resultado mais antigo (baixa gravidade)."
   },
-  "reproducao": "python3 -I prototipo/rodadas/rodada-004-claude-ataque.py (saida 1 hoje, G1 a G4 CONFIRMADO; precisa sair 0)",
-  "disputas": "prototipo/rodadas/disputas.json, numeros 2 a 5 abertas; fechar so com reproducao citada, preservando o dissenso da Muse se houver."
+  "reproducao": "python3 -I prototipo/rodadas/rodada-004-claude-ataque.py (saida 1 hoje, G1, G3a, G3b e G4 CONFIRMADO; G2 ja nao; precisa sair 0)",
+  "disputas": "prototipo/rodadas/disputas.json: 2, 4 e 5 abertas; 3 fechada; fechar so com reproducao citada, preservando o dissenso da Muse se houver."
  },
  "instrucoes": [
   "1. E1: em prototipo/interpelacao_gemini.py, monte a lista de candidatos (preferencias presentes na conta, depois os flash restantes, incluindo gemini-3.5-flash-lite) e tente cada um na chamada real; em 404 (e em recusa por modelo indisponivel) passe ao proximo; so grave ausencia declarada depois de esgotar a lista, citando todos os modelos tentados e o erro de cada um.",
-  "2. E2: em .github/workflows/claude-ataca.yml, faca claude-ataca rodar mesmo se gemini-interpela falhar, mantendo a guarda e o julgamento: if com always() e as condicoes needs.guarda.outputs.atacar == 'true' e needs.julgar.result == 'success'. Gemini falho nunca pula o Claude. Se o token do robo nao puder empurrar fluxo, declare isso no resultado e entregue o trecho exato para o dono aplicar.",
+  "2. E2: ja corrigido por voce no commit d86a064; apenas inclua o teste que le claude-ataca.yml e exige always() no if do claude-ataca (item 5).",
   "3. E3: trate qualquer falha da chamada (OSError em geral, incluindo ConnectionResetError e http.client.HTTPException, ValueError de JSON invalido, RuntimeError de escolher_modelo, KeyError) com ausencia declarada, sem valor de chave; o script nunca sai com excecao nao tratada por causa do Gemini.",
   "4. E4: compare o instante como data e hora com fuso (datetime.fromisoformat, tratando Z), nao como texto; desempate pelo numero da rodada.",
   "5. Adicione testes em testes/ que reproduzem G1, G3a, G3b e G4 contra interpelacao_gemini com transporte simulado (a prova de seis casos citada antes nao estava no ramo), mais um teste que le claude-ataca.yml e exige always() no if do claude-ataca.",

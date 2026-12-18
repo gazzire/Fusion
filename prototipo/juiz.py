@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 VERSAO_FIXADA = "2.3"
+COMMIT_FIXADO = "c143fe7a5218dae7ecba7943617f8678d93538e2"
 RAIZ = Path(__file__).resolve().parent
 
 

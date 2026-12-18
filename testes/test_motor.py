@@ -23,7 +23,7 @@ def agentes_simulados():
 class TestMotor(unittest.TestCase):
     def test_semente_de_prova_fecha_com_consenso(self):
         semente = motor.carregar_semente(PROTOTIPO / "sementes" / "semente-de-prova.json")
-        resultado = motor.rodar(semente, agentes_simulados(), max_rodadas=100)
+        resultado = motor.rodar(semente, agentes_simulados())
         self.assertEqual([r["juiz"] for r in resultado["rodadas"]], ["OK", "OK"])
         self.assertEqual(resultado["conjunto_escondido"], {"casos": 2, "escapes": 0})
         self.assertTrue(all(c["concorda"] for c in resultado["consenso"].values()))

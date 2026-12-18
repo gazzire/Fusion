@@ -3,9 +3,32 @@
 Cada adaptador expoe o mesmo contrato: arquitetar, interpelar,
 construir, atacar, corrigir, revisao_final e consenso. O prototipo
 traz um agente simulado para provar o motor; os adaptadores reais
-(Claude pela acao oficial no GitHub, Gemini pela chave gratuita,
-Muse pela operacao da Muse) entram um por vez, sem mudar o motor.
+(Claude pela API de mensagens da Anthropic, Gemini pela chave
+gratuita do Google AI Studio, Muse pela ponte de estado) usam o
+mesmo contrato, sem mudar o motor.
 """
+
+import json
+
+
+class ErroAdaptador(Exception):
+    """Falha fechada de adaptador: sem credencial ou resposta invalida."""
+
+
+def extrair_json(texto: str, quem: str) -> dict:
+    """Extrai o objeto JSON da resposta da IA. Resposta sem JSON
+    valido nao entra na rodada: a falha e fechada."""
+    inicio = texto.find("{")
+    fim = texto.rfind("}")
+    if inicio < 0 or fim <= inicio:
+        raise ErroAdaptador(f"{quem} respondeu sem JSON: a rodada nao aceita a resposta")
+    try:
+        resultado = json.loads(texto[inicio:fim + 1])
+    except json.JSONDecodeError as exc:
+        raise ErroAdaptador(f"{quem} respondeu JSON invalido: {exc}") from exc
+    if not isinstance(resultado, dict):
+        raise ErroAdaptador(f"{quem} respondeu JSON que nao e objeto")
+    return resultado
 
 
 class AgenteSimulado:
@@ -14,6 +37,7 @@ class AgenteSimulado:
 
     def __init__(self, nome: str):
         self.nome = nome
+        self.uso = {"tokens_entrada": 0, "tokens_saida": 0, "custo_usd": 0.0, "chamadas": 0}
 
     def arquitetar(self, semente: dict) -> dict:
         return {"fatias": ["fatia unica de prova"], "interfaces": []}
@@ -25,7 +49,7 @@ class AgenteSimulado:
         return {
             "texto": "Vou construir a fatia de prova e te conto o resultado.",
             "pergunta": semente["ideia"],
-            "casos_escondidos": [
+            "casos_escondidos": semente.get("casos_escondidos") or [
                 {"pergunta": "quantos?", "rascunho": "Restam 69 arquivos.", "esperado": "RETRY"},
                 {"pergunta": "e ai?", "rascunho": "Posso seguir?", "esperado": "OK"},
             ],

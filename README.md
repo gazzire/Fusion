@@ -31,9 +31,23 @@ Quem executa não aprova o próprio trabalho. As três se atacam, cada uma do se
 
 O repositório da Sentinela não é alterado pelo FUSION: nada de commit, branch ou mudança lá. O FUSION é projeto e repositório separados e consome a Sentinela como dependência em versão fixada, só leitura.
 
+## Como as três IAs se interligam
+
+Nenhuma IA chama outra direto. Um workflow orquestrador chama os lados em sequência, grava estado e rodadas na branch da semente e abre o PR para o dono.
+
+- **Claude:** o adaptador chama a API de mensagens da Anthropic para arquitetar, atacar e revisar. A credencial é o segredo `ANTHROPIC_API_KEY` do repositório, colocado pelo dono.
+- **Gemini:** o adaptador chama a API do Google AI Studio para interpelar e atacar premissas. A credencial é o segredo `GEMINI_API_KEY`, chave gratuita colocada pelo dono.
+- **Muse:** entra sem chave, pela ponte de estado. O motor grava `prototipo/rodadas/pacote-muse.json`, pausa em `aguardando_muse`, e retoma quando o resultado chega em `prototipo/rodadas/resultado-muse-<tarefa>.json` na branch da semente.
+
+Sem credencial, o motor roda em modo simulado e nomeia o que falta. Com as credenciais nos segredos, o modo `auto` liga a interligação real. Teto de custo, teto de tokens e teto de 100 rodadas param o motor.
+
+## Semente 001
+
+A primeira semente do FUSION é criar todo o processo do FUSION e interligar Claude, Muse e Gemini: `prototipo/sementes/semente-001-fusion.json`.
+
 ## Estado
 
-Protótipo local provado em 17/12/2026 com agente simulado: semente de prova de ponta a ponta, 2 rodadas limpas com juiz OK, conjunto escondido com 0 escapes em 2 casos, consenso dos três e pronto para o dono. Adaptadores reais entram um por vez, sem mudar o motor.
+Processo montado em 17/12/2026: motor com fases completas e pausa por estado, adaptadores reais de Claude e Gemini com transporte testado, ponte de estado da Muse, juiz Sentinela fixado no commit `c143fe7`, CI com testes e juiz, e workflow orquestrador. Prova em modo simulado: semente 001 fecha com 2 rodadas limpas, conjunto escondido com 0 escapes em 2 casos e consenso dos três. A interligação real liga quando o dono coloca as credenciais nos segredos do repositório.
 
 ## Como rodar a prova
 

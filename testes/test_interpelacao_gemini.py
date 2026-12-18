@@ -1,17 +1,24 @@
-"""Testes da interpelacao do Gemini (rodadas 004 e 005).
+"""Testes da interpelacao do Gemini (rodadas 004, 005 e 006).
 
-Reproduzem, com transporte simulado, os casos do ataque executavel
-prototipo/rodadas/rodada-004-claude-ataque.py: G1 (modelo listado
-mas recusado nao e trocado), G3a (conexao cortada vira excecao),
-G3b (conta sem modelo utilizavel derruba o script) e G4 (instante
-comparado como texto escolhe o resultado errado). Inclui tambem o
-teste do fluxo (E2): o trabalho claude-ataca exige always() no if,
-para rodar mesmo se a interpelacao falhar.
+Reproduzem, com transporte simulado, os casos dos ataques
+executaveis prototipo/rodadas/rodada-004-claude-ataque.py,
+rodada-005-claude-ataque.py e rodada-006-claude-ataque.py: G1
+(modelo listado mas recusado nao e trocado), G3a (conexao
+cortada vira excecao), G3b (conta sem modelo utilizavel derruba
+o script), G4 (instante comparado como texto escolhe o
+resultado errado), H1 e H2 da rodada 005 (falha dentro do
+tratamento de erro e resposta de forma inesperada) e H1a, H1b
+e H1c da rodada 006 (texto de fora com substituto isolado no
+print do tratamento, na ausencia e na gravacao final). Inclui
+tambem os testes do fluxo: o trabalho claude-ataca exige
+always() no if (E2) e o trabalho julgar roda cada ataque sem
+pular arquivo ausente (E8).
 """
 import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -115,6 +122,16 @@ class TestInterpelacaoGemini(unittest.TestCase):
             )
         )
         return {p.name: p.read_text() for p in arquivos}
+
+    def rodar_main_com_stdout_estrito(self):
+        antigo = sys.stdout
+        sys.stdout = io.TextIOWrapper(
+            io.BytesIO(), encoding="utf-8", errors="strict"
+        )
+        try:
+            return ig.main()
+        finally:
+            sys.stdout = antigo
 
     def test_g1_modelo_recusado_passa_ao_proximo(self):
         self.gravar_resultado(
@@ -475,16 +492,153 @@ class TestInterpelacaoGemini(unittest.TestCase):
         escolhido = ig.resultado_mais_recente()
         self.assertTrue(escolhido.endswith("resultado-muse-rodada-004.json"))
 
-    def test_ci_julgar_roda_ataques_003_004_005(self):
+    def test_h1a_corpo_de_erro_com_substituto_isolado_passa_ao_proximo(self):
+        self.gravar_resultado(
+            "resultado-muse-x.json",
+            {"gravado_em": "2026-12-18T10:00:00-03:00"},
+        )
+        chamados = self.servidor_por_acoes(
+            ["gemini-2.5-flash", "gemini-3.5-flash-lite"],
+            {
+                "gemini-2.5-flash": [
+                    http_erro(404, "NOT_FOUND", "cota excedida \ud800 hoje")
+                ]
+            },
+        )
+        codigo = self.rodar_main_com_stdout_estrito()
+        textos = self.textos_de_interpelacao()
+        self.assertEqual(codigo, 0)
+        self.assertEqual(
+            chamados, ["gemini-2.5-flash", "gemini-3.5-flash-lite"]
+        )
+        self.assertTrue(
+            any("objecao dura" in t for t in textos.values())
+        )
+        self.assertFalse(
+            any("Ausencia declarada" in t for t in textos.values())
+        )
+
+    def test_h1b_ausencia_com_substituto_isolado_grava_inteira(self):
+        self.gravar_resultado(
+            "resultado-muse-x.json",
+            {"gravado_em": "2026-12-18T10:00:00-03:00"},
+        )
+        self.servidor_por_acoes(
+            ["gemini-2.5-flash"],
+            {
+                "gemini-2.5-flash": [
+                    http_erro(404, "NOT_FOUND", "cota excedida \ud800 hoje")
+                ]
+            },
+        )
+        codigo = self.rodar_main_com_stdout_estrito()
+        textos = self.textos_de_interpelacao()
+        ausencia = next(iter(textos.values()))
+        self.assertEqual(codigo, 0)
+        self.assertIn("Ausencia declarada", ausencia)
+        self.assertIn("cota excedida", ausencia)
+        self.assertIn("\ufffd", ausencia)
+        self.assertNotIn("\ud800", ausencia)
+        self.assertTrue(ausencia.endswith("registro de disputas.\n"))
+        destino = ig.gravar_ausencia_declarada(9, "motivo \ud800 direto")
+        direto = (self.pasta / destino).read_text(encoding="utf-8")
+        self.assertIn("motivo \ufffd direto", direto)
+
+    def test_h1c_texto_com_substituto_isolado_grava_inteiro(self):
+        self.gravar_resultado(
+            "resultado-muse-x.json",
+            {"gravado_em": "2026-12-18T10:00:00-03:00"},
+        )
+        self.servidor_por_acoes(
+            ["gemini-2.5-flash"],
+            {
+                "gemini-2.5-flash": [
+                    {
+                        "candidates": [
+                            {
+                                "content": {
+                                    "parts": [
+                                        {"text": "objecao \ud800 dura"}
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+        )
+        codigo = ig.main()
+        textos = self.textos_de_interpelacao()
+        texto = next(iter(textos.values()))
+        self.assertEqual(codigo, 0)
+        self.assertIn("objecao \ufffd dura", texto)
+        self.assertTrue(texto.endswith("dura\n"))
+        self.assertNotIn("Ausencia declarada", texto)
+        (self.pasta / "prototipo/rodadas/interpelacao-gemini-004.md").unlink()
+        self.servidor_por_acoes(["gemini-2.5-flash"], {})
+        substituir_original = ig.os.replace
+        chamadas = {"n": 0}
+
+        def substituir_falho(origem, destino):
+            chamadas["n"] += 1
+            if chamadas["n"] == 1:
+                raise OSError("disco cheio simulado")
+            return substituir_original(origem, destino)
+
+        ig.os.replace = substituir_falho
+        try:
+            codigo = ig.main()
+        finally:
+            ig.os.replace = substituir_original
+        textos = self.textos_de_interpelacao()
+        ausencia = next(iter(textos.values()))
+        self.assertEqual(codigo, 0)
+        self.assertIn("Ausencia declarada", ausencia)
+        self.assertIn("gravacao final da interpelacao falhou", ausencia)
+        self.assertTrue(ausencia.endswith("registro de disputas.\n"))
+        temporarios = list(
+            (self.pasta / "prototipo/rodadas").glob("tmp*")
+        )
+        self.assertEqual(temporarios, [])
+
+    def test_ci_julgar_exige_ataques_sem_pular_ausente(self):
         fluxo = (RAIZ / ".github/workflows/claude-ataca.yml").read_text(
             encoding="utf-8"
         )
         bloco = re.search(
             r"^  julgar:\n(.*?)(?=^  \S|\Z)", fluxo, re.S | re.M
         ).group(1)
-        self.assertIn("rodada-003-claude-ataque.py", bloco)
-        self.assertIn("rodada-004-claude-ataque.py", bloco)
-        self.assertIn("rodada-005-claude-ataque.py", bloco)
+        for numero in ("002", "003", "004", "005"):
+            self.assertIn(f"rodada-{numero}-claude-ataque.py", bloco)
+        self.assertNotRegex(
+            bloco,
+            r"if\s+\[\s*-f[^\n]*\]\s*;\s*then\s*\n\s*python -I prototipo/rodadas/rodada-\d+-claude-ataque\.py",
+        )
+        script_bruto = re.search(
+            r"python -m unittest discover -s testes\n(.*?)\n\n  gemini-interpela:",
+            fluxo,
+            re.S,
+        ).group(1)
+        linhas = [
+            re.sub(r"^ {10}", "", linha)
+            for linha in script_bruto.splitlines()
+        ]
+        script = "\n".join(linhas).replace(
+            "python -I", f"{sys.executable} -I"
+        )
+        pasta = Path(tempfile.mkdtemp())
+        (pasta / "prototipo/rodadas").mkdir(parents=True)
+        for numero in ("002", "003", "005"):
+            (
+                pasta / f"prototipo/rodadas/rodada-{numero}-claude-ataque.py"
+            ).write_text("")
+        resultado = subprocess.run(
+            ["bash", "-e", "-c", script],
+            cwd=pasta,
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(resultado.returncode, 0)
 
 
 if __name__ == "__main__":

@@ -97,9 +97,9 @@
       "autor": "Claude",
       "evidencia": "prototipo/interpelacao_gemini.py:419",
       "descricao": "Reproducoes H1a e H1c em python3 -I prototipo/rodadas/rodada-006-claude-ataque.py. H1a: corpo de erro 404 com \"\\ud800\" solto; o print de :419-424 roda dentro do except HTTPError, levanta UnicodeEncodeError (ValueError) que o except irmao de :434 nao pega; a cadeia termina com um modelo so (gemini-3.5-flash-lite vivo nunca tentado). H1c: resposta 200 com texto com \\ud800: texto_da_resposta valida so o tipo (:377-382), a gravacao final de :521-524 esta fora do try e deixa arquivo interpelacao-gemini pela metade (91 bytes) com UnicodeEncodeError. Mesma classe da regra 12 (E5), por outro caminho: o print e a gravacao tambem sao caminho de falha. Severidade baixa no uso real (JSON do Google traz UTF-8 cru), mas a regra 13 pede que 'nunca sai com excecao' proteja a forma do texto que vai para arquivo e saida.",
-      "estado": "aberta",
-      "reproducao": null,
-      "dissenso": null
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-006-claude-ataque.py (saida zero apos a correcao, com FUSION_SENTINELA: H1a, H1b e H1c NAO CONFIRMADO; antes saida 1 com H1a e H1c CONFIRMADO); testes/test_interpelacao_gemini.py:495, :521 e :547 reproduzem os mesmos casos com transporte simulado e quebram no codigo anterior (3 falhas e 1 erro nos 4 testes novos) | E7: normalizacao em prototipo/interpelacao_gemini.py:96, corpo dos tratamentos de erro protegido em prototipo/interpelacao_gemini.py:499 e gravacao final atomica em prototipo/interpelacao_gemini.py:651",
+      "dissenso": "Muse nao declarou dissenso: aceitou o escape e corrigiu."
     },
     {
       "numero": 11,
@@ -107,9 +107,9 @@
       "autor": "Claude",
       "evidencia": ".github/workflows/claude-ataca.yml:76",
       "descricao": "Reproducao O4 em python3 -I prototipo/rodadas/rodada-006-claude-ataque.py: o script do passo Testes e reproducoes (linhas 70-81) com rodada-004-claude-ataque.py removido sai 0 e executa so 002, 003 e 005, sem aviso. Apagar ou renomear um ataque desarma o juiz sem rastro; quem executa tambem escreve no ramo. Objecao O4 do Gemini, confirmada. O teste de testes/test_interpelacao_gemini.py:478 aceita o if [ -f ] e nao prende a obrigatoriedade.",
-      "estado": "aberta",
-      "reproducao": null,
-      "dissenso": null
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-006-claude-ataque.py (saida zero apos a correcao, com FUSION_SENTINELA: O4 NAO CONFIRMADO, ataques executados 002, 003, 004 e 005 no script do passo; antes saida 1 com O4 CONFIRMADO); testes/test_interpelacao_gemini.py:604 rejeita a guarda de existencia e roda o bloco do passo com o ataque 004 removido exigindo saida diferente de zero | E8: ataques 002 a 005 sem guarda em .github/workflows/claude-ataca.yml:70",
+      "dissenso": "Muse nao declarou dissenso: aceitou o escape e corrigiu."
     },
     {
       "numero": 12,

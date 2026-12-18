@@ -45,6 +45,20 @@ inteiro encerra a lista cedo, declarado no motivo. Todo texto
 de erro que entra em arquivo versionavel ou em linha impressa
 passa por redacao: o valor da chave e qualquer trecho de
 chave em endereco sao trocados por [chave-omitida].
+
+Correcao da rodada 006 (escapes E7 e E8): texto que vem de
+fora e normalizado antes de imprimir ou gravar: substituto
+isolado (\\ud800 em JSON valido) e caractere nao gravavel em
+utf-8 viram U+FFFD, para o print dentro do tratamento de
+erro e a gravacao final nao levantarem UnicodeEncodeError.
+Todo o corpo dos tratamentos de erro de chamar_gemini e
+caminho de falha: imprimir nunca levanta e, se uma excecao
+ainda nascer dentro de um tratamento, ela conta como falha
+daquele candidato e a cadeia segue para o proximo. A
+gravacao final entra no try da chamada principal e grava
+por arquivo temporario movido de uma vez: o arquivo de
+interpelacao nunca fica pela metade, e falha na gravacao
+final vira ausencia declarada.
 """
 import glob
 import http.client
@@ -52,6 +66,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -70,14 +85,53 @@ ESPERA_REPETICAO_SEGUNDOS = 20
 CODIGOS_PASSAGEIROS = (429, 500, 503)
 
 
+def _gravavel(caractere):
+    try:
+        caractere.encode("utf-8")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
+def normalizar_texto(texto):
+    """Texto gravavel em utf-8: substituto isolado vira U+FFFD.
+
+    Texto que vem de fora (corpo de erro, texto da resposta,
+    motivo de ausencia) pode trazer substituto isolado
+    (\\ud800 em JSON valido), que o utf-8 estrito recusa ao
+    imprimir ou gravar. Normalizar antes de imprimir ou
+    gravar impede que a falha nasca dentro do tratamento de
+    erro ou na gravacao final (escape E7).
+    """
+    resultado = str(texto)
+    try:
+        resultado.encode("utf-8")
+        return resultado
+    except UnicodeEncodeError:
+        return "".join(
+            caractere if _gravavel(caractere) else "\ufffd"
+            for caractere in resultado
+        )
+
+
+def imprimir_seguro(linha):
+    """Imprime linha normalizada; imprimir nunca levanta (E7)."""
+    try:
+        print(normalizar_texto(linha))
+    except Exception:
+        pass
+
+
 def redigir_chave(texto, chave=None):
     """Troca o valor da chave por [chave-omitida] em texto de erro.
 
     Vale para o valor conhecido da chave (argumento ou variavel
     de ambiente) e para qualquer trecho de chave em endereco,
-    no formato de parametro de consulta ou de cabecalho.
+    no formato de parametro de consulta ou de cabecalho. O
+    texto sai normalizado: substituto isolado vira U+FFFD
+    antes de qualquer impressao ou gravacao (escape E7).
     """
-    resultado = str(texto)
+    resultado = normalizar_texto(texto)
     valor = chave if chave is not None else os.environ.get("GEMINI_API_KEY", "")
     if valor:
         resultado = resultado.replace(valor, "[chave-omitida]")
@@ -240,19 +294,43 @@ def numero_da_interpelacao(estado):
         return 1
 
 
+def gravar_texto_atomico(destino, conteudo):
+    """Grava texto inteiro de uma vez: temporario e depois mover.
+
+    O arquivo de destino nunca fica pela metade: a escrita vai
+    para arquivo temporario na mesma pasta e so entao move por
+    cima do destino. Falha na escrita apaga o temporario e
+    levanta, para quem chamou declarar a ausencia (escape E7).
+    """
+    conteudo = normalizar_texto(conteudo)
+    pasta = os.path.dirname(destino) or "."
+    temporario = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", dir=pasta, delete=False
+        ) as f:
+            temporario = f.name
+            f.write(conteudo)
+        os.replace(temporario, destino)
+    except BaseException:
+        if temporario and os.path.exists(temporario):
+            os.remove(temporario)
+        raise
+
+
 def gravar_ausencia_declarada(numero, motivo):
-    motivo = redigir_chave(motivo)
+    motivo = normalizar_texto(redigir_chave(motivo))
     destino = f"prototipo/rodadas/interpelacao-gemini-{numero:03d}.md"
-    with open(destino, "w", encoding="utf-8") as f:
-        f.write("# Interpelacao do Gemini\n\n")
-        f.write("Ausencia declarada: o Gemini nao interpelou nesta rodada.\n\n")
-        f.write(f"Motivo: {motivo}\n\n")
-        f.write(
-            "O Claude deve atacar sem as objecoes do Gemini nesta "
-            "rodada e registrar esta ausencia no arquivo da rodada "
-            "e no registro de disputas.\n"
-        )
-    print(f"ausencia declarada gravada em {destino}: {motivo}")
+    conteudo = (
+        "# Interpelacao do Gemini\n\n"
+        "Ausencia declarada: o Gemini nao interpelou nesta rodada.\n\n"
+        f"Motivo: {motivo}\n\n"
+        "O Claude deve atacar sem as objecoes do Gemini nesta "
+        "rodada e registrar esta ausencia no arquivo da rodada "
+        "e no registro de disputas.\n"
+    )
+    gravar_texto_atomico(destino, conteudo)
+    imprimir_seguro(f"ausencia declarada gravada em {destino}: {motivo}")
     return destino
 
 
@@ -295,11 +373,11 @@ def detalhe_do_erro_http(erro):
     """
     try:
         corpo = erro.read().decode("utf-8", "replace")
-    except (OSError, http.client.HTTPException, ValueError) as falha:
+    except Exception as falha:
         return redigir_chave(
             f"corpo do erro nao pode ser lido ({type(falha).__name__}: {falha})"
         )
-    return mensagem_do_erro(corpo)
+    return normalizar_texto(mensagem_do_erro(corpo))
 
 
 def chamar_modelo(chave, modelo, corpo):
@@ -381,8 +459,8 @@ def texto_da_resposta(dados):
                 f"veio {type(texto_parte).__name__}"
             )
         textos.append(texto_parte)
-    texto = "".join(textos).strip()
-    if not texto:
+    texto = normalizar_texto("".join(textos).strip())
+    if not texto.replace("\ufffd", "").strip():
         raise ValueError("Gemini devolveu resposta vazia")
     return texto
 
@@ -397,7 +475,11 @@ def chamar_gemini(chave, prompt):
     bloqueio do pedido inteiro encerra a lista cedo, declarado
     no motivo. Esgotada a lista, levanta FalhaGemini com o
     modelo e o erro de cada tentativa, sem nenhum valor de
-    chave.
+    chave. Todo o corpo de cada tratamento de erro e caminho
+    de falha: imprimir nunca levanta e, se uma excecao ainda
+    nascer dentro de um tratamento, ela conta como falha
+    daquele candidato e a cadeia segue para o proximo
+    (escape E7).
     """
     corpo = json.dumps(
         {"contents": [{"parts": [{"text": prompt}]}]}
@@ -405,44 +487,66 @@ def chamar_gemini(chave, prompt):
     global MODELO
     tentativas = []
     for modelo in candidatos_modelos(chave):
-        print(f"tentando modelo candidato: {modelo}")
+        imprimir_seguro(f"tentando modelo candidato: {modelo}")
         for tentativa in (1, 2):
             dados = None
             try:
                 dados = chamar_modelo(chave, modelo, corpo)
                 texto_da_resposta(dados)
                 MODELO = modelo
-                print(f"modelo que respondeu: {MODELO}")
+                imprimir_seguro(f"modelo que respondeu: {MODELO}")
                 return dados
             except urllib.error.HTTPError as erro:
-                detalhe = detalhe_do_erro_http(erro)
-                print(
-                    redigir_chave(
-                        f"{modelo}, tentativa {tentativa}: erro {erro.code}: {detalhe}",
-                        chave,
+                try:
+                    detalhe = detalhe_do_erro_http(erro)
+                    imprimir_seguro(
+                        redigir_chave(
+                            f"{modelo}, tentativa {tentativa}: erro {erro.code}: {detalhe}",
+                            chave,
+                        )
                     )
-                )
-                if erro.code in CODIGOS_PASSAGEIROS and tentativa == 1:
-                    time.sleep(ESPERA_REPETICAO_SEGUNDOS)
-                    continue
-                if modelo_indisponivel(erro, detalhe):
-                    print(f"{modelo} indisponivel; passando ao proximo candidato")
-                tentativas.append(
-                    (modelo, f"erro {erro.code}: {detalhe}")
-                )
+                    if erro.code in CODIGOS_PASSAGEIROS and tentativa == 1:
+                        time.sleep(ESPERA_REPETICAO_SEGUNDOS)
+                        continue
+                    if modelo_indisponivel(erro, detalhe):
+                        imprimir_seguro(
+                            f"{modelo} indisponivel; passando ao proximo candidato"
+                        )
+                    tentativas.append(
+                        (modelo, f"erro {erro.code}: {detalhe}")
+                    )
+                except Exception as falha_no_tratamento:
+                    tentativas.append(
+                        (
+                            modelo,
+                            "falha no tratamento do erro: "
+                            + redigir_chave(str(falha_no_tratamento), chave),
+                        )
+                    )
                 break
             except ValueError as erro:
-                motivo = redigir_chave(str(erro), chave)
-                print(
-                    f"{modelo}, tentativa {tentativa}: resposta sem texto utilizavel: {motivo}"
-                )
-                bloqueio = bloqueio_do_prompt(dados)
-                if bloqueio:
-                    tentativas.append(
-                        (modelo, f"pedido bloqueado: {bloqueio}")
+                try:
+                    motivo = redigir_chave(str(erro), chave)
+                    imprimir_seguro(
+                        f"{modelo}, tentativa {tentativa}: resposta sem texto utilizavel: {motivo}"
                     )
-                    raise FalhaGemini(tentativas)
-                tentativas.append((modelo, f"falha: {motivo}"))
+                    bloqueio = bloqueio_do_prompt(dados)
+                    if bloqueio:
+                        tentativas.append(
+                            (modelo, f"pedido bloqueado: {bloqueio}")
+                        )
+                        raise FalhaGemini(tentativas)
+                    tentativas.append((modelo, f"falha: {motivo}"))
+                except FalhaGemini:
+                    raise
+                except Exception as falha_no_tratamento:
+                    tentativas.append(
+                        (
+                            modelo,
+                            "falha no tratamento do erro: "
+                            + redigir_chave(str(falha_no_tratamento), chave),
+                        )
+                    )
                 break
             except (
                 OSError,
@@ -451,11 +555,31 @@ def chamar_gemini(chave, prompt):
                 AttributeError,
                 TypeError,
             ) as erro:
-                motivo = redigir_chave(str(erro), chave)
-                print(f"{modelo}, tentativa {tentativa}: falha: {motivo}")
-                if tentativa == 1:
-                    time.sleep(ESPERA_REPETICAO_SEGUNDOS)
-                    continue
+                try:
+                    motivo = redigir_chave(str(erro), chave)
+                    imprimir_seguro(
+                        f"{modelo}, tentativa {tentativa}: falha: {motivo}"
+                    )
+                    if tentativa == 1:
+                        time.sleep(ESPERA_REPETICAO_SEGUNDOS)
+                        continue
+                    tentativas.append((modelo, f"falha: {motivo}"))
+                except Exception as falha_no_tratamento:
+                    tentativas.append(
+                        (
+                            modelo,
+                            "falha no tratamento do erro: "
+                            + redigir_chave(str(falha_no_tratamento), chave),
+                        )
+                    )
+                break
+            except Exception as erro:
+                motivo = redigir_chave(
+                    f"{type(erro).__name__}: {erro}", chave
+                )
+                imprimir_seguro(
+                    f"{modelo}, tentativa {tentativa}: falha nao prevista: {motivo}"
+                )
                 tentativas.append((modelo, f"falha: {motivo}"))
                 break
     raise FalhaGemini(tentativas)
@@ -464,12 +588,12 @@ def chamar_gemini(chave, prompt):
 def main():
     chave = os.environ.get("GEMINI_API_KEY", "").strip()
     if not chave:
-        print("parado: GEMINI_API_KEY ausente; nenhuma chamada feita")
+        imprimir_seguro("parado: GEMINI_API_KEY ausente; nenhuma chamada feita")
         return 2
 
     caminho_resultado = resultado_mais_recente()
     if not caminho_resultado:
-        print("parado: nenhum resultado da Muse para interpelar")
+        imprimir_seguro("parado: nenhum resultado da Muse para interpelar")
         return 2
     resultado = ler(caminho_resultado)
     estado = ler("prototipo/rodadas/estado.json")
@@ -518,12 +642,22 @@ def main():
         return 0
 
     destino = f"prototipo/rodadas/interpelacao-gemini-{numero:03d}.md"
-    with open(destino, "w", encoding="utf-8") as f:
-        f.write("# Interpelacao do Gemini\n\n")
-        f.write(f"Modelo: {MODELO} (faixa gratuita). Papel: interpelador.\n\n")
-        f.write(texto)
-        f.write("\n")
-    print(f"interpelacao gravada em {destino}")
+    conteudo = (
+        "# Interpelacao do Gemini\n\n"
+        f"Modelo: {MODELO} (faixa gratuita). Papel: interpelador.\n\n"
+        + texto
+        + "\n"
+    )
+    try:
+        gravar_texto_atomico(destino, conteudo)
+    except (OSError, ValueError) as erro:
+        gravar_ausencia_declarada(
+            numero,
+            "gravacao final da interpelacao falhou: "
+            f"{type(erro).__name__}: {erro}",
+        )
+        return 0
+    imprimir_seguro(f"interpelacao gravada em {destino}")
     return 0
 
 

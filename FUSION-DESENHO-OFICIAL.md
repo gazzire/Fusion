@@ -197,3 +197,10 @@ pela mao do dono.
     ausente falha o passo do CI, nunca passa verde. Teste do
     fluxo prende a obrigatoriedade (licao da rodada 006, escape
     E8).
+16. Correcao de classe de falha varre o projeto inteiro: texto que
+    vem de fora (resposta de IA, corpo de erro) e normalizado na
+    entrada e de novo em todo caminho que grava ou imprime, no
+    diario, no motor e nos adaptadores, nao so no arquivo apontado.
+    O teste da correcao cobre cada caminho de gravacao e prova que o
+    diario nao chama o lado duas vezes quando o texto traz
+    substituto isolado (licao da rodada 007, escape E9).

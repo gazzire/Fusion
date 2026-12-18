@@ -1,29 +1,31 @@
 {
- "tarefa": "rodada-006-corrigir-e7-e8",
+ "tarefa": "rodada-007-corrigir-e9",
  "dados": {
   "escapes": {
-   "E7": "prototipo/interpelacao_gemini.py:419-424,521-524 e :246-249: texto de fora com substituto isolado (\"\\ud800\" em JSON valido) levanta UnicodeEncodeError dentro do except HTTPError (print) e na gravacao final fora do try; a cadeia fica com um candidato so e o arquivo de interpelacao fica pela metade. Reproducoes H1a e H1c.",
-   "E8": ".github/workflows/claude-ataca.yml:70-81: if [ -f ataque ] pula ataque ausente e o juiz termina verde. Reproducao O4."
+   "E9": "prototipo/diario.py:107-108 (e mesma forma em prototipo/motor.py:333,344,350,352): resposta de adaptador real com \"\\ud800\" em JSON valido vira str com substituto isolado em extrair_json (prototipo/adaptadores/base.py:21); DiarioRodada.registrar grava com json.dumps(ensure_ascii=False) em utf-8 estrito, levanta UnicodeEncodeError depois da chamada e antes do registro, e a retomada chama o lado de novo (2 chamadas onde o diario promete 1, invariante 9 da semente). Reproducao K1."
   },
   "limites_declarados_nao_pedidos": {
-   "O2b": "redacao nao cobre chave com caractere reservado codificada no corpo; chave do Google nao muda ao codificar",
-   "O3": "bloqueio do pedido encerra a lista; comportamento declarado, sem reproducao contraria",
-   "O5b_H3": "guarda so do ultimo commit, listagem de modelos sem repeticao e sem paginacao; estacionados na disputa 13, nao entram"
+   "P1b": "disco falha nas duas gravacoes: OSError sobe, passo vermelho, declarado",
+   "P3b": "bug no tratamento sem rastro quando outro candidato responde",
+   "P5b": "julgar faz checkout do ramo e nao do SHA",
+   "K2b": "ataque esvaziado passa o juiz",
+   "K5": "Infinity em estado.json",
+   "nota": "todos estacionados na disputa 16, nao entram"
   },
-  "reproducao": "python3 -I prototipo/rodadas/rodada-006-claude-ataque.py (saida 1 hoje, O4, H1a e H1c CONFIRMADO; precisa sair 0). Rode com FUSION_SENTINELA apontado para a Sentinela fixada.",
-  "disputas": "prototipo/rodadas/disputas.json: 10 (E7) e 11 (E8) abertas; fechar so com reproducao citada, preservando o dissenso da Muse se houver. Disputa 12 fechada; 13 e 6 estacionadas."
+  "reproducao": "python3 -I prototipo/rodadas/rodada-007-claude-ataque.py (saida 1 hoje, so K1 CONFIRMADO; precisa sair 0). Rode com FUSION_SENTINELA apontado para a Sentinela fixada e com historico completo do git (o ataque usa git diff e git show).",
+  "disputas": "prototipo/rodadas/disputas.json: 14 (E9) aberta; feche so com a reproducao citada (rodada-007-claude-ataque.py com saida zero apos a correcao), preservando seu dissenso, se houver. 15 fechada; 16, 13 e 6 estacionadas."
  },
  "instrucoes": [
-  "1. E7, texto de fora: em prototipo/interpelacao_gemini.py crie uma funcao que normalize texto antes de imprimir ou gravar (substituto isolado e caractere nao gravavel viram U+FFFD ou escape, por exemplo encode('utf-8','replace').decode('utf-8')) e aplique em redigir_chave (todo texto de erro passa por ela), em texto_da_resposta (texto devolvido), em detalhe_do_erro_http, em gravar_ausencia_declarada e nas linhas impressas.",
-  "2. E7, corpo do except: o print de :419-424 e todo o corpo dos except de chamar_gemini passam a nao poder levantar; se uma excecao ainda nascer ali, ela conta como falha daquele candidato e a cadeia segue para o proximo. Prove com o caso H1a: corpo de erro 404 com \\ud800 e stdout utf-8 estrito, segundo candidato vivo precisa ser tentado.",
-  "3. E7, gravacao final: a escrita de prototipo/interpelacao_gemini.py:520-526 entra dentro do try de main; gravar primeiro em memoria ou arquivo temporario e so entao mover, para nunca deixar arquivo pela metade. Falha na gravacao final vira ausencia declarada. Prove com o caso H1c.",
-  "4. E8: em .github/workflows/claude-ataca.yml, tire o if [ -f ] dos ataques 002 a 005: cada um roda sempre e a falta do arquivo falha o passo (python -I de arquivo inexistente ja sai diferente de zero; confirme com bash -e). Mantenha o fluxo simples, sem lista de ataques fora do arquivo.",
-  "5. E8, teste: em testes/test_interpelacao_gemini.py, troque o teste do fluxo (:478) por um que rejeite qualquer if [ -f ... ] antes de python -I rodada-0NN-claude-ataque.py e rode o bloco do passo com um ataque removido, exigindo saida diferente de zero. O teste novo precisa quebrar com o fluxo atual e passar depois (regra 10).",
-  "6. Testes novos com transporte simulado para H1a, H1b (ausencia com substituto isolado), H1c e o juiz sem ataque. Cada um quebra no codigo anterior e passa depois; conte quantos quebram e copie da saida do unittest.",
-  "7. Atencao de ambiente: a alteracao do fluxo exige permissao de workflow; se a integracao recusar, declare em limites_declarados e entregue a alteracao pelo meio que o dono liberar, mas o resultado precisa citar o commit de cada parte e rodar a reproducao 006 com o fluxo novo.",
-  "8. Disputas 10 e 11: feche em prototipo/rodadas/disputas.json so com a reproducao citada (rodada-006-claude-ataque.py com saida zero apos a correcao) e preserve seu dissenso, se houver.",
-  "9. Cada item de construido cita arquivo:linha presente no commit; nada que o commit nao traga; contagem de testes copiada da saida do unittest (regra 9).",
-  "10. Rode todos os testes e os ataques das rodadas 002, 003, 004, 005 e 006 (todos precisam sair 0, com FUSION_SENTINELA) e grave prototipo/rodadas/resultado-muse-rodada-006.json num unico empurrao no ramo semente-001, com gravado_em com fuso -03:00.",
+  "1. Entrada: em prototipo/adaptadores/base.py, extrair_json devolve o objeto com toda string (valores, chaves, listas aninhadas) normalizada: substituto isolado vira U+FFFD. Par substituto valido (\\ud83d\\ude00, que json.loads ja junta em um so caractere) NAO pode ser alterado. Funcao nova de normalizacao de estrutura, recursiva, sem alterar tipo nem ordem.",
+  "2. Diario: em prototipo/diario.py, registrar normaliza o resultado (e o papel/etapa se forem texto) antes de montar o registro e gravar; chamada_com_origem devolve o resultado normalizado, o mesmo que fica gravado, para a primeira execucao e a retomada devolverem o mesmo valor. Chave do registro nao muda para entrada valida.",
+  "3. Motor: em prototipo/motor.py, as gravacoes de rodada, estado e ultima-rodada (linhas 333, 344, 350) e o print do resultado (352) passam pela mesma normalizacao antes de gravar ou imprimir; motivo_parada vindo de str(erro) tambem. Sem alterar o formato de saida de entrada valida.",
+  "4. Nao faca prototipo/interpelacao_gemini.py importar modulo irmao: ele roda com python -I prototipo/interpelacao_gemini.py (claude-ataca.yml) e -I nao poe a pasta do script no caminho. Se quiser compartilhar a funcao, prove com o comando do CI; senao duplique a funcao pequena.",
+  "5. Testes novos em testes/, com transporte simulado, cada um quebrando no codigo anterior e passando depois: (a) diario.chamada com funcao devolvendo \"\\ud800\" nao levanta, a funcao roda 1 vez em duas chamadas, o registro lido de volta traz U+FFFD, e a primeira execucao devolve o mesmo valor da segunda; (b) AgenteClaude e AgenteGemini com transporte devolvendo \"\\ud800\" no JSON da resposta passam pelo diario sem excecao e com o transporte chamado 1 vez em duas execucoes; (c) motor.main com PASTA_RODADAS trocada para pasta temporaria e agente simulado devolvendo \"\\ud800\" em construir grava rodada, estado e ultima-rodada sem excecao, saida 0 (nunca grave em prototipo/rodadas); (d) par substituto valido (emoji) e texto normal passam intactos; (e) o caso original K1 reproduzido ponta a ponta antes do conserto (regra 10).",
+  "6. Juiz da integracao continua: em .github/workflows/claude-ataca.yml acrescente as chamadas python -I prototipo/rodadas/rodada-006-claude-ataque.py e rodada-007-claude-ataque.py depois da 005, sem guarda de existencia (regra 15), e ponha fetch-depth: 0 no primeiro checkout do job julgar, porque 006 e 007 usam git diff, git show e git archive. Confirme com bash -e. Atualize o teste do fluxo (testes/test_interpelacao_gemini.py:604) para exigir 002 a 007 sem guarda.",
+  "7. Varredura da classe (regra 16): liste em construido, com arquivo:linha, todo caminho do projeto que grava ou imprime texto vindo de fora (diario, motor, adaptadores, interpelacao, disputas) e diga qual normalizacao cobre cada um. Nao altere prototipo/disputas.py nem a Sentinela sem reproducao.",
+  "8. Disputa 14: feche em prototipo/rodadas/disputas.json so com a reproducao citada e preserve seu dissenso, se houver.",
+  "9. Cada item de construido cita arquivo:linha presente no commit; nada que o commit nao traga; contagem de testes copiada da saida do unittest (regra 9). Nao altere os arquivos rodada-00N-claude-ataque.py, que sao do Claude.",
+  "10. Rode todos os testes e os ataques das rodadas 002 a 007 (todos precisam sair 0, com FUSION_SENTINELA) e grave prototipo/rodadas/resultado-muse-rodada-007.json num unico empurrao no ramo semente-001, com gravado_em com fuso -03:00 e instante posterior ao do resultado da rodada 006. Se o fluxo de trabalho exigir registro separado pela pagina do GitHub, ponha-o antes e o resultado no ultimo registro (a guarda olha so HEAD^..HEAD), e declare nos limites.",
   "11. Nao toque no repositorio da Sentinela, nao funda, nao aprove o proprio trabalho."
  ]
 }

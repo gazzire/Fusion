@@ -322,7 +322,8 @@ registrar(
     f"Google nao e verificavel aqui (sem rede): limite declarado, nao escape.",
     informativo=True)
 
-# H4: contagens da Muse. 42 versionados; 11 dos 12 testes novos quebram no codigo anterior.
+# H4: contagens da Muse. Piso de 42 testes e de 11 quebrando no codigo anterior (rodada 007: piso, nao igualdade;
+# a suite cresce com cada correcao e a igualdade envelheceu, defeito do ataque e nao da construcao).
 limpo = Path(tempfile.mkdtemp())
 subprocess.run(["git", "-C", str(RAIZ), "archive", "HEAD", "--format=tar", "-o", str(limpo / "a.tar")], check=True)
 subprocess.run(["tar", "-xf", str(limpo / "a.tar"), "-C", str(limpo)], check=True)
@@ -344,7 +345,7 @@ m = re.search(r"FAILED \((?:failures=(\d+))?(?:, )?(?:errors=(\d+))?\)", velho.s
 falhas = (int(m.group(1) or 0) + int(m.group(2) or 0)) if m else 0
 registrar(
     "H4 contagens da Muse: 42 testes versionados, 11 dos 12 novos quebram no codigo anterior (resultado-muse-rodada-005.json:1)",
-    total != 42 or atual.returncode != 0 or falhas != 11,
+    total < 42 or atual.returncode != 0 or falhas < 11,
     f"arvore limpa de HEAD: {total} testes, ok={atual.returncode == 0}; suite do arquivo de interpelacao contra o "
     f"codigo de 6738d78^: {falhas} testes quebram (failures+errors)",
     )

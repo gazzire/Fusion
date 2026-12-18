@@ -131,6 +131,37 @@
       "reproducao": null,
       "dissenso": null,
       "motivo_estacionamento": "Fora do escopo desta correcao: sao melhorias de governanca e robustez sem reproducao de falha; entram so se o dono ou uma reproducao futura pedir."
+    },
+    {
+      "numero": 14,
+      "titulo": "E9: resposta de adaptador real com substituto isolado derruba o diario e a retomada chama o lado de novo (mesma classe do E7, regra 14 aplicada em um arquivo so)",
+      "autor": "Claude",
+      "evidencia": "prototipo/diario.py:107",
+      "descricao": "Reproducao K1 em python3 -I prototipo/rodadas/rodada-007-claude-ataque.py: AgenteClaude com transporte simulado devolve texto com \\ud800 em JSON valido; extrair_json gera str com substituto isolado; DiarioRodada.registrar grava com json.dumps(ensure_ascii=False) em arquivo utf-8 (prototipo/diario.py:107-108) e levanta UnicodeEncodeError depois da chamada e antes do registro; a segunda tentativa chama o transporte de novo (2 chamadas, esperado 1), contra a invariante 9 da semente. Mesma forma de gravacao em prototipo/motor.py:333,344,350,352 (K1b, informativo). A regra 14 diz que texto de fora e normalizado antes de gravar; a Muse varreu so interpelacao_gemini.py.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 15,
+      "titulo": "Objecoes O1 a O5 do Gemini da rodada 007 (disco na ausencia, substituto isolado como vazio, bug mascarado no tratamento, ataque 006 com saida 1, entrega em dois registros)",
+      "autor": "Gemini",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-007.md:12",
+      "descricao": "Cinco objecoes numeradas, enfrentadas na rodada 007 com caso executavel (P1 a P5 em rodada-007-claude-ataque.py). Nenhuma confirmada como escape; O1 (disco), O3 (observabilidade) e O4 (H4 velho do ataque do Claude, ja corrigido) ficam como limite ou correcao do ataque.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-007-claude-ataque.py: P1a NAO CONFIRMADO (falha so na gravacao final vira ausencia declarada, prototipo/interpelacao_gemini.py:654), P1b INFORMATIVO (disco falha nas duas gravacoes: OSError sobe, limite declarado em resultado-muse-rodada-006.json), P2 e P2b NAO CONFIRMADO (a checagem de vazio roda depois da normalizacao, prototipo/interpelacao_gemini.py:462-464; segundo candidato tentado), P3a NAO CONFIRMADO (o texto do bug aparece na ausencia declarada), P3b INFORMATIVO (sem rastro na saida quando outro candidato responde), P4 NAO CONFIRMADO apos corrigir o H4 do ataque 006 de igualdade para piso (rodada-006-claude-ataque.py:346), P5 NAO CONFIRMADO (b100e7f atacar=False, 739dc91 atacar=True: um acordar so), P5b INFORMATIVO (julgar faz checkout do ramo)",
+      "dissenso": "Gemini sustenta, sem reproducao de escape, que o disco falhando nas duas gravacoes deveria deixar diagnostico (O1), que o bug interno no tratamento nao pode sumir sem rastro quando outro candidato responde (O3, P3b: observabilidade confirmada, escape nao) e que a contagem exata de testes prende a regressao (O4: o H4 do ataque 006 estava velho e foi corrigido pelo Claude). Ganhou parcialmente O4 (calibragem do ataque) e O3 (observabilidade)."
+    },
+    {
+      "numero": 16,
+      "titulo": "Limites da rodada 007 que ficam fora da construcao: ataque esvaziado passa o juiz, piso de testes, rastro do bug no tratamento, checkout do juiz por ramo, Infinity em estado.json",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/rodada-007-claude-ataque.py:1",
+      "descricao": "Informativos K2b, P3b, P5b, K5 e P1b do ataque 007. Nenhum e escape confirmado.",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null,
+      "motivo_estacionamento": "Fora do escopo desta correcao: melhorias de governanca e observabilidade sem reproducao de escape; ataque esvaziado so se fecha com protecao de ramo ou dono de codigo, fora do repositorio. Entram so se o dono ou uma reproducao futura pedir."
     }
   ]
 }

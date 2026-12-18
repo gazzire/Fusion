@@ -60,6 +60,36 @@
       "reproducao": null,
       "dissenso": null,
       "motivo_estacionamento": "Fora do escopo da semente-001 (interligar as IAs com a chamada atual); estacionada, nao entra na construcao."
+    },
+    {
+      "numero": 7,
+      "titulo": "E5: falha na leitura do corpo de erro HTTP dentro do except trunca a cadeia de candidatos",
+      "autor": "Claude",
+      "evidencia": "prototipo/interpelacao_gemini.py:249",
+      "descricao": "Reproducao H1 em python3 -I prototipo/rodadas/rodada-005-claude-ataque.py: o primeiro candidato responde HTTPError cujo read() levanta ConnectionResetError; a excecao nasce dentro do except HTTPError (interpelacao_gemini.py:247-250), nao passa pelo except irmao de :261, sobe a main (:331) e grava ausencia sem tentar gemini-3.5-flash-lite, vivo na mesma conta. Contraria a Regra 11 e a instrucao 1 do pacote 004.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 8,
+      "titulo": "E6: JSON valido de forma inesperada escapa como AttributeError/TypeError sem ausencia declarada",
+      "autor": "Claude",
+      "evidencia": "prototipo/interpelacao_gemini.py:282",
+      "descricao": "Reproducao H2 em python3 -I prototipo/rodadas/rodada-005-claude-ataque.py: resposta [] ou null, candidates[0].content null, texto numerico e /models devolvendo lista levantam AttributeError/TypeError (interpelacao_gemini.py:80,277,282-283), fora do except de :331-337. O script sai com traceback e sem arquivo de ausencia; com always() no fluxo o Claude roda, mas nao sabe que o Gemini faltou. Contraria a instrucao 3 do pacote 004 (nunca sai com excecao nao tratada por causa do Gemini).",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 9,
+      "titulo": "Objecoes O1 a O5 da interpelacao do Gemini (chave em ausencia, 429 duplo, fusos, suite local, always())",
+      "autor": "Gemini",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-005.md:12",
+      "descricao": "Cinco objecoes numeradas. O1 vazamento de chave por str(e); O2 truncamento da cadeia em 429 duplo; O3 instante sem fuso; O4 suite local de 32 contra 30 versionados; O5 fragilidade da prova estatica de always(). Enfrentadas na rodada 005 com caso executavel.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-005-claude-ataque.py (O1a, O2, O3, O4 e O5 NAO CONFIRMADO; O1b, O3b e O5b INFORMATIVO, limites declarados). O4: arvore de git archive HEAD roda 30 testes, nenhum arquivo de teste fora do controle; os 32 da Muse nao se reproduzem. Evidencias: prototipo/interpelacao_gemini.py:75,218 (chave em cabecalho), :241-273 (cadeia), :129-146 (fuso), .github/workflows/claude-ataca.yml:100 (condicao avaliada em 7 cenarios).",
+      "dissenso": "Gemini sustenta, sem reproducao, que o texto da excecao poderia carregar a chave (O1) e que a prova de always() e estatica (O5). O Claude reproduziu so a forma limite: se um servidor ecoar a chave no corpo do erro ela entra no arquivo (O1b), porque nao ha redacao em interpelacao_gemini.py:186-196. Fica como endurecimento pedido no pacote, nao como escape. O5 fica como limite: sem runner do GitHub, a prova avalia a expressao do arquivo, nao o servico."
     }
   ]
 }

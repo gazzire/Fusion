@@ -177,3 +177,13 @@ pela mao do dono.
     item falha na chamada real: lista de disponibilidade nao
     garante chamada aceita (licao da rodada 004, modelo do
     Gemini).
+12. Tratamento de falha cobre a falha dentro do proprio tratamento:
+    excecao nascida dentro de um `except` nao e pega pelo `except`
+    irmao. Ler o corpo de um erro, fechar conexao e gravar o motivo
+    entram no caminho de falha e sao provados com o caso que
+    quebra ali dentro (licao da rodada 005, escape E5).
+13. "Nunca sai com excecao" protege a forma da resposta, nao so o
+    tipo da falha: JSON valido que nao e o objeto esperado e
+    texto de erro que vai para arquivo versionado passam por
+    validacao de forma e por redacao da credencial antes de
+    qualquer `.get` ou gravacao (licao da rodada 005, escape E6).

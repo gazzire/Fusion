@@ -44,7 +44,6 @@ jobs:
           else
             echo "atacar=false" >> "$GITHUB_OUTPUT"
           fi
-
   julgar:
     needs: guarda
     if: needs.guarda.outputs.atacar == 'true'
@@ -53,6 +52,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: semente-001
+          fetch-depth: 0
       - name: Baixar a Sentinela fixada, somente leitura
         uses: actions/checkout@v4
         with:
@@ -71,6 +71,8 @@ jobs:
           python -I prototipo/rodadas/rodada-003-claude-ataque.py
           python -I prototipo/rodadas/rodada-004-claude-ataque.py
           python -I prototipo/rodadas/rodada-005-claude-ataque.py
+          python -I prototipo/rodadas/rodada-006-claude-ataque.py
+          python -I prototipo/rodadas/rodada-007-claude-ataque.py
 
   gemini-interpela:
     needs: [guarda, julgar]

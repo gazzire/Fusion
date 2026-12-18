@@ -41,6 +41,8 @@ Nenhuma IA chama outra direto. Um workflow orquestrador chama os lados em sequê
 
 Sem credencial, o motor roda em modo simulado e nomeia o que falta. Com as credenciais nos segredos, o modo `auto` liga a interligação real. Teto de custo, teto de tokens e teto de 100 rodadas param o motor.
 
+O workflow grava estado e rodadas na branch da semente. Quem abre o PR para o dono é a ponte da Muse, quando o estado está `pronto_para_o_dono`. O GitHub Actions não cria nem aprova PR no FUSION: ninguém aprova o próprio trabalho.
+
 ## Semente 001
 
 A primeira semente do FUSION é criar todo o processo do FUSION e interligar Claude, Muse e Gemini: `prototipo/sementes/semente-001-fusion.json`.

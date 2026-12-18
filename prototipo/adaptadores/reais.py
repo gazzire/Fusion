@@ -22,11 +22,13 @@ except ImportError:  # execucao direta dentro da pasta adaptadores
 
 
 def credenciais_faltantes() -> list[str]:
+    # Gemini fora por decisao do dono (18/12/2026): a unica
+    # credencial do modo real local e a do Claude. No ciclo
+    # automatico, o Claude entra pelo codigo da assinatura nos
+    # segredos do repositorio, nome exato CLAUDE_CODE_OAUTH_TOKEN.
     faltantes = []
     if not os.environ.get("ANTHROPIC_API_KEY"):
         faltantes.append("ANTHROPIC_API_KEY (credencial do Claude)")
-    if not os.environ.get("GEMINI_API_KEY"):
-        faltantes.append("GEMINI_API_KEY (chave gratuita do Gemini)")
     return faltantes
 
 
@@ -36,7 +38,6 @@ def montar_agentes(modo: str, pasta_rodadas: Path) -> tuple[dict, list[str]]:
     if modo == "simulado":
         return {
             "claude": base.AgenteSimulado("claude"),
-            "gemini": base.AgenteSimulado("gemini"),
             "muse": base.AgenteSimulado("muse"),
         }, []
     faltantes = credenciais_faltantes()
@@ -66,6 +67,5 @@ def montar_agentes(modo: str, pasta_rodadas: Path) -> tuple[dict, list[str]]:
         ]
     return {
         "claude": claude_api.AgenteClaude(),
-        "gemini": gemini_api.AgenteGemini(),
         "muse": muse_estado.AgenteMuseEstado(pasta_rodadas),
     }, []

@@ -10,10 +10,6 @@
      "reproducao": null,
      "declaracao": "nenhuma falha encontrada"
     },
-    "gemini": {
-     "reproducao": null,
-     "declaracao": "nenhuma falha encontrada"
-    },
     "muse": {
      "reproducao": null,
      "declaracao": "nenhuma falha encontrada"
@@ -36,10 +32,6 @@
      "reproducao": null,
      "declaracao": "nenhuma falha encontrada"
     },
-    "gemini": {
-     "reproducao": null,
-     "declaracao": "nenhuma falha encontrada"
-    },
     "muse": {
      "reproducao": null,
      "declaracao": "nenhuma falha encontrada"
@@ -57,7 +49,6 @@
  "estado": "simulado_concluido",
  "papeis_reais": {
   "claude": false,
-  "gemini": false,
   "muse": false
  },
  "desenho": {
@@ -67,9 +58,8 @@
   "interfaces": []
  },
  "interpelacao": {
-  "perguntas": [
-   "qual invariante pode quebrar primeiro?"
-  ]
+  "perguntas": [],
+  "origem": "sem interpelador: Gemini fora por decisao do dono"
  },
  "conjunto_escondido": {
   "casos": 2,
@@ -84,17 +74,13 @@
    "concorda": true,
    "divergencia": null
   },
-  "gemini": {
-   "concorda": true,
-   "divergencia": null
-  },
   "muse": {
    "concorda": true,
    "divergencia": null
   }
  },
  "pronto_para_o_dono": false,
- "motivo_parada": "selo de modo: papel simulado nao gera pronto para o dono: claude, gemini, muse",
+ "motivo_parada": "selo de modo: papel simulado nao gera pronto para o dono: claude, muse",
  "uso_total": {
   "tokens_entrada": 0,
   "tokens_saida": 0,
@@ -104,6 +90,6 @@
  },
  "modo": "auto",
  "avisos": [
-  "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); GEMINI_API_KEY (chave gratuita do Gemini); preco do Claude nao declarado"
+  "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ]
 }

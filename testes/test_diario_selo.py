@@ -46,13 +46,13 @@ class AgenteContador(base.AgenteSimulado):
 
 class TestDiarioESelo(unittest.TestCase):
     def test_simulado_nao_gera_pronto_para_o_dono(self):
-        agentes = {n: base.AgenteSimulado(n) for n in ("claude", "gemini", "muse")}
+        agentes = {n: base.AgenteSimulado(n) for n in ("claude", "muse")}
         resultado = motor.rodar(SEMENTE, agentes)
         self.assertEqual(resultado["estado"], "simulado_concluido")
         self.assertFalse(resultado["pronto_para_o_dono"])
 
-    def test_tres_papeis_reais_geram_pronto(self):
-        agentes = {n: AgenteRealDeProva(n) for n in ("claude", "gemini", "muse")}
+    def test_papeis_reais_geram_pronto(self):
+        agentes = {n: AgenteRealDeProva(n) for n in ("claude", "muse")}
         agentes["claude"].preco_entrada = 3.0
         agentes["claude"].preco_saida = 15.0
         resultado = motor.rodar(SEMENTE, agentes)
@@ -60,7 +60,7 @@ class TestDiarioESelo(unittest.TestCase):
         self.assertTrue(resultado["pronto_para_o_dono"])
 
     def test_papel_real_pago_sem_preco_nao_roda(self):
-        agentes = {n: AgenteRealDeProva(n) for n in ("claude", "gemini", "muse")}
+        agentes = {n: AgenteRealDeProva(n) for n in ("claude", "muse")}
         agentes["claude"].preco_entrada = 0
         agentes["claude"].preco_saida = 0
         resultado = motor.rodar(SEMENTE, agentes)
@@ -70,7 +70,7 @@ class TestDiarioESelo(unittest.TestCase):
     def test_diario_impede_chamada_repetida_na_retomada(self):
         with tempfile.TemporaryDirectory() as pasta:
             diario = diario_mod.DiarioRodada(Path(pasta))
-            agentes = {n: AgenteContador(n) for n in ("claude", "gemini", "muse")}
+            agentes = {n: AgenteContador(n) for n in ("claude", "muse")}
             agentes["claude"].preco_entrada = 3.0
             agentes["claude"].preco_saida = 15.0
             motor.rodar(SEMENTE, agentes, diario=diario)

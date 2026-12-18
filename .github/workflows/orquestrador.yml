@@ -1,92 +1,80 @@
-name: Orquestrador FUSION
+name: FUSION Orquestrador
 
 on:
-  workflow_dispatch:
-    inputs:
-      semente:
-        description: "Caminho do JSON da semente"
-        required: true
-        default: "prototipo/sementes/semente-001-fusion.json"
-      modo:
-        description: "Modo dos adaptadores"
-        required: true
-        default: "auto"
-        type: choice
-        options: ["auto", "real", "simulado"]
-  issues:
-    types: [labeled]
   push:
-    branches: ["semente-**"]
+    branches: [semente-001]
+    paths:
+      - "prototipo/rodadas/resultado-muse-*.json"
+  workflow_dispatch:
+
+concurrency:
+  group: fusion-semente-001
+  cancel-in-progress: false
 
 permissions:
   contents: write
-  issues: write
   pull-requests: write
-
-concurrency:
-  group: orquestrador-fusion
-  cancel-in-progress: false
+  issues: write
 
 jobs:
-  rodar:
-    if: >-
-      github.actor != 'github-actions[bot]' &&
-      (github.event_name != 'issues' || github.event.label.name == 'semente-pronta')
+  julgar:
     runs-on: ubuntu-latest
     steps:
-      - name: Conferir o dono
-        run: |
-          if [ "${{ github.actor }}" != "gazzire" ]; then
-            echo "Somente o dono acorda o orquestrador. Ator: ${{ github.actor }}"
-            exit 1
-          fi
-      - name: Baixar o FUSION
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'push' && github.ref_name || 'main' }}
-          fetch-depth: 0
-      - name: Baixar a Sentinela fixada, somente leitura
-        uses: actions/checkout@v4
-        with:
-          repository: gazzire/auditoria-sentinela
-          ref: c143fe7a5218dae7ecba7943617f8678d93538e2
-          path: sentinela
-      - name: Preparar Python
-        uses: actions/setup-python@v5
+          ref: semente-001
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Entrar na branch da semente
+      - name: Testes e reproducoes
         run: |
-          BRANCH="${{ github.event_name == 'push' && github.ref_name || 'semente-001' }}"
-          echo "BRANCH=$BRANCH" >> "$GITHUB_ENV"
-          git fetch origin "$BRANCH" || true
-          git checkout "$BRANCH" || git checkout -b "$BRANCH"
-      - name: Rodar o motor
-        env:
-          FUSION_SENTINELA: ${{ github.workspace }}/sentinela
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          SEMENTE="${{ inputs.semente || 'prototipo/sementes/semente-001-fusion.json' }}"
-          MODO="${{ inputs.modo || 'auto' }}"
-          python prototipo/motor.py "$SEMENTE" --modo "$MODO" > /tmp/resultado-motor.json || true
-          cat prototipo/rodadas/estado.json
-      - name: Gravar estado e rodadas na branch da semente
-        run: |
-          git config user.name "fusion[bot]"
-          git config user.email "fusion@users.noreply.github.com"
-          git add prototipo/rodadas
-          if git diff --cached --quiet; then
-            echo "Nada novo para gravar."
-          else
-            git commit -m "FUSION: estado e rodadas da semente"
-            git push origin "$BRANCH"
+          python -m unittest discover -s testes
+          if [ -f prototipo/rodadas/rodada-002-claude-ataque.py ]; then
+            python -I prototipo/rodadas/rodada-002-claude-ataque.py || true
           fi
-      - name: Abrir o PR para o dono
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh pr create --base main --head "$BRANCH" \
-            --title "FUSION: semente em rodada" \
-            --body "Rodadas do FUSION gravadas pelo orquestrador. Estado em prototipo/rodadas/estado.json. Fusao somente por ordem do dono." \
-            || echo "PR ja existe ou ainda nao ha o que propor."
+
+  claude-ataca:
+    needs: julgar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: semente-001
+          fetch-depth: 0
+      - name: Claude ataca e grava o proximo pacote
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: "github-actions"
+          prompt: |
+            Voce e o Claude no FUSION, papel de quem pensa, ataca com
+            raciocinio e faz a revisao final. Leia FUSION-DESENHO-OFICIAL.md,
+            a semente em prototipo/sementes/semente-001-fusion.json, o
+            estado em prototipo/rodadas/estado.json, o diario em
+            prototipo/rodadas/diario.jsonl e o resultado mais recente da
+            Muse em prototipo/rodadas/resultado-muse-*.json.
+
+            Sua tarefa nesta rodada:
+            1. Invariantes primeiro: declare o respeito a cada invariante
+               tocada.
+            2. Ataque a construcao da Muse com reproducao executavel:
+               grave o ataque em prototipo/rodadas/rodada-<numero>-claude-ataque.py
+               e rode. Reproducao que nao se confirma nao conta como falha.
+            3. Rode os testes e o ataque. Grave o resultado da rodada em
+               prototipo/rodadas/rodada-<numero>-claude.md, com escapes,
+               veredito e consenso.
+            4. Atualize prototipo/rodadas/estado.json: conte rodadas limpas
+               seguidas; rodada limpa e rodada sem escape confirmado, com
+               juiz OK e conjunto escondido limpo.
+            5. Se houver falha confirmada, grave prototipo/rodadas/pacote-muse.json
+               com a tarefa de correcao completa para a Muse executar de
+               uma vez. Se a rodada for limpa mas ainda faltar rodada limpa,
+               grave o pacote com a proxima tarefa. Se duas rodadas limpas
+               seguidas e o conjunto escondido limpo fecharem o ciclo,
+               grave o estado pronto_para_o_dono e comente no pedido de
+               fusao numero dois que esta pronto para o dono.
+            6. Empurre tudo para o ramo semente-001. Nunca empurre no ramo
+               principal, nunca funde, nunca aprove o proprio trabalho,
+               nunca toque no repositorio da Auditoria Sentinela.
+          claude_args: |
+            --allowedTools Bash,Read,Write,Edit,Glob,Grep

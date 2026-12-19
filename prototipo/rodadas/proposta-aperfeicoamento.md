@@ -45,3 +45,7 @@ Benefícios reais: ficha acompanha ferramenta que mudou, índice se reconstrói 
 Impacto real no funcionamento: zero no caminho crítico, porque a rodada trabalha com versão fixada e a regeneração vive na faixa separada. O impacto é só na qualidade do acervo, para cima, porque a promoção exige prova igual ou melhor.
 
 Pergunta ao ciclo: existe caminho executável em que a regeneração em sombra ainda assim atrasa ou corrompe uma rodada? Se existir e não tiver conserto provado, a ideia sai do mapa por veredito do ciclo, como o dono ordenou.
+
+## Critério do dono, 19/12/2026: processo fluido, limpo, sem entraves
+
+A decisão sobre a regeneração é do próprio FUSION, pela análise do ciclo. O critério de aceitação é um só: o processo fica fluido, limpo e sem entraves. Qualquer peça, regeneração incluída, que crie entrave sem conserto provado é cortada do funcionamento pelo veredito do ciclo. O corte é registrado com a reprodução que o justificou, para a ideia cortada não voltar sem prova nova.

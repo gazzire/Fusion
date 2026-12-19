@@ -17,9 +17,9 @@ import os
 import urllib.request
 
 try:
-    from adaptadores.base import ErroAdaptador, extrair_json
+    from adaptadores.base import ErroAdaptador, extrair_json, forma_consenso
 except ImportError:  # execucao direta dentro da pasta adaptadores
-    from base import ErroAdaptador, extrair_json
+    from base import ErroAdaptador, extrair_json, forma_consenso
 
 ENDERECO = "https://api.anthropic.com/v1/messages"
 MODELO_PADRAO = "claude-sonnet-5-5"
@@ -133,5 +133,4 @@ class AgenteClaude:
             + json.dumps({"construcao": construcao, "revisao": revisao}, ensure_ascii=False)
         )
         resultado = self._chamar(sistema, pedido)
-        resultado.setdefault("concorda", False)
-        return resultado
+        return forma_consenso(resultado)

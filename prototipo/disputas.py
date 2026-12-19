@@ -16,9 +16,50 @@ Regras:
 import json
 import os
 import re
+import tempfile
 
 EVIDENCIA = re.compile(r"^[\w./-]+:\d+$")
 ESTADOS = ("aberta", "fechada", "estacionada")
+
+
+def _normalizar_texto(texto):
+    """Texto gravavel em utf-8: substituto isolado vira U+FFFD.
+
+    Funcao pequena duplicada de proposito: este modulo e importado
+    por caminho direto pelos ataques e nao pode depender de modulo
+    irmao (escape E12, rodada 008)."""
+    if not isinstance(texto, str):
+        return texto
+    try:
+        texto.encode("utf-8")
+        return texto
+    except UnicodeEncodeError:
+        return "".join(
+            caractere if _gravavel(caractere) else "\ufffd"
+            for caractere in texto
+        )
+
+
+def _gravavel(caractere):
+    try:
+        caractere.encode("utf-8")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
+def _normalizar_estrutura(valor):
+    if isinstance(valor, str):
+        return _normalizar_texto(valor)
+    if isinstance(valor, dict):
+        return {
+            _normalizar_texto(chave) if isinstance(chave, str) else chave:
+            _normalizar_estrutura(item)
+            for chave, item in valor.items()
+        }
+    if isinstance(valor, list):
+        return [_normalizar_estrutura(item) for item in valor]
+    return valor
 
 
 class ErroDisputa(Exception):
@@ -43,8 +84,29 @@ class RegistroDisputas:
             self.dados = {"disputas": []}
 
     def _salvar(self):
-        with open(self.caminho, "w", encoding="utf-8") as f:
-            json.dump(self.dados, f, ensure_ascii=False, indent=2)
+        # Gravacao atomica (escape E12, rodada 008): escreve em
+        # arquivo temporario na mesma pasta e troca com os.replace.
+        # Falha no meio da gravacao deixa o registro antigo intacto,
+        # nunca um JSON truncado. Todo texto e normalizado antes de
+        # gravar: substituto isolado vindo de fora vira U+FFFD.
+        self.dados = _normalizar_estrutura(self.dados)
+        pasta = os.path.dirname(os.path.abspath(self.caminho))
+        temporario = tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=pasta,
+            prefix=".disputas-", suffix=".tmp", delete=False,
+        )
+        try:
+            with temporario:
+                json.dump(self.dados, temporario, ensure_ascii=False, indent=2)
+                temporario.flush()
+                os.fsync(temporario.fileno())
+            os.replace(temporario.name, self.caminho)
+        except BaseException:
+            try:
+                os.unlink(temporario.name)
+            except OSError:
+                pass
+            raise
 
     def _achar(self, numero):
         for disputa in self.dados["disputas"]:
@@ -57,10 +119,10 @@ class RegistroDisputas:
         numero = len(self.dados["disputas"]) + 1
         disputa = {
             "numero": numero,
-            "titulo": titulo,
-            "autor": autor,
-            "evidencia": evidencia.strip(),
-            "descricao": descricao,
+            "titulo": _normalizar_texto(titulo),
+            "autor": _normalizar_texto(autor),
+            "evidencia": _normalizar_texto(evidencia.strip()),
+            "descricao": _normalizar_texto(descricao),
             "estado": "aberta",
             "reproducao": None,
             "dissenso": None,
@@ -80,15 +142,15 @@ class RegistroDisputas:
                 f"disputa {numero} nao esta aberta: {disputa['estado']}"
             )
         disputa["estado"] = "fechada"
-        disputa["reproducao"] = reproducao.strip()
+        disputa["reproducao"] = _normalizar_texto(reproducao.strip())
         if dissenso:
-            disputa["dissenso"] = dissenso
+            disputa["dissenso"] = _normalizar_texto(dissenso)
         self._salvar()
 
     def estacionar(self, numero, motivo):
         disputa = self._achar(numero)
         disputa["estado"] = "estacionada"
-        disputa["motivo_estacionamento"] = motivo
+        disputa["motivo_estacionamento"] = _normalizar_texto(motivo)
         self._salvar()
 
     def abertas(self):

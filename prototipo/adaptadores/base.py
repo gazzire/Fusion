@@ -79,6 +79,39 @@ def extrair_json(texto: str, quem: str) -> dict:
     return normalizar_estrutura(resultado)
 
 
+def forma_consenso(resultado: dict) -> dict:
+    """Forma fechada do consenso (escape E10, rodada 008).
+
+    concorda so vale se for exatamente o booleano True. Qualquer
+    outro valor (texto como 'false' ou 'nao', numero, None, lista)
+    conta como nao concorda: o portao do pronto para o dono nunca
+    abre por veracidade de texto. Forma invalida com divergencia
+    vazia ganha a divergencia 'forma invalida de concorda: <valor>'.
+    Entrada valida (True, ou False com divergencia declarada) passa
+    sem alteracao de formato."""
+    exigir_objeto(resultado, "consenso", "consenso")
+    valor = resultado.get("concorda")
+    if valor is True:
+        resultado["concorda"] = True
+        return resultado
+    resultado["concorda"] = False
+    if not resultado.get("divergencia"):
+        resultado["divergencia"] = f"forma invalida de concorda: {valor!r}"
+    return resultado
+
+
+def exigir_objeto(resultado, quem: str, etapa: str) -> dict:
+    """Resultado de papel que nao e objeto vira falha fechada
+    (ErroAdaptador), nunca AttributeError no motor (escape E10,
+    rodada 008)."""
+    if not isinstance(resultado, dict):
+        raise ErroAdaptador(
+            f"{quem} devolveu resultado que nao e objeto na etapa "
+            f"{etapa}: {type(resultado).__name__}"
+        )
+    return resultado
+
+
 class AgenteSimulado:
     """Agente de prova: devolve respostas fechadas para exercitar o
     motor de ponta a ponta sem chamar nenhuma IA."""

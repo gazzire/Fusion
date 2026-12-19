@@ -194,6 +194,12 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
                     lambda: agentes["muse"].atacar({"desenho": desenho, "construcao": construcao}),
                     papel="muse",
                 )
+            # Forma antes de .get (escape E10, rodada 008): ataque
+            # que nao e objeto vira falha fechada, nunca
+            # AttributeError. Reproducao em texto nao vazio segue
+            # contando como escape, no sentido seguro.
+            for nome_ataque, ataque in ataques.items():
+                base.exigir_objeto(ataque, nome_ataque, f"atacar-{nome_ataque}-{numero}")
             escapes = [a for a in ataques.values() if a.get("reproducao")]
             veredito = juiz.julgar(construcao)
             uso = _uso_total(agentes)
@@ -236,6 +242,7 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
                     lambda: agentes["claude"].revisao_final(construcao),
                     papel="claude",
                 )
+                base.exigir_objeto(revisao, "claude", "revisao-final")
                 revisao_feita = True
                 melhorias = revisao.get("melhorias") or []
                 if melhorias:
@@ -261,6 +268,7 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
                     lambda: agentes["claude"].revisao_final(construcao),
                     papel="claude",
                 )
+                base.exigir_objeto(revisao, "claude", "revisao-final")
             consenso = {
                 nome: chamada(
                     f"consenso-{nome}", {"construcao": construcao, "revisao": revisao},
@@ -276,11 +284,18 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
             todos_reais = all(registro["papeis_reais"].values())
             selo_ok = selo_de_modo_ok()
             registro["selo_de_modo_ok"] = selo_ok
+            # Portao do consenso (escape E10, rodada 008): forma
+            # validada antes de .get e concorda so abre o portao
+            # se for exatamente o booleano True. Texto como
+            # 'false' ou 'nao', numero ou None contam como nao
+            # concorda, mesmo com divergencia declarada.
+            for nome_consenso, voto in consenso.items():
+                base.exigir_objeto(voto, nome_consenso, f"consenso-{nome_consenso}")
             registro["pronto_para_o_dono"] = bool(
                 todos_reais
                 and selo_ok
                 and escondido["escapes"] == 0
-                and all(c.get("concorda") for c in consenso.values())
+                and all(c.get("concorda") is True for c in consenso.values())
             )
             if registro["pronto_para_o_dono"]:
                 registro["estado"] = "pronto_para_o_dono"

@@ -16,6 +16,11 @@ ponto gravado.
 import json
 from pathlib import Path
 
+try:
+    from adaptadores.base import ErroAdaptador, forma_consenso, normalizar_estrutura
+except ImportError:  # execucao direta dentro da pasta adaptadores
+    from base import ErroAdaptador, forma_consenso, normalizar_estrutura
+
 
 class AguardandoMuse(Exception):
     """O motor pausou esperando a Muse executar a tarefa."""
@@ -38,7 +43,29 @@ class AgenteMuseEstado:
     def _pedir(self, tarefa: str, dados: dict) -> dict:
         resultado = self.pasta / f"resultado-muse-{tarefa}.json"
         if resultado.exists():
-            conteudo = json.loads(resultado.read_text(encoding="utf-8"))
+            # Valida a forma ANTES de apagar (escape E11, rodada
+            # 008): JSON invalido ou valor que nao e objeto levanta
+            # ErroAdaptador e o arquivo permanece onde esta, para a
+            # entrega da Muse nao se perder nem ser pedida de novo
+            # em silencio (invariante 9). Limite declarado: o
+            # registro no diario acontece depois do retorno desta
+            # funcao e o contrato atual nao oferece gancho para
+            # apagar so depois do registro; o arquivo sai apos a
+            # validacao da forma.
+            try:
+                conteudo = json.loads(resultado.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                raise ErroAdaptador(
+                    f"resultado da Muse na tarefa {tarefa} nao e JSON "
+                    f"valido: {exc}; o arquivo permanece em {resultado}"
+                ) from exc
+            if not isinstance(conteudo, dict):
+                raise ErroAdaptador(
+                    f"resultado da Muse na tarefa {tarefa} nao e objeto: "
+                    f"{type(conteudo).__name__}; o arquivo permanece em "
+                    f"{resultado}"
+                )
+            conteudo = normalizar_estrutura(conteudo)
             resultado.unlink()
             self.uso["chamadas"] += 1
             return conteudo
@@ -47,7 +74,7 @@ class AgenteMuseEstado:
             json.dumps(
                 {
                     "tarefa": tarefa,
-                    "dados": dados,
+                    "dados": normalizar_estrutura(dados),
                     "instrucoes": (
                         "Execute a tarefa, prove na fonte, e grave o resultado em "
                         f"rodadas/resultado-muse-{tarefa}.json na branch da semente. "
@@ -80,5 +107,4 @@ class AgenteMuseEstado:
         resultado = self._pedir(
             "consenso", {"construcao": construcao, "revisao": revisao}
         )
-        resultado.setdefault("concorda", False)
-        return resultado
+        return forma_consenso(resultado)

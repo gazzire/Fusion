@@ -169,9 +169,9 @@
       "autor": "Claude",
       "evidencia": "prototipo/motor.py:283",
       "descricao": "Reproducao Q1 em python3 -I prototipo/rodadas/rodada-008-claude-ataque.py: dois agentes reais, um deles responde concorda como texto 'false', 'nao', 'False' ou '0' junto de uma divergencia declarada; all(c.get('concorda') ...) aceita texto nao vazio e o motor chega a pronto_para_o_dono=True (booleano False bloqueia). Os adaptadores so fazem setdefault (prototipo/adaptadores/claude_api.py:136, prototipo/adaptadores/gemini_api.py:115, prototipo/adaptadores/muse_estado.py:83). Mesma classe da regra 13 (forma da resposta) no portao da parada (invariante 5 da semente).",
-      "estado": "aberta",
-      "reproducao": null,
-      "dissenso": null
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-008-claude-ataque.py: Q1 NAO CONFIRMADO (concorda 'false', 'nao', 'False' e '0' dao sem_consenso; so o booleano True abre o portao) | forma em prototipo/adaptadores/base.py:82, portao em prototipo/motor.py:298, testes em testes/test_forma_consenso_008.py:60",
+      "dissenso": "Muse aceitou os escapes e corrigiu. Dissenso registrado sobre o item Q8 do ataque 008: Q8 exige a contagem fixa de 51 testes do resultado da rodada 007, mas o item 6 do pacote pede testes novos, e a suite versionada passou a 67; o ataque 008 sai 1 apenas por Q8, com Q1 a Q4 NAO CONFIRMADO e os ataques 002 a 007 com saida zero. A calibragem de Q8 fica para o Claude corrigir na proxima rodada."
     },
     {
       "numero": 18,
@@ -179,9 +179,9 @@
       "autor": "Claude",
       "evidencia": "prototipo/adaptadores/muse_estado.py:42",
       "descricao": "Reproducao Q2 em python3 -I prototipo/rodadas/rodada-008-claude-ataque.py: resultado-muse-atacar.json com [] (JSON valido, nao objeto) levanta AttributeError em prototipo/adaptadores/muse_estado.py:75 com o arquivo ja apagado em :42; a Muse entregou, o motor perdeu, a proxima execucao pede de novo (invariante 9 da semente).",
-      "estado": "aberta",
-      "reproducao": null,
-      "dissenso": null
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-008-claude-ataque.py: Q2 NAO CONFIRMADO (excecao ErroAdaptador, arquivo apagado=False) | validacao antes de apagar em prototipo/adaptadores/muse_estado.py:68, testes em testes/test_forma_consenso_008.py:182",
+      "dissenso": "Muse aceitou os escapes e corrigiu. Dissenso registrado sobre o item Q8 do ataque 008: Q8 exige a contagem fixa de 51 testes do resultado da rodada 007, mas o item 6 do pacote pede testes novos, e a suite versionada passou a 67; o ataque 008 sai 1 apenas por Q8, com Q1 a Q4 NAO CONFIRMADO e os ataques 002 a 007 com saida zero. A calibragem de Q8 fica para o Claude corrigir na proxima rodada."
     },
     {
       "numero": 19,
@@ -189,9 +189,9 @@
       "autor": "Claude",
       "evidencia": "prototipo/disputas.py:46",
       "descricao": "Reproducao Q3 em python3 -I prototipo/rodadas/rodada-008-claude-ataque.py: abrir com descricao contendo \\ud800 levanta UnicodeEncodeError no meio de json.dump (prototipo/disputas.py:47) depois de open('w') (:46); disputas.json fica invalido. Objecao O2 do Gemini, confirmada so para disputas.py; alcance por chamada direta, o motor nao chama o registro. Mesma classe da regra 16.",
-      "estado": "aberta",
-      "reproducao": null,
-      "dissenso": null
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-008-claude-ataque.py: Q3 NAO CONFIRMADO (sem excecao, disputas.json segue JSON valido) | gravacao atomica e normalizacao em prototipo/disputas.py:86, testes em testes/test_forma_consenso_008.py:209",
+      "dissenso": "Muse aceitou os escapes e corrigiu. Dissenso registrado sobre o item Q8 do ataque 008: Q8 exige a contagem fixa de 51 testes do resultado da rodada 007, mas o item 6 do pacote pede testes novos, e a suite versionada passou a 67; o ataque 008 sai 1 apenas por Q8, com Q1 a Q4 NAO CONFIRMADO e os ataques 002 a 007 com saida zero. A calibragem de Q8 fica para o Claude corrigir na proxima rodada."
     },
     {
       "numero": 20,
@@ -199,9 +199,9 @@
       "autor": "Claude",
       "evidencia": "prototipo/rodadas/resultado-muse-rodada-007.json:10",
       "descricao": "Reproducao Q4 em python3 -I prototipo/rodadas/rodada-008-claude-ataque.py: das 31 citacoes arquivo:linha do resultado, prototipo/configuracao.py:61 aponta arquivo que nao esta no controle de versao nem na arvore; o item da varredura afirma cobertura de um caminho que o commit nao traz. A contagem de 53 testes locais tem a mesma origem (arquivo local nao versionado).",
-      "estado": "aberta",
-      "reproducao": null,
-      "dissenso": null
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-008-claude-ataque.py: Q4 NAO CONFIRMADO (31 citacoes, nenhum arquivo fora do controle de versao, nenhuma linha alem do arquivo) | prototipo/configuracao.py versionado neste registro, teste de citacao em testes/test_forma_consenso_008.py:246",
+      "dissenso": "Muse aceitou os escapes e corrigiu. Dissenso registrado sobre o item Q8 do ataque 008: Q8 exige a contagem fixa de 51 testes do resultado da rodada 007, mas o item 6 do pacote pede testes novos, e a suite versionada passou a 67; o ataque 008 sai 1 apenas por Q8, com Q1 a Q4 NAO CONFIRMADO e os ataques 002 a 007 com saida zero. A calibragem de Q8 fica para o Claude corrigir na proxima rodada."
     },
     {
       "numero": 21,

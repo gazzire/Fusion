@@ -91,6 +91,10 @@ O dono declarou em 19 de dezembro de 2026 o desenho do melhoramento contínuo fo
 
 O dono declarou em 19 de dezembro de 2026 os três pilares para não travar o desenho: desacoplamento, nenhum componente depende rigidamente do outro, se um muda o resto continua rodando; padronização, modelos prontos para processos novos, para ninguém criar um padrão diferente; e automação de testes, toda melhoria proposta é testada automaticamente antes de entrar no fluxo principal. Na FUSION, o desacoplamento é papel separado de inteligência, com ausência declarada quando uma falta; a padronização são os modelos de passagem e os cartões de papel; e a automação de testes é o julgamento que nenhuma entrega pula. O ciclo julga cada pilar com prova.
 
+## Como o ciclo aprende sem esquecer, nas palavras do dono
+
+O dono declarou em 19 de dezembro de 2026 como o aprendizado contínuo se guarda sem esquecimento: os fatos e as experiências vão para a memória externa, e apenas padrões gerais, regras lógicas e habilidades duradouras são destilados para dentro do sistema; o sistema gera tentativas, valida o resultado automaticamente e aprende apenas com os caminhos bem-sucedidos; e um roteador direciona cada tarefa para o especialista certo, escalando habilidades sem degradar o todo. Na FUSION, a memória externa é a biblioteca com empréstimo e devolução com prova; a destilação é a regra aprendida que só nasce de caminho provado e vira conferência automática; e o roteamento é a escolha pela ficha e pela inteligência com uso provado no problema. O ciclo julga cada peça com prova.
+
 ## Perguntas para o ataque
 
 1. Existe falha na ideia em si, isto é, no desenho de rodadas divergentes com juiz independente, ou as falhas achadas até aqui são de calibragem e de execução?

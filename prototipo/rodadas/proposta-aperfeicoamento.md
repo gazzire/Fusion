@@ -26,3 +26,22 @@ A biblioteca não só cresce: ela se regenera. O que isso exige do desenho:
 - A regeneração passa pelo mesmo portão: assinatura, licença declarada, auditoria e prova executável antes de publicar.
 
 Pergunta ao ciclo: que mecanismo garante que a regeneração nunca apaga história nem publica ficha pior que a anterior? A resposta entra no consenso das arestas.
+
+## Adendo do dono, 19/12/2026, segunda parte: regeneração sem impacto no funcionamento
+
+Ordem do dono: a regeneração não pode impactar o funcionamento. Se impactar, risca ela do mapa.
+
+Desenho proposto para ela entrar sem atrapalhar:
+
+- Faixa separada: a regeneração roda fora do caminho crítico. Nenhuma rodada espera regeneração para andar.
+- Versão fixada por rodada: cada rodada usa a versão da ficha fixada no empréstimo. Regeneração nunca troca a ficha no meio de uma rodada.
+- Regeneração em sombra: a versão nova nasce ao lado da atual, roda as mesmas provas que a atual passa, e só é promovida se igualar ou superar a atual nas provas, com evidência. Versão pior fica registrada como tentativa recusada.
+- Disparo por evento: falha provada, fonte alterada ou regra aprendida nova. Sem evento, nada regenera.
+- Teto de custo: regeneração consome do teto da semente e para no teto, sem travar o ciclo.
+- Volta simples: a versão anterior continua no acervo; promover é apontar o índice para a nova, voltar é apontar de volta.
+
+Benefícios reais: ficha acompanha ferramenta que mudou, índice se reconstrói sem perda, falha provada vira ficha melhor em vez de ficha morta.
+
+Impacto real no funcionamento: zero no caminho crítico, porque a rodada trabalha com versão fixada e a regeneração vive na faixa separada. O impacto é só na qualidade do acervo, para cima, porque a promoção exige prova igual ou melhor.
+
+Pergunta ao ciclo: existe caminho executável em que a regeneração em sombra ainda assim atrasa ou corrompe uma rodada? Se existir e não tiver conserto provado, a ideia sai do mapa por veredito do ciclo, como o dono ordenou.

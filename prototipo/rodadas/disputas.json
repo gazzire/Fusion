@@ -223,6 +223,57 @@
       "reproducao": null,
       "dissenso": null,
       "motivo_estacionamento": "Fora do escopo desta correcao: forma patologica de resposta, tupla que nao vem de JSON e colisao de chaves em resposta ja invalida; sem alcance em adaptador real. Entram so se o dono ou uma reproducao futura pedir."
+    },
+    {
+      "numero": 23,
+      "titulo": "Objecoes O1 a O5 do Gemini da rodada 009 (remocao antes do diario, ataque 008 reparado, concorda True com divergencia, limpeza em _salvar, citacao sem diff)",
+      "autor": "Gemini",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-009.md:17",
+      "descricao": "Cinco objecoes numeradas, enfrentadas na rodada 009 com caso executavel (G1 a G5 em rodada-009-claude-ataque.py).",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-009-claude-ataque.py: G1 CONFIRMADO (E14: muse_estado.py:68 apaga antes de diario.py:143 registrar; falha de gravacao perde a entrega e a Muse e pedida de novo; a Muse declarou como limite sem gancho, e o gancho existe em prototipo/motor.py:125); G2 NAO CONFIRMADO (f82168f muda 4 linhas, todas no Q8; o ataque 008 original sai 1 so por Q8, erro de calibragem do Claude; Q1 a Q4 seguem NAO CONFIRMADO); G3 INFORMATIVO (concorda True com divergencia abre o portao, mas divergencia e texto livre e 'nenhuma' e resposta legitima); G4 NAO CONFIRMADO (unlink dentro de except OSError, sobe so a excecao original, disputas.json intacto); G5 NAO CONFIRMADO como escape (teste confere existencia e linha como o pacote pediu; exigir diff reprovaria a cobertura legitima da varredura; 9 citacoes-chave conferidas por conteudo).",
+      "dissenso": "Gemini sustenta G2 (processo: ataque editado fora do revisor), G3 (portao deveria bloquear concorda True com divergencia textual), G4 (cleanup sem prova de descritor) e G5 (regra 9 diz 'presente no diff'). Preservado: G2 e G5 viram refinamento de regra na sintese 009, G3 fica limite declarado."
+    },
+    {
+      "numero": 24,
+      "titulo": "E14: muse_estado apaga o resultado da Muse antes de o diario registrar (janela de perda e chamada repetida)",
+      "autor": "Claude",
+      "evidencia": "prototipo/adaptadores/muse_estado.py:68",
+      "descricao": "Reproducao G1 em python3 -I prototipo/rodadas/rodada-009-claude-ataque.py: falha de gravacao do diario depois de _pedir deixa arquivo apagado e diario sem a entrega; a retomada pede a Muse de novo para o mesmo passo (invariante 9, mesma classe do E9). Gancho para apagar so depois do registro existe em prototipo/motor.py:125. Objecao O1 do Gemini, confirmada.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 25,
+      "titulo": "E15: campo melhorias da revisao final sem forma validada (texto vira correcao por letra, numero levanta TypeError e a retomada repete)",
+      "autor": "Claude",
+      "evidencia": "prototipo/motor.py:249",
+      "descricao": "Reproducao S1 em python3 -I prototipo/rodadas/rodada-009-claude-ataque.py: melhorias='nenhuma' gera 7 correcoes de uma letra; melhorias=5 levanta TypeError fora do ErroAdaptador, o diario ja guarda a revisao invalida e a retomada repete o erro. A rodada 008 validou so que a revisao e objeto (prototipo/motor.py:245). Regra 17.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 26,
+      "titulo": "E16: revisao final com de_pe falso nao bloqueia o portao",
+      "autor": "Claude",
+      "evidencia": "prototipo/motor.py:298",
+      "descricao": "Reproducao S2 em python3 -I prototipo/rodadas/rodada-009-claude-ataque.py: revisao {'de_pe': False, 'melhorias': []} chega a pronto_para_o_dono=True; 'de_pe' nao aparece em prototipo/motor.py. O voto do revisor final nao decide nada.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 27,
+      "titulo": "Limites da rodada 009 fora da correcao: diario com linha final cortada e concorda True com divergencia textual",
+      "autor": "Claude",
+      "evidencia": "prototipo/diario.py:101",
+      "descricao": "Informativos S3 e G3 do ataque 009. Nenhum e escape confirmado.",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null,
+      "motivo_estacionamento": "Fora do escopo desta correcao: S3 e pre-existente, falha alto e sem alcance no fluxo atual (cabe a analise de resiliencia pedida pelo dono em prototipo/rodadas/proposta-resiliencia.md); G3 e justificativa livre em campo de texto, bloquear por texto cria alarme falso. Entram so se o dono ou uma reproducao futura os trouxer."
     }
   ]
 }

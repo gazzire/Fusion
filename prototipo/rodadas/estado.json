@@ -1,1 +1,18 @@
-{"avisos":["interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"],"estado":"aguardando_ataque_claude","motivo_parada":"correcao dos escapes E10 a E13 entregue pela Muse: forma fechada do consenso nos tres adaptadores e portao 'is True' no motor, resultado da Muse validado antes de apagar, registro de disputas atomico e normalizado, citacao dentro do registro com teste novo e juiz da integracao continua rodando os ataques 002 a 008; aguarda o ataque do Claude","rodadas":8,"rodadas_limpas_seguidas":0,"semente":"Criar todo o processo do FUSION e interligar todas as IAs","tarefa_muse":null,"ultima_rodada":{"conjunto_escondido":"limpo","escapes":4,"juiz":"OK","limpa":false,"numero":8}}
+{
+ "avisos": [
+  "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
+ ],
+ "estado": "aguardando_correcao_muse",
+ "motivo_parada": "rodada 009 nao limpa: E14 (muse_estado apaga o resultado antes de o diario registrar, prototipo/adaptadores/muse_estado.py:68), E15 (campo melhorias da revisao final sem forma validada, prototipo/motor.py:249) e E16 (de_pe falso nao bloqueia o portao, prototipo/motor.py:298); aguarda a correcao da Muse conforme pacote-muse.json",
+ "rodadas": 9,
+ "rodadas_limpas_seguidas": 0,
+ "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
+ "tarefa_muse": "rodada-009-corrigir-e14-a-e16",
+ "ultima_rodada": {
+  "conjunto_escondido": "limpo",
+  "escapes": 3,
+  "juiz": "OK",
+  "limpa": false,
+  "numero": 9
+ }
+}

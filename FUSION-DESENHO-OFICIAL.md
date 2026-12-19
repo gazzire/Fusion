@@ -212,3 +212,16 @@ pela mao do dono.
     errada nao perder a entrega nem repetir a chamada. Citacao
     arquivo:linha de resultado se confere por maquina contra o
     commit (licao da rodada 008, escapes E10 a E13).
+18. Campo que decide o caminho tem tipo e voto de veredito e lido:
+    todo campo da resposta de um papel que o motor le para decidir
+    (`melhorias`, `de_pe`, `reproducao`, `concorda`) tem tipo validado
+    na entrada do adaptador e de novo no motor, e todo voto de
+    veredito que o formato fechado pede e lido pelo portao com
+    `is True`; validar so que a resposta e objeto nao basta. A
+    entrega de quem executa so e apagada depois de registrada no
+    diario (quem apaga e quem chama o diario). Limite declarado por
+    "nao ha gancho" passa pelo ataque. Contagem em ataque e piso,
+    nunca igualdade com a rodada anterior. A regra 9 tem dois usos:
+    item "construido" cita linha do diff; item de cobertura cita
+    linha da arvore do commit, e a maquina confere existencia e linha
+    (licao da rodada 009, escapes E14 a E16).

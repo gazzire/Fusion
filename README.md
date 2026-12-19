@@ -10,6 +10,8 @@ You bring the idea and the need. A team of intelligences works together on it: o
 
 Free, MIT licensed, zero required dependencies. A gift to every GitHub user.
 
+**Honest status:** this is an early public version. The proof engine, interconnected intelligences judged by executable proof, runs today in this repository. The general library shared by all users and the one-click command are under construction, tracked in the open X-ray of the whole process. Nothing here is presented as finished before its proof exists.
+
 ```
 pip install gift-fusion
 ```

@@ -77,6 +77,11 @@ jobs:
           python -I prototipo/rodadas/rodada-009-claude-ataque.py
           python -I prototipo/rodadas/rodada-010-claude-ataque.py
           python -I prototipo/rodadas/rodada-011-claude-ataque.py
+          python -I prototipo/rodadas/rodada-012-claude-ataque.py
+          python -I prototipo/rodadas/rodada-013-claude-ataque.py
+          python -I prototipo/rodadas/rodada-014-claude-ataque.py
+          python -I prototipo/rodadas/rodada-015-claude-ataque.py
+          python -I prototipo/rodadas/rodada-016-claude-ataque.py
 
   gemini-interpela:
     needs: [guarda, julgar]

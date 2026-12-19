@@ -26,6 +26,19 @@ A estrutura inteira que executa o processo, item por item:
 - O que o ciclo concluir que está certo fica registrado como certo com a prova, para a pergunta não voltar sem fato novo.
 - O critério de aceitação continua sendo o do dono: processo fluido, limpo, sem entraves; peça que cria entrave sem conserto provado é cortada pelo veredito do ciclo, com a falha registrada.
 
+## Pontos levantados pela executora como insumo, não como veredito
+
+Ordem do dono de 19 de dezembro de 2026: o veredito final é da própria FUSION, não da Muse um nem da Muse dois. Os pontos abaixo são insumo para o ciclo julgar, cada um com a prova do que aconteceu; o ciclo confirma, derruba ou melhora cada um com reprodução:
+
+1. Calibragem que envelhece: quando uma correção muda o comportamento, o item de ataque que cobrava o comportamento antigo continua cobrando o passado. Prova: itens G4, K3, P1 e Q1 confirmados por avanço legítimo depois da correção da rodada doze. Pergunta ao ciclo: a recalibragem deve nascer junto com a correção, no mesmo pacote?
+2. Custo do juiz: ataques aninhados repetem o mesmo ataque várias vezes por passagem, medido em perto de uma hora e três quartos de repetição por passagem, crescendo a cada rodada. Pergunta ao ciclo: qual estrutura mantém o custo sob controle sem perder prova?
+3. Citações por linha: deslocar linhas de um arquivo quebra itens de outros ataques. Prova: a prova do reparo do item G4 encontrou que deslocar linhas quebra o item P5a do ataque quinze. Pergunta ao ciclo: citação por trecho de conteúdo conferido resolve sem perder força?
+4. Ruído no histórico: batimentos da tomada geram muitos registros pequenos no ramo, e o painel já foi sobrescrito apagando seção de outra conversa. Pergunta ao ciclo: batimento fora do histórico principal ou agrupado mantém a prova de vida sem poluir?
+5. Interpelador único: quando o Gemini falha, a interpelação vira ausência declarada e o ciclo perde um olhar. Pergunta ao ciclo: o segundo interpelador gratuito com reservas fecha essa dependência?
+6. Conjunto escondido ainda não real: sem ele, rodada limpa prova menos do que deveria. Pergunta ao ciclo: as fatias três, quatro e cinco são a estrutura certa para provar limpeza de verdade?
+
+Melhoria contínua é o regime do processo inteiro: cada rodada pode levantar ponto de estrutura, o ciclo julga com prova, o que sobrevive vira proposta ao dono, e a troca de estrutura só implanta com a decisão dele.
+
 ## Perguntas para o ataque
 
 1. Existe falha na ideia em si, isto é, no desenho de rodadas divergentes com juiz independente, ou as falhas achadas até aqui são de calibragem e de execução?

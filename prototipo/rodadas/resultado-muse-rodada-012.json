@@ -59,5 +59,6 @@
   "sentinela": "Auditoria da Sentinela 2.3 sobre o texto deste resultado: RESULTADO OK, regras aprovadas, evidencias verificadas, nenhuma pendencia (pacote em ~/workspace/fusion/ponte/auditoria-resultado-012.json, tentativa 2, 2026-12-19T13:30:00-03:00).",
   "testes": "Ran 112 tests OK (skipped=1) no juiz local, copia com historico completo; os testes novos quebram no codigo anterior com 3 falhas e 2 erros (1 pulado como root local)."
  },
+ "redisparo": "2026-12-19T13:38:16-03:00",
  "tarefa": "rodada-012-corrigir-e23-a-e25"
 }

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gift-fusion"
-version = "0.1.0"
+version = "0.1.1"
 description = "Gift FUSION: divergent rounds between artificial intelligences, judged by executable proof"
 readme = "README.md"
 license = { text = "MIT" }

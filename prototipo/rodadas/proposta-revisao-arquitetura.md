@@ -95,6 +95,10 @@ O dono declarou em 19 de dezembro de 2026 os três pilares para não travar o de
 
 O dono declarou em 19 de dezembro de 2026 como o aprendizado contínuo se guarda sem esquecimento: os fatos e as experiências vão para a memória externa, e apenas padrões gerais, regras lógicas e habilidades duradouras são destilados para dentro do sistema; o sistema gera tentativas, valida o resultado automaticamente e aprende apenas com os caminhos bem-sucedidos; e um roteador direciona cada tarefa para o especialista certo, escalando habilidades sem degradar o todo. Na FUSION, a memória externa é a biblioteca com empréstimo e devolução com prova; a destilação é a regra aprendida que só nasce de caminho provado e vira conferência automática; e o roteamento é a escolha pela ficha e pela inteligência com uso provado no problema. O ciclo julga cada peça com prova.
 
+## A passagem de bastão, nas palavras do dono
+
+O dono declarou em 19 de dezembro de 2026 como a passagem de bastão funciona sem perder o contexto: transferência formal da tarefa com toda a documentação, o estado e as decisões registradas, para o próximo continuar exatamente de onde o anterior parou; trabalho assíncrono, cada um executa sua parte em horários diferentes apoiado em registros escritos claros; registro central onde cada um anota o que fez, o que travou e qual é o próximo passo; lista de passagem com três pontos fixos, o que foi feito, onde estão os arquivos e qual é a próxima ação; e quadro visual único com as tarefas e os comentários presos no próprio cartão. Na FUSION, o pacote é a passagem formal, a tomada diz quem está com o bastão, o resultado é a lista de passagem com o que foi construído, onde está a prova e qual é o próximo passo, o estado é o registro central, e o painel do pedido de fusão é o quadro visual único. O ciclo julga a passagem com prova: bastão passado sem os três pontos é defeito com reprodução.
+
 ## Perguntas para o ataque
 
 1. Existe falha na ideia em si, isto é, no desenho de rodadas divergentes com juiz independente, ou as falhas achadas até aqui são de calibragem e de execução?

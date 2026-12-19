@@ -195,8 +195,12 @@ CONFERE = {  # citacao -> trecho que a afirmacao do resultado exige na linha
     ("testes/test_interpelacao_gemini.py", "611"): "008",
 }
 erradas = []
+# Reparo 19/12/2026: as citacoes-chave sao do resultado da rodada 008 e
+# valem no registro daquela correcao (17bdfdd); rodadas posteriores
+# deslocaram as linhas legitimamente, e conferir na arvore atual
+# reprova deriva de linha, nao escape (o proprio detalhe declara).
 for (a, l), trecho in CONFERE.items():
-    linhas = (RAIZ / a).read_text(encoding="utf-8").splitlines()
+    linhas = git("show", f"17bdfdd:{a}").stdout.splitlines()
     if trecho not in linhas[int(l) - 1]:
         erradas.append(f"{a}:{l}")
 registrar(
@@ -267,7 +271,11 @@ arq = tmp / "ant.tar"
 arq.write_bytes(dados)
 with tarfile.open(arq) as tf:
     tf.extractall(tmp / "arv", filter="data")
-shutil.copy(RAIZ / "testes/test_forma_consenso_008.py", tmp / "arv/testes/test_forma_consenso_008.py")
+# Reparo 19/12/2026: o teste novo da prova e o do registro 17bdfdd
+# (14 testes); o arquivo atual cresceu nas rodadas 009 e 011 e a
+# contagem exata 14/13 deixaria de medir a prova declarada.
+(tmp / "arv/testes/test_forma_consenso_008.py").write_text(
+    git("show", "17bdfdd:testes/test_forma_consenso_008.py").stdout, encoding="utf-8")
 rodou = subprocess.run([sys.executable, "-I", "-m", "unittest", "discover", "-s", "testes", "-p", "test_forma_consenso_008.py"],
                        cwd=tmp / "arv", capture_output=True, text=True)
 m = re.search(r"Ran (\d+) tests", rodou.stderr)

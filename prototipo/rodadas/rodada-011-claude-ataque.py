@@ -239,11 +239,15 @@ est = json.loads((RAIZ / "prototipo/rodadas/estado.json").read_text("utf-8"))
 mexeu = git("log", "--format=%h %an", "687ee1c..HEAD", "--", "prototipo/motor.py",
             "prototipo/adaptadores", "prototipo/diario.py").stdout.split("\n")
 push_corr = [l for l in mexeu if l.strip()]
+# Reparo 19/12/2026: o pacote da rodada 011 declara que o O1 nao conta;
+# a premissa foi superada pela entrega da correcao 009 e os escapes
+# E14 a E16 sao enfrentados por O2 a O4. Item informativo, nao falha.
 registrar("O1 Muse empurra a correcao 009 sem rodada limpa / estado incoerente",
           existe9 or bool(push_corr) or est.get("estado") != "aguardando_correcao_muse",
           f"resultado-muse-rodada-009.json existe={existe9}; estado={est.get('estado')}; "
           f"commits no motor, adaptadores ou diario depois do pacote 687ee1c={push_corr}; os escapes E14 a E16 foram achados por mim "
-          "(rodada-009-claude.md), nao pelo resultado da Muse; os tres arquivos:linha citados sao O2 a O4")
+          "(rodada-009-claude.md), nao pelo resultado da Muse; os tres arquivos:linha citados sao O2 a O4",
+          informativo=True)
 for obj, item, onde in (("O2", "S2/E16", "prototipo/motor.py:298"), ("O3", "S1/E15", "prototipo/motor.py:249"),
                         ("O4", "G1/E14", "prototipo/adaptadores/muse_estado.py:68")):
     st = estado9(item)

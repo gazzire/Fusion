@@ -75,6 +75,10 @@ O dono declarou em 19 de dezembro de 2026 que a essência do processo é o ciclo
 
 Ordem do dono de 19 de dezembro de 2026: o veredito de todas as ideias dele também tem que passar pelo crivo da FUSION. Ideia do dono entra como semente ou proposta, o ciclo ataca, interpela e julga com prova, e o veredito é da FUSION. O dono julga a ideia e decide a direção; o crivo técnico é do ciclo, inclusive sobre as ideias do dono.
 
+## A base de conhecimento tem nome, nas palavras do dono
+
+O dono declarou em 19 de dezembro de 2026 os conceitos que nomeiam a base de conhecimento do processo: gestão do conhecimento, capturar, organizar, compartilhar e manter acessível toda a informação e experiência produzida, sem perder dados quando alguém sai; fonte única da verdade, um único repositório oficial para todos acessarem a mesma informação atualizada, sem duplicidade nem perda; rastreabilidade, registrar quem criou, quem alterou e quando, em todo o ciclo de vida da informação; trabalho colaborativo com histórico de alterações; e continuidade, a operação não para nem perde informação diante de falhas. Na FUSION, a biblioteca é a gestão do conhecimento, o repositório é a fonte única da verdade, o diário e os registros de empréstimo e devolução são a rastreabilidade, e a resiliência sem parada é a continuidade. O ciclo julga a aplicação de cada conceito com prova.
+
 ## Perguntas para o ataque
 
 1. Existe falha na ideia em si, isto é, no desenho de rodadas divergentes com juiz independente, ou as falhas achadas até aqui são de calibragem e de execução?

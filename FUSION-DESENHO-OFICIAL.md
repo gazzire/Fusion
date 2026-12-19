@@ -269,3 +269,15 @@ pela mao do dono.
     (50 processos deram dupla concessao em 3 de 3 repeticoes; 4 nao),
     e o teste afirma a propriedade (um unico emprestimo aberto), nao so
     a ausencia de excecao (licao da rodada 013).
+22. Prova de concorrencia afirma tres propriedades, nao uma: (a) com a
+    mesma ficha, um unico emprestimo aberto e um unico ok; (b) com
+    fichas distintas, todo ok devolvido a quem chamou esta gravado no
+    disco (nenhuma escrita aceita e depois apagada por outra instancia);
+    (c) o arquivo definitivo continua JSON valido depois da disputa. Quem
+    prova so (a) deixa a perda de registro com fichas distintas de pe,
+    porque ela nao aparece como dupla concessao (licao da reapreciacao
+    014: 50 processos com fichas distintas deram ok diferente do disco em
+    4 de 5 repeticoes). Ataque que roda teste por `python -I` usa
+    `unittest discover`, nunca nome de modulo (`-I` tira o diretorio
+    atual do caminho e o erro vira falsa falha). Objecao que cita linha
+    se confere pelo que a linha contem, nao pelo que a objecao diz dela.

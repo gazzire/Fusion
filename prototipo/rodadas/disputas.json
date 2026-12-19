@@ -371,7 +371,7 @@
       "titulo": "E23: duas instancias da biblioteca emprestam a mesma ficha na janela entre ler e gravar (sem trava nem versao)",
       "autor": "Claude",
       "evidencia": "prototipo/biblioteca.py:175",
-      "descricao": "Reproducao L1 (gancho na leitura de A: B empresta e grava; A grava depois, ambas ok, disco guarda so muse1) e L1b (4 processos reais) de python3 -I prototipo/rodadas/rodada-012-claude-ataque.py. A regra 19 pede trava ou versao na hora de gravar; recarregar antes de decidir (prototipo/biblioteca.py:175) so cobre execucao em serie, que e o que testes/test_biblioteca.py:69 prova. Objecao O1 do Gemini 012 confirmada. Rodada 013 reproduz de novo com 50 processos reais: M1a (3 de 3 repeticoes com mais de um ok, ate 4 oks); a construcao nao mudou (prototipo/biblioteca.py:181 e :163).",
+      "descricao": "Reproducao L1 (gancho na leitura de A: B empresta e grava; A grava depois, ambas ok, disco guarda so muse1) e L1b (4 processos reais) de python3 -I prototipo/rodadas/rodada-012-claude-ataque.py. A regra 19 pede trava ou versao na hora de gravar; recarregar antes de decidir (prototipo/biblioteca.py:175) so cobre execucao em serie, que e o que testes/test_biblioteca.py:69 prova. Objecao O1 do Gemini 012 confirmada. Rodada 013 reproduz de novo com 50 processos reais: M1a (3 de 3 repeticoes com mais de um ok, ate 4 oks); a construcao nao mudou (prototipo/biblioteca.py:181 e :163). Reapreciacao 014 (N1a): com 50 processos e fichas DISTINTAS o numero de ok difere do numero de emprestimos gravados em 4 de 5 repeticoes (perda silenciosa de registro, rodada-014-claude-ataque.py); N1b: 3 de 3 com mais de um ok na mesma ficha. A correcao deve provar tambem que todo ok esta no disco (regra 22).",
       "estado": "aberta",
       "reproducao": null,
       "dissenso": null
@@ -381,7 +381,7 @@
       "titulo": "E24: .tmp de nome fixo e falha de gravacao saem como excecao crua (FileNotFoundError, PermissionError)",
       "autor": "Claude",
       "evidencia": "prototipo/biblioteca.py:169",
-      "descricao": "Reproducoes L1b (8 de 8 rodadas de 4 processos levantam FileNotFoundError), L2 (gravacao de outra instancia consome o .tmp) e L2b (diretorio sem escrita: PermissionError) de rodada-012-claude-ataque.py. resultado-muse-rodada-011.json afirma que nenhuma excecao crua sai do modulo; testes/test_biblioteca.py:86 exige OSError cru. Parte da objecao O4 do Gemini 012 (PermissionError) confirmada so neste ponto. Rodada 013 acrescenta: M2a' (OSError 28 sai crua), M2b' (apos falha no meio da escrita o .tmp parcial sobra, sem try/finally em prototipo/biblioteca.py:169 a :172), M1b (18 a 40 de 150 processos com excecao crua) e M3b (leitores veem JSON truncado por causa do .tmp compartilhado; rejeitam com ErroBiblioteca).",
+      "descricao": "Reproducoes L1b (8 de 8 rodadas de 4 processos levantam FileNotFoundError), L2 (gravacao de outra instancia consome o .tmp) e L2b (diretorio sem escrita: PermissionError) de rodada-012-claude-ataque.py. resultado-muse-rodada-011.json afirma que nenhuma excecao crua sai do modulo; testes/test_biblioteca.py:86 exige OSError cru. Parte da objecao O4 do Gemini 012 (PermissionError) confirmada so neste ponto. Rodada 013 acrescenta: M2a' (OSError 28 sai crua), M2b' (apos falha no meio da escrita o .tmp parcial sobra, sem try/finally em prototipo/biblioteca.py:169 a :172), M1b (18 a 40 de 150 processos com excecao crua) e M3b (leitores veem JSON truncado por causa do .tmp compartilhado; rejeitam com ErroBiblioteca). Reapreciacao 014: N2c confirma OSError crua e .tmp parcial; N2a, N2b e N2d NAO CONFIRMADO para destino truncado (destino nunca e aberto para escrita). N1c (JSON definitivo truncado com 50 processos) visto 1 vez em 11 repeticoes e 0 de 5 na final: observacao, nao reproducao estavel.",
       "estado": "aberta",
       "reproducao": null,
       "dissenso": null
@@ -426,6 +426,27 @@
       "estado": "fechada",
       "reproducao": "python3 -I prototipo/rodadas/rodada-013-claude-ataque.py (saida 1): O1 M1a CONFIRMADO (3 de 3 repeticoes de 50 processos reais com mais de um ok) e M1b CONFIRMADO (E23, E24); O2 M2a e M2b NAO CONFIRMADO (memoria e disco intactos apos ENOSPC) mas M2a' e M2b' CONFIRMADO (OSError crua e .tmp parcial que sobra, E24); O3 M3a NAO CONFIRMADO (um escritor mais leitores: 0 falhas em ~5000 leituras) e M3b CONFIRMADO so como efeito do .tmp compartilhado (E24), com o leitor rejeitando o JSON truncado por ErroBiblioteca; O4 M4 NAO CONFIRMADO (5 de 5 recusados por confinamento antes da checagem de existencia, prototipo/biblioteca.py:278); O5 M5 NAO CONFIRMADO (clone limpo, Ran 98 tests, saida 0) e M5b informativo (evidencia da objecao nao e arquivo:linha).",
       "dissenso": "Gemini sustenta O3 como falta de trava de leitura e O4 como risco de travessia: o Claude declara O3 efeito do .tmp de nome fixo (a trava de escrita da correcao E23/E24 o resolve; trava de leitura nao e necessaria porque o replace e atomico) e O4 nao reproduzido (a raiz e argumento do construtor, de quem chama o modulo). Gemini sustenta O5 como prova invalida por limites declarados: o Claude declara que 98 testes passam em clone limpo, com a Sentinela fixada como unica dependencia externa. Dissenso do Gemini preservado."
+    },
+    {
+      "numero": 43,
+      "titulo": "Objecoes 1 a 5 do Gemini da interpelacao 013 (texto reescrito em 85a15e4) enfrentadas na reapreciacao 014: O1 confirmada (= E23, com angulo de fichas distintas), O2 nao confirmada na tese (so a parte colateral do E24), O3 nao confirmada como descrita (as linhas citadas confirmam o E25), O4 e O5 nao confirmadas",
+      "autor": "Gemini",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-013.md:1",
+      "descricao": "Enfrentadas uma a uma em rodada-014-claude.md secao 2, com reproducao em rodada-014-claude-ataque.py (N1a, N1b, N1c, N2a a N2d, N3a a N3c, N4a a N4c, N5).",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-014-claude-ataque.py (saida 1): O1 N1a CONFIRMADO (4 de 5 repeticoes de 50 processos com fichas distintas: ok difere do disco) e N1b CONFIRMADO (3 de 3 com mais de um ok na mesma ficha), E23; O2 N2a, N2b e N2d NAO CONFIRMADO (destino nunca aberto para escrita; ENOSPC e os._exit no meio da escrita deixam o definitivo valido e identico, memoria intacta) mas N2c CONFIRMADO (OSError crua e .tmp parcial, E24); O3 N3a NAO CONFIRMADO (8 entradas hostis, nenhuma excecao crua; so comando forjado no formato e barras extras passam, limite da disputa 41, N3b informativo) e N3c CONFIRMADO nas linhas citadas prototipo/biblioteca.py:325 e :334 (E25); O4 N4a, N4b e N4c NAO CONFIRMADO (fluxo com 002 a 011 sem guarda, teste do fluxo verde com 22 testes, ataques 002 a 011 com saida 0); O5 N5 NAO CONFIRMADO (8 tipos anomalos de de_pe, nenhum abre o portao, nenhuma excecao, diario gravado).",
+      "dissenso": "Gemini sustenta O2 (corrupcao do definitivo por escrita direta), O3 (validacao fragil da evidencia) e O4 (prova estatica e CI vermelho). O Claude declara: O2 falso pelo codigo (prototipo/biblioteca.py:169 a :172, N2a, N2b, N2d); O3 e o limite da disputa 41 mais E25 nas linhas citadas; O4 superada por execucao (N4a a N4c). Dissenso do Gemini preservado."
+    },
+    {
+      "numero": 44,
+      "titulo": "Proposta da sala limpa (metodo para engenharia reversa da ideia): analise de brechas sem reproducao executavel",
+      "autor": "Muse",
+      "evidencia": "prototipo/rodadas/proposta-sala-limpa.md:11",
+      "descricao": "Resultado da Muse resultado-muse-proposta-sala-limpa.json, tipo proposta_para_analise_do_ciclo. Analise do Claude em rodada-014-claude.md secao 4: premissa de observador sem memoria e inverificavel para IA, canal do repositorio, licenca so verificavel como identificador, conferencia de semelhanca so pega copia literal, premissa juridica fora do alcance do ciclo.",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null,
+      "motivo_estacionamento": "Fora do escopo da semente 001 (criar o processo do FUSION; nao nasce de referencia): nao ha codigo nem reproducao possivel, e o criterio de aceitacao da propria proposta exige consenso das tres vozes com reproducao (prototipo/rodadas/proposta-sala-limpa.md:31). Entra no desenho so quando existir semente com referencia e com ordem do dono; a premissa juridica e decisao do dono."
     }
   ]
 }

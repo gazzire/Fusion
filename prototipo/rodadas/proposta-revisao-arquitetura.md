@@ -39,6 +39,12 @@ Ordem do dono de 19 de dezembro de 2026: o veredito final é da própria FUSION,
 
 Melhoria contínua é o regime do processo inteiro: cada rodada pode levantar ponto de estrutura, o ciclo julga com prova, o que sobrevive vira proposta ao dono, e a troca de estrutura só implanta com a decisão dele.
 
+## O regime da lapidação, nas palavras do dono
+
+Ordem do dono de 19 de dezembro de 2026: a construção é uma pedra bruta, e o ciclo vai lapidando até virar um diamante facetado, bonito, pronto para venda, funcionando a mil por cento. Melhoria contínua é tirar o que está velho e implantar ideia nova de melhor qualidade; a qualidade muda, a resposta muda com a qualidade. A implantação acontece com o erro: o erro aparece, o processo melhora, e a quantidade de rodadas e de testes faz a ideia melhorar, faceta por faceta.
+
+Na prática do ciclo, lapidar é: cada rodada corta uma faceta, removendo o que está velho, recalibrando o que envelheceu e implantando o que o ciclo provou melhor; o juiz confere cada faceta com prova; item velho não fica na pedra, ele sai ou é recalibrado no mesmo movimento da correção; e a pedra só é declarada pronta quando duas rodadas seguidas não acham mais nada para cortar, com o conjunto escondido limpo. Quantidade vira qualidade porque cada rodada testa mais fundo que a anterior, e a resposta do processo melhora com a qualidade da pedra.
+
 ## Perguntas para o ataque
 
 1. Existe falha na ideia em si, isto é, no desenho de rodadas divergentes com juiz independente, ou as falhas achadas até aqui são de calibragem e de execução?

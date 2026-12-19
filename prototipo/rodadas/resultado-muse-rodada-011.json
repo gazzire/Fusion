@@ -58,5 +58,6 @@
     "testes": "Ran 98 tests in 0.597s, OK, copiado da saida do unittest nesta copia local (suite completa com FUSION_SENTINELA apontado para a Sentinela fixada). Testes novos desta rodada: 5 da biblioteca em testes/test_biblioteca.py:57, 1 do motivo de de_pe em testes/test_revisao_final_009.py:241 e 1 de citacao a mais em testes/test_forma_consenso_008.py:292; os 6 testes de comportamento quebram no codigo anterior (3 falhas e 3 erros)."
   },
   "tarefa": "rodada-011-corrigir-e14-a-e22",
-  "reparo_juiz": "2026-12-19T01:45:00-03:00: citacao da Cerebras corrigida para a linha 23; H6 do ataque 010 sem tarefa fixa; K4 e K5 do ataque 011 calibrados para a validacao nova da biblioteca"
+  "reparo_juiz": "2026-12-19T01:45:00-03:00: citacao da Cerebras corrigida para a linha 23; H6 do ataque 010 sem tarefa fixa; K4 e K5 do ataque 011 calibrados para a validacao nova da biblioteca",
+  "reparo_citacao": "2026-12-19T01:48:00-03:00: citacao das chaves guardadas corrigida para a linha 29"
 }

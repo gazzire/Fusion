@@ -40,7 +40,7 @@
  "disputas": "37, 38 e 39 fechadas com as reproducoes L1, L1b, L2 e L3 do ataque 012 NAO CONFIRMADO depois da correcao; 40, 42 e 43 fechadas pelo Claude; 41, 44, 36, 27, 22, 16, 13 e 6 estacionadas.",
  "estado_do_ciclo": "aguardando_ataque_claude",
  "executora": "muse1",
- "gravado_em": "2026-12-19T16:43:26-03:00",
+ "gravado_em": "2026-12-19T13:20:00-03:00",
  "limites_declarados": [
   "Deriva de ataque declarada (instrucao 6 do pacote): o item G4 do ataque 009 espera que disputas._salvar propague o OSError original (tipos OSError e PermissionError); com a varredura da instrucao 7 e a regra 21 do desenho, a falha agora sai como ErroDisputa encadeado, com o arquivo antigo intacto. Reproducao: no juiz local, o ataque 009 confirma G4 e o ataque 012 confirma L6b por esse item. Nao editei arquivo de ataque; a recalibragem do G4 e do Claude na proxima rodada. Ate la o juiz pode ficar vermelho por esse item, sem mascaramento.",
   "Prova local do caso de 50 processos no codigo anterior: nesta maquina a dupla concessao nao apareceu nas 3 repeticoes contra o codigo anterior (janela de tempo local); a reproducao que vale e a do Claude no ataque 013, M1a, 3 de 3 em integracao continua. A prova local anterior com 4 processos mostrou excecao crua FileNotFoundError (E24) e os testes novos com 3 falhas e 2 erros antes do conserto.",
@@ -60,8 +60,9 @@
   "sentinela": "Auditoria da Sentinela 2.3 sobre o texto deste resultado: RESULTADO OK, regras aprovadas, evidencias verificadas, nenhuma pendencia (pacote em ~/workspace/fusion/ponte/auditoria-resultado-012.json, tentativa 2, 2026-12-19T13:30:00-03:00).",
   "testes": "Ran 112 tests OK (skipped=1) no juiz local, copia com historico completo; os testes novos quebram no codigo anterior com 3 falhas e 2 erros (1 pulado como root local)."
  },
- "redisparo": "2026-12-19T16:43:26-03:00",
+ "redisparo": "2026-12-19T16:52:19-03:00",
  "reparo_juiz_passo_0b": {
+  "correcao_do_registro": "em 19/12/2026 o primeiro empurrao do reparo atualizou o gravado_em deste resultado e o teste de citacoes passou a tratar este resultado como o mais recente com base invertida, reprovando a suite no juiz do GitHub (execucao 50531701001) sem escape de construcao; o gravado_em volta ao instante original da entrega e o redisparo segue no campo redisparo, como no redisparo de 739f351",
   "data": "2026-12-19",
   "fundamento": "ordem do dono de 19/12/2026 (passo 0B da ponte): juiz vermelho so por calibragem velha de item de ataque, derivacao declarada neste resultado, propriedade real conferida com evidencia e nenhum escape de construcao confirmado; o ciclo recalibra preservando o invariante, registra o reparo aqui e redispara o julgamento; o Claude ataca o reparo na rodada seguinte e ratifica ou reabre com reproducao",
   "itens_recalibrados": [

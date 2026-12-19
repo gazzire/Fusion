@@ -55,6 +55,12 @@ Ordem do dono de 19 de dezembro de 2026: o processo não pode depender dos toque
 
 O ciclo deve desenhar e provar o caminho sem cartão intermediário: toda escrita intermediária do ciclo usa rota que não pede toque do dono, e o único toque dele no processo inteiro é a decisão final de fusão, além das chaves colocadas uma única vez na instalação. Perguntas ao ataque: qual rota de escrita dispensa o cartão sem enfraquecer a prova de quem escreveu o quê; como o ciclo prova autoria de cada escrita sem o cartão; e o que acontece se a rota sem cartão falhar, o ciclo degrada com ausência declarada ou para e avisa com a causa, sem transformar o dono em porteiro do processo.
 
+## Entrega automática sem tempo entre etapas, ordem do dono
+
+Ordem do dono de 19 de dezembro de 2026: a entrega deve ser automática e à vista na hora que termina, sem tempo entre uma etapa e outra, porque isso encurta todo o processo.
+
+O ciclo deve desenhar e provar a passagem por evento: quando uma etapa termina, a próxima começa no mesmo instante e a entrega aparece à vista no mesmo instante, sem espera de conferência de tempos em tempos e sem fila morta entre etapas. Perguntas ao ataque: qual evento dispara a próxima etapa sem depender de conferência periódica; como a entrega fica à vista no instante em que termina, com prova de que o que aparece é o que foi julgado; e o que acontece se o disparo falhar, o ciclo detecta e redispara sozinho ou degrada com ausência declarada, nunca esperando em silêncio.
+
 ## Perguntas para o ataque
 
 1. Existe falha na ideia em si, isto é, no desenho de rodadas divergentes com juiz independente, ou as falhas achadas até aqui são de calibragem e de execução?

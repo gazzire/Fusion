@@ -293,3 +293,11 @@ pela mao do dono.
     compartilhado nasce com as regras 19, 21 e 22. O juiz do GitHub continua
     rodando tudo sem registro, como palavra final (licao da reapreciacao 015,
     proposta do juiz sem repeticao).
+24. Interpelacao e objecao nao se reescrevem no mesmo nome de arquivo:
+    cada texto novo do interpelador ganha numero proprio e a resposta cita
+    o commit do texto que enfrentou. `interpelacao-gemini-013.md` foi
+    regravado quatro vezes, e as respostas 013 a 015 do Claude falam de
+    versoes que o arquivo ja nao mostra; so o git as guarda. Linha e
+    campo que a objecao cita se conferem pelo conteudo e pelo lugar onde
+    estao (o campo `o_que_ainda_nao_foi_conferido` morava no `.json`, nao
+    na linha do `.md` citada) (licao da reapreciacao 016).

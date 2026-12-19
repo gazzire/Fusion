@@ -467,6 +467,26 @@
       "estado": "aberta",
       "reproducao": null,
       "dissenso": null
+    },
+    {
+      "numero": 47,
+      "titulo": "Objecoes 1 e 2 do Gemini da interpelacao 013 (texto de 9077397, resultado da Muse sobre a analise das dez) enfrentadas na reapreciacao 016: O1 nao confirmada como descrita (premissa fatica certa, nao e desvio), O2 nao confirmada (campo de outra tarefa)",
+      "autor": "Gemini",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-013.md:1",
+      "descricao": "Enfrentadas uma a uma em rodada-016-claude.md secao 2, com reproducao em rodada-016-claude-ataque.py (Q0, Q1, Q1b, Q2, Q2b, Q3a, Q3b, P1, L1 a L3).",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-016-claude-ataque.py (saida 1): O1 Q1 NAO CONFIRMADO (commit 8259edd sem codigo, estado.json:5 e pacote-muse.json seguem na correcao, tarefa declarada analise-das-dez) e Q1b INFORMATIVO (a linha analise-das-dez-melhorias.md:3 nao contem o campo citado); O2 Q2 NAO CONFIRMADO (o campo trata da analise das dez, nao de E23 a E25) e Q2b INFORMATIVO (diff de biblioteca.py vazio, tomada existe). P1 (50 processos, 2 de 3 com dupla concessao) e L1 a L3 CONFIRMAM E23, E24 e E25 na construcao, sem correcao.",
+      "dissenso": "Gemini sustenta O1 como entrega que deixa a correcao sem construcao e O2 como contradicao de mandato. O Claude declara O1 verdadeiro como fato e falso como desvio, e O2 falso (campos de tarefas diferentes). Dissenso do Gemini preservado."
+    },
+    {
+      "numero": 48,
+      "titulo": "Regra 24: interpelacao do Gemini reescrita no mesmo nome de arquivo apaga a objecao enfrentada",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-013.md:1",
+      "descricao": "O arquivo interpelacao-gemini-013.md foi regravado quatro vezes (85a15e4, 152345d, 9077397 e o original); so o git guarda os textos antigos e as minhas rodada-013 a 015 respondem a versoes que o arquivo ja nao mostra. Mudanca de codigo em prototipo/interpelacao_gemini.py fica fora do pacote de correcao.",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null
     }
   ]
 }

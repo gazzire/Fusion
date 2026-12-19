@@ -2,6 +2,10 @@
 
 Plantada em 19 de dezembro de 2026 por ordem do dono: "Eu quero que a própria fusion decida qual é a melhor estrutura, a melhor Engenharia e desenho para executar todo o processo."
 
+## Autoria
+
+A FUSION nasceu da cabeça do dono André: a ideia de interligar as inteligências, o desenho das rodadas divergentes, a infraestrutura do processo e a biblioteca de empréstimo e devolução são ideias dele. Ele interliga tudo e pede às inteligências um processo formado de forma perfeita, com alinhamento perfeito: a ideia e o desenho são dele, a execução e a infraestrutura técnica são do ciclo, e perfeição é o critério que ele definiu, duas rodadas limpas seguidas com o conjunto escondido limpo, a pedra lapidada até o diamante pronto para venda.
+
 ## A pergunta do dono
 
 O desenho desenvolvido está certo? Existe alguma falha na ideia? A resposta não é opinião da Muse: é o ciclo quem decide, com prova.

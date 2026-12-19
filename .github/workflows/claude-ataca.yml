@@ -1,0 +1,65 @@
+# Juiz Sentinela, camada 1 (determinística, sem IA).
+# O Muse é o advogado de defesa: apresenta o pacote da rodada.
+# Este juiz não acredita no advogado: baixa a Sentinela fixada,
+# roda os testes e as reproduções dele mesmo e publica o veredito.
+# Regras em AGENTS.md. A camada 2 (juiz por IA) virá depois, se couber.
+name: claude-ataca
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  guarda:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    outputs:
+      atacar: ${{ steps.guarda.outputs.atacar }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: guarda
+        name: Guarda do pacote
+        run: |
+          if git diff --name-only origin/main...HEAD | grep -q '^prototipo/rodadas/resultado-muse-.*\.json$'; then
+            echo "atacar=true" >> "$GITHUB_OUTPUT"
+            echo "Pacote de rodada detectado: o juiz vai julgar."
+          else
+            echo "atacar=false" >> "$GITHUB_OUTPUT"
+            echo "Sem pacote de rodada neste pedido de fusao: nada a julgar."
+          fi
+  julgar:
+    needs: guarda
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sem pacote de rodada neste pedido de fusao
+        if: needs.guarda.outputs.atacar != 'true'
+        run: echo "Nenhum resultado de rodada neste pedido de fusao. Julgamento de rodada nao se aplica."
+      - uses: actions/checkout@v4
+        if: needs.guarda.outputs.atacar == 'true'
+        with:
+          ref: semente-001
+          fetch-depth: 0
+      - name: Baixar a Sentinela fixada, somente leitura
+        if: needs.guarda.outputs.atacar == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: gazzire/sentinela
+          ref: 58b1a5a
+          path: sentinela
+      - uses: actions/setup-python@v5
+        if: needs.guarda.outputs.atacar == 'true'
+        with:
+          python-version: "3.12"
+      - name: Testes e reproducoes
+        if: needs.guarda.outputs.atacar == 'true'
+        env:
+          PYTHONPATH: sentinela/src
+        run: |
+          python -m pip install -q pytest hypothesis
+          python -m pytest prototipo/testes -q
+          python -m prototipo.reproducoes.reproduzir_tudo

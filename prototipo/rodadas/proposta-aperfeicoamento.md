@@ -49,3 +49,10 @@ Pergunta ao ciclo: existe caminho executável em que a regeneração em sombra a
 ## Critério do dono, 19/12/2026: processo fluido, limpo, sem entraves
 
 A decisão sobre a regeneração é do próprio FUSION, pela análise do ciclo. O critério de aceitação é um só: o processo fica fluido, limpo e sem entraves. Qualquer peça, regeneração incluída, que crie entrave sem conserto provado é cortada do funcionamento pelo veredito do ciclo. O corte é registrado com a reprodução que o justificou, para a ideia cortada não voltar sem prova nova.
+
+## Adendo, 19/12/2026, terceira parte: quatro melhorias de outro nível
+
+1. Regras aprendidas virando conferência automática: cada regra da síntese vira conferência executável que roda antes do ataque. Escape conhecido morre na construção; o ataque gasta força só com defeito novo. Pergunta ao ciclo: regra aprendida pode virar conferência errada e bloquear construção certa? Que prova impede?
+2. Juiz que se testa: a cada rodada o juiz roda uma construção sabidamente defeituosa e confirma que reprova. Pergunta: o autoteste pode ser enganado pela própria construção que ele deveria pegar?
+3. Ataque só no que mudou: arquivo sem mudança desde a última prova não recebe ataque novo; o diário guarda a prova anterior. Pergunta: mudança em arquivo vizinho pode quebrar arquivo intacto sem o ataque ver?
+4. Painel de estado no pedido de fusão: descrição atualizada a cada rodada com rodadas, testes, escapes, regras aprendidas e consumo. Construção de ponte, executada fora do ciclo, sem tocar no julgamento.

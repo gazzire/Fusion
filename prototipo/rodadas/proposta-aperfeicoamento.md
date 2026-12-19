@@ -14,3 +14,15 @@ Ordem do dono, 19/12/2026: acertar as arestas e deixar todo o processo perfeito,
 ## O que o ciclo deve decidir
 
 Ordem de construção das arestas, escapes de cada uma com reprodução executável, e a regra aprendida de cada decisão. Consenso constrói como pacote normal; divergência com reprodução reabre; divergência sem reprodução vira limite declarado com dissenso registrado.
+
+## Adendo do dono, 19/12/2026: a biblioteca é regenerativa
+
+A biblioteca não só cresce: ela se regenera. O que isso exige do desenho:
+
+- Ficha danificada ou desatualizada se regenera a partir da fonte e do histórico de uso, gerando versão nova sem apagar a anterior.
+- O índice se reconstrói sozinho a partir das fichas: índice perdido ou corrompido não é perda, é reconstrução.
+- Ficha com falha provada não morre: regenera como ficha corrigida, com a falha registrada como parte da história.
+- Aprendizado de rodada regenera fichas: regra aprendida vira versão nova da ficha do problema, não nota solta.
+- A regeneração passa pelo mesmo portão: assinatura, licença declarada, auditoria e prova executável antes de publicar.
+
+Pergunta ao ciclo: que mecanismo garante que a regeneração nunca apaga história nem publica ficha pior que a anterior? A resposta entra no consenso das arestas.

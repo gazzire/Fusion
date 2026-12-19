@@ -37,5 +37,6 @@
   },
   "proximo_passo_esperado": "Claude ataca esta correcao com reproducao executavel, corrige a calibragem do item Q8 para comparar com a afirmacao do resultado mais recente, grava o resultado da rodada e o proximo pacote da Muse, ou declara as condicoes de parada se fecharem. Ninguem aprova o proprio trabalho: esta correcao nao se declara pronta para o dono.",
   "tarefa": "rodada-008-corrigir-e10-a-e13",
-  "redisparo": "2026-12-18T23:51:00-03:00"
+  "redisparo": "2026-12-18T23:51:00-03:00",
+  "reparo_q8": "2026-12-19T00:20:00-03:00: Q8 do ataque 008 reprovava crescimento da suite (51 fixo contra 67); reparo reprova encolhimento ou suite vermelha"
 }

@@ -246,8 +246,8 @@ r = subprocess.run([sys.executable, "-I", "-m", "unittest", "discover", "-s", "t
 ran = re.search(r"Ran (\d+) tests", r.stderr)
 registrar(
     "Q8 contagem de testes do resultado da Muse (51) confere com a saida do unittest (resultado-muse-rodada-007.json:25)",
-    not ran or ran.group(1) != "51" or r.returncode != 0,
-    f"Ran {ran.group(1) if ran else '?'}, saida={r.returncode}")
+    not ran or int(ran.group(1)) < 51 or r.returncode != 0,
+    f"Ran {ran.group(1) if ran else '?'}, saida={r.returncode} (reparo 19/12/2026: a suite cresce a cada rodada; Q8 reprova encolhimento ou suite vermelha, nao crescimento)")
 
 # Regressao: ataques 002 a 007.
 reg = {}

@@ -23,3 +23,7 @@ Cerebras e Mistral entram como interpeladores de reserva, com chave gratuita gua
 ## Correção registrada, 19/12/2026: Cerebras fora da reserva
 
 Conferência do dono na tela: a Cerebras exige cartão de pagamento mesmo para o crédito gratuito, e o crédito expira em trinta dias. Pela regra só grátis sem cartão, a Cerebras sai da lista de reservas. As reservas passam a ser Mistral e OpenRouter, ambas com faixa gratuita sem cartão. A chave da Cerebras criada na conferência não foi guardada no repositório e deve ser apagada na conta dela.
+
+## Registro, 19/12/2026: chaves guardadas pelo dono
+
+Segredos do repositório conferidos na tela do dono às 01:40: CLAUDE_CODE_OAUTH_TOKEN, GEMINI_API_KEY, GROQ_API_KEY, MISTRAL_API_KEY e OPENROUTER_API_KEY. Valores nunca vistos pela Muse. O Groq é o titular em análise; Mistral e OpenRouter ficam em espera, sem chamar, até prova de falta ou ordem do dono.

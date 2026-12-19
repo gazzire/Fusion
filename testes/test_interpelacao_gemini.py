@@ -608,7 +608,7 @@ class TestInterpelacaoGemini(unittest.TestCase):
         bloco = re.search(
             r"^  julgar:\n(.*?)(?=^  \S|\Z)", fluxo, re.S | re.M
         ).group(1)
-        for numero in ("002", "003", "004", "005", "006", "007", "008"):
+        for numero in ("002", "003", "004", "005", "006", "007", "008", "009"):
             self.assertIn(f"rodada-{numero}-claude-ataque.py", bloco)
         self.assertNotRegex(
             bloco,

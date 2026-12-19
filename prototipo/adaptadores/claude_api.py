@@ -17,9 +17,14 @@ import os
 import urllib.request
 
 try:
-    from adaptadores.base import ErroAdaptador, extrair_json, forma_consenso
+    from adaptadores.base import (
+        ErroAdaptador,
+        extrair_json,
+        forma_consenso,
+        forma_revisao,
+    )
 except ImportError:  # execucao direta dentro da pasta adaptadores
-    from base import ErroAdaptador, extrair_json, forma_consenso
+    from base import ErroAdaptador, extrair_json, forma_consenso, forma_revisao
 
 ENDERECO = "https://api.anthropic.com/v1/messages"
 MODELO_PADRAO = "claude-sonnet-5-5"
@@ -119,8 +124,11 @@ class AgenteClaude:
             + json.dumps(construcao, ensure_ascii=False)
         )
         resultado = self._chamar(sistema, pedido)
-        resultado.setdefault("melhorias", [])
-        return resultado
+        # Forma da revisao final na entrada (escapes E15 e E16,
+        # rodada 009): 'melhorias' fora de lista levanta
+        # ErroAdaptador aqui, antes de o diario registrar, e
+        # 'de_pe' so vale como booleano True.
+        return forma_revisao(resultado)
 
     def consenso(self, construcao: dict, revisao: dict) -> dict:
         sistema = (

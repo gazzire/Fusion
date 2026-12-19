@@ -192,6 +192,11 @@ class TestMuseEstadoValidaAntesDeApagar(unittest.TestCase):
         )
         resultado = agente.atacar({})
         self.assertEqual(resultado["declaracao"], "ok \ufffd")
+        # Rodada 009 (E14): a leitura nao apaga mais; o arquivo
+        # sai somente depois do registro no diario, pelo metodo
+        # que o motor chama apos chamada_com_origem retornar.
+        self.assertTrue(alvo.exists())
+        agente.apagar_resultado_entregue(resultado)
         self.assertFalse(alvo.exists())
 
     def test_pacote_com_substituto_cru_grava_normalizado(self):

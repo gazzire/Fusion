@@ -100,6 +100,36 @@ def forma_consenso(resultado: dict) -> dict:
     return resultado
 
 
+def forma_revisao(resultado: dict) -> dict:
+    """Forma fechada da revisao final (escapes E15 e E16, rodada 009).
+
+    'melhorias' so vale se for lista: cada item vira texto
+    normalizado. Ausente ou None vira lista vazia. Qualquer outro
+    tipo (texto solto, numero, objeto) levanta ErroAdaptador com
+    mensagem clara, antes de o diario registrar: texto solto
+    nunca vira uma correcao por letra e numero nunca levanta
+    TypeError fora da falha fechada. 'de_pe' so vale se for
+    exatamente o booleano True: ausente ou outro valor conta
+    como nao de pe e e gravado False, sem levantar. Entrada
+    valida passa sem alteracao de formato."""
+    exigir_objeto(resultado, "revisao final", "revisao-final")
+    melhorias = resultado.get("melhorias")
+    if melhorias is None:
+        resultado["melhorias"] = []
+    elif isinstance(melhorias, list):
+        resultado["melhorias"] = [
+            normalizar_texto(str(item)) for item in melhorias
+        ]
+    else:
+        raise ErroAdaptador(
+            "revisao final com 'melhorias' fora de forma: esperado "
+            f"lista de textos, recebido {type(melhorias).__name__} "
+            f"{melhorias!r}; a revisao nao entra na rodada"
+        )
+    resultado["de_pe"] = resultado.get("de_pe") is True
+    return resultado
+
+
 def exigir_objeto(resultado, quem: str, etapa: str) -> dict:
     """Resultado de papel que nao e objeto vira falha fechada
     (ErroAdaptador), nunca AttributeError no motor (escape E10,

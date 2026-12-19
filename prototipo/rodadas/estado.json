@@ -2,8 +2,8 @@
  "avisos": [
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
- "estado": "aguardando_correcao_muse",
- "motivo_parada": "rodada 011 nao limpa: E14 a E16 sem correcao (rodada 009) e E17 a E22 na biblioteca de emprestimo (resultado-muse-biblioteca-emprestimo.json:16, prototipo/biblioteca.py:36, :91, :98, :23, :63); aguarda a correcao da Muse conforme pacote-muse.json. Nenhuma parada proposta (ordem do dono: sem parada).",
+ "estado": "aguardando_ataque_claude",
+ "motivo_parada": "correcao dos escapes E14 a E16 entregue pela Muse: forma fechada da revisao final com ErroAdaptador antes do registro no diario, portao da revisao final lendo de_pe, e resultado da Muse apagado somente depois do registro no diario; aguarda o ataque do Claude",
  "reapreciacoes": [
   {
    "escapes_confirmados": [
@@ -16,15 +16,15 @@
    "numero": 10
   }
  ],
- "rodadas": 11,
+ "rodadas": 9,
  "rodadas_limpas_seguidas": 0,
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
- "tarefa_muse": "rodada-011-corrigir-e14-a-e22",
+ "tarefa_muse": null,
  "ultima_rodada": {
   "conjunto_escondido": "limpo",
-  "escapes": 9,
+  "escapes": 3,
   "juiz": "OK",
   "limpa": false,
-  "numero": 11
+  "numero": 9
  }
 }

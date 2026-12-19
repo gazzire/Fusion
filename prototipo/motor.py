@@ -113,8 +113,25 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
             if papel is not None and registro["papeis_reais"].get(papel)
             else diario_mod.MODO_SIMULADO
         )
+
+        def apagar_entrega_registrada(resultado):
+            # Escape E14 (rodada 009): o arquivo de resultado da
+            # Muse so e apagado depois que o passo esta
+            # registrado no diario. O gancho e este retorno de
+            # chamada_com_origem: com o registro ja gravado, o
+            # motor chama o metodo do agente do papel, quando ele
+            # o tiver, inclusive no passo reaproveitado (queda
+            # depois do registro e antes do apagamento). Sem
+            # diario, o apagamento acontece depois de a funcao
+            # retornar. O contrato publico do diario nao muda.
+            agente = agentes.get(papel) if papel is not None else None
+            apagar = getattr(agente, "apagar_resultado_entregue", None)
+            if apagar is not None:
+                apagar(resultado)
+
         if diario is None:
             resultado = funcao()
+            apagar_entrega_registrada(resultado)
             origens[etapa] = {
                 "papel": papel,
                 "modo": modo,
@@ -125,6 +142,7 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
         resultado, origem = diario.chamada_com_origem(
             etapa, entrada, funcao, modo=modo, papel=papel
         )
+        apagar_entrega_registrada(resultado)
         origens[etapa] = origem
         return resultado
 
@@ -237,14 +255,29 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
                 limpas = 0
                 continue
             if not revisao_feita:
+                # Forma da revisao final antes de ler 'melhorias'
+                # (escapes E15 e E16, rodada 009): a mesma funcao
+                # de forma do adaptador, aplicada dentro da
+                # chamada para a forma invalida levantar
+                # ErroAdaptador antes de o diario registrar,
+                # tambem para agente que nao passou pelo adaptador
+                # (simulado ou futuro). Nenhuma excecao crua sai
+                # do motor por forma de revisao: ErroAdaptador
+                # fecha em parado_adaptador.
                 revisao = chamada(
                     "revisao-final", construcao,
-                    lambda: agentes["claude"].revisao_final(construcao),
+                    lambda: base.forma_revisao(
+                        agentes["claude"].revisao_final(construcao)
+                    ),
                     papel="claude",
                 )
-                base.exigir_objeto(revisao, "claude", "revisao-final")
+                # Passo reaproveitado de diario antigo tambem passa
+                # pela forma antes da leitura: forma invalida
+                # gravada antes desta correcao fecha em
+                # ErroAdaptador, nunca em excecao crua.
+                revisao = base.forma_revisao(revisao)
                 revisao_feita = True
-                melhorias = revisao.get("melhorias") or []
+                melhorias = revisao["melhorias"]
                 if melhorias:
                     correcoes = [{"reproducao": f"revisao final: {m}"} for m in melhorias]
                     construcao = chamada(
@@ -263,12 +296,17 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
             if escondido is None:
                 escondido = juiz.conjunto_escondido(construcao)
             if revisao is None:
+                # Ponto equivalente do caminho final (rodada 009):
+                # a mesma forma antes de o portao ler 'de_pe' e
+                # 'melhorias', levantando antes do registro.
                 revisao = chamada(
                     "revisao-final", construcao,
-                    lambda: agentes["claude"].revisao_final(construcao),
+                    lambda: base.forma_revisao(
+                        agentes["claude"].revisao_final(construcao)
+                    ),
                     papel="claude",
                 )
-                base.exigir_objeto(revisao, "claude", "revisao-final")
+                revisao = base.forma_revisao(revisao)
             consenso = {
                 nome: chamada(
                     f"consenso-{nome}", {"construcao": construcao, "revisao": revisao},
@@ -291,10 +329,20 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
             # concorda, mesmo com divergencia declarada.
             for nome_consenso, voto in consenso.items():
                 base.exigir_objeto(voto, nome_consenso, f"consenso-{nome_consenso}")
+            # Portao da revisao final (escape E16, rodada 009):
+            # o voto do revisor decide. Revisao com 'de_pe'
+            # diferente de True e sem melhorias nao abre o
+            # portao, e revisao com melhorias pendentes tambem
+            # nao. So 'de_pe' exatamente True e sem melhorias
+            # segue como antes.
+            revisao_de_pe = revisao.get("de_pe") is True
+            revisao_sem_melhorias = not revisao.get("melhorias")
             registro["pronto_para_o_dono"] = bool(
                 todos_reais
                 and selo_ok
                 and escondido["escapes"] == 0
+                and revisao_de_pe
+                and revisao_sem_melhorias
                 and all(c.get("concorda") is True for c in consenso.values())
             )
             if registro["pronto_para_o_dono"]:
@@ -315,6 +363,14 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
                 )
             else:
                 registro["estado"] = "sem_consenso"
+                if not revisao_de_pe and revisao_sem_melhorias:
+                    registro["motivo_parada"] = (
+                        "revisao final: de_pe falso sem melhorias"
+                    )
+                elif not revisao_sem_melhorias:
+                    registro["motivo_parada"] = (
+                        "revisao final: melhorias pendentes sem correcao"
+                    )
     except AguardandoMuse as pausa:
         registro["estado"] = "aguardando_muse"
         registro["tarefa_muse"] = pausa.tarefa

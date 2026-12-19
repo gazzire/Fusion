@@ -13,6 +13,7 @@ desse resultado acorda o orquestrador, que retoma a rodada do
 ponto gravado.
 """
 
+import copy
 import json
 from pathlib import Path
 
@@ -39,19 +40,93 @@ class AgenteMuseEstado:
         self.pasta = Path(pasta_rodadas)
         self.pasta.mkdir(parents=True, exist_ok=True)
         self.uso = {"tokens_entrada": 0, "tokens_saida": 0, "custo_usd": 0.0, "chamadas": 0}
+        # Entregas validadas e ainda nao apagadas (escape E14,
+        # rodada 009): tarefa -> (caminho, conteudo entregue).
+        # O arquivo so sai depois que o motor confirma o registro
+        # no diario, chamando apagar_resultado_entregue.
+        self._entregas_pendentes: dict[str, tuple[Path, dict]] = {}
+
+    def _ler_resultado(self, caminho: Path):
+        """Conteudo normalizado do arquivo, ou None se ausente,
+        ilegivel ou fora de forma. Nunca levanta: serve so para
+        decidir o apagamento depois do registro."""
+        try:
+            conteudo = json.loads(caminho.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+            return None
+        if not isinstance(conteudo, dict):
+            return None
+        return normalizar_estrutura(conteudo)
+
+    def _mesma_entrega(self, candidato: dict, esperado: dict) -> bool:
+        """O conteudo do arquivo e a mesma entrega ja registrada?
+
+        Compara o conteudo normalizado direto e tambem depois
+        dos ajustes que os metodos deste adaptador aplicam sobre
+        o conteudo entregue antes de o diario gravar (padroes de
+        atacar e forma do consenso): na retomada, o passo
+        registrado ja traz esses ajustes e o arquivo ainda nao."""
+        esperado = normalizar_estrutura(esperado)
+        if candidato == esperado:
+            return True
+        com_padroes = dict(candidato)
+        com_padroes.setdefault("reproducao", None)
+        com_padroes.setdefault("declaracao", "")
+        if com_padroes == esperado:
+            return True
+        try:
+            return forma_consenso(copy.deepcopy(candidato)) == esperado
+        except ErroAdaptador:
+            return False
+
+    def apagar_resultado_entregue(self, conteudo_registrado=None) -> None:
+        """Apaga o arquivo de resultado somente depois do
+        registro no diario (escape E14, rodada 009).
+
+        Idempotente: arquivo ausente nao levanta. Arquivo com
+        conteudo diferente do entregue e um resultado novo e nao
+        e apagado. Sem conteudo_registrado, usa as entregas
+        guardadas em memoria por _pedir. Com conteudo_registrado
+        (passo reaproveitado do diario, por exemplo depois de
+        uma queda entre o registro e o apagamento), apaga o
+        arquivo cujo conteudo atual e a mesma entrega do passo
+        registrado."""
+        if conteudo_registrado is not None and isinstance(
+            conteudo_registrado, dict
+        ):
+            for caminho in sorted(
+                self.pasta.glob("resultado-muse-*.json")
+            ):
+                atual = self._ler_resultado(caminho)
+                if atual is not None and self._mesma_entrega(
+                    atual, conteudo_registrado
+                ):
+                    caminho.unlink()
+        for tarefa, (caminho, entregue) in list(
+            self._entregas_pendentes.items()
+        ):
+            atual = self._ler_resultado(caminho)
+            if atual is not None and atual == entregue:
+                caminho.unlink()
+            # Entrega ja registrada: a pendencia se resolve aqui.
+            # Arquivo diferente fica para o proximo _pedir, que
+            # valida e guarda a nova entrega.
+            del self._entregas_pendentes[tarefa]
 
     def _pedir(self, tarefa: str, dados: dict) -> dict:
         resultado = self.pasta / f"resultado-muse-{tarefa}.json"
         if resultado.exists():
-            # Valida a forma ANTES de apagar (escape E11, rodada
-            # 008): JSON invalido ou valor que nao e objeto levanta
-            # ErroAdaptador e o arquivo permanece onde esta, para a
-            # entrega da Muse nao se perder nem ser pedida de novo
-            # em silencio (invariante 9). Limite declarado: o
-            # registro no diario acontece depois do retorno desta
-            # funcao e o contrato atual nao oferece gancho para
-            # apagar so depois do registro; o arquivo sai apos a
-            # validacao da forma.
+            # Valida a forma ANTES de qualquer apagamento (escape
+            # E11, rodada 008): JSON invalido ou valor que nao e
+            # objeto levanta ErroAdaptador e o arquivo permanece
+            # onde esta. O arquivo NAO e apagado aqui (escape
+            # E14, rodada 009): o conteudo validado e normalizado
+            # fica guardado em memoria e o motor apaga o arquivo
+            # com apagar_resultado_entregue somente depois que o
+            # diario registra o passo. Se a gravacao do diario
+            # falhar nessa janela, a entrega continua na pasta e
+            # a retomada a consome sem pedir a Muse de novo
+            # (invariante 9).
             try:
                 conteudo = json.loads(resultado.read_text(encoding="utf-8"))
             except (json.JSONDecodeError, UnicodeDecodeError) as exc:
@@ -66,7 +141,7 @@ class AgenteMuseEstado:
                     f"{resultado}"
                 )
             conteudo = normalizar_estrutura(conteudo)
-            resultado.unlink()
+            self._entregas_pendentes[tarefa] = (resultado, conteudo)
             self.uso["chamadas"] += 1
             return conteudo
         pacote = self.pasta / "pacote-muse.json"

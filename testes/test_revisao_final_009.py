@@ -238,6 +238,21 @@ class TestPortaoDePe(unittest.TestCase):
         )
         self.assertFalse(resultado["pronto_para_o_dono"])
 
+    def test_de_pe_falso_com_melhorias_para_com_o_mesmo_motivo(self):
+        # Esclarecimento da rodada 010: de_pe diferente de True
+        # bloqueia o portao sempre, tambem depois de a correcao das
+        # melhorias rodar, porque a revisao nao e refeita. O
+        # fechamento para em sem_consenso com o mesmo motivo do caso
+        # sem melhorias.
+        resultado, _claude, _muse, _pasta = rodar(
+            {"de_pe": False, "melhorias": ["subir o nivel"]}
+        )
+        self.assertEqual(resultado["estado"], "sem_consenso")
+        self.assertEqual(
+            resultado["motivo_parada"],
+            "revisao final: de_pe falso sem melhorias",
+        )
+
 
 class TestApagarDepoisDoRegistro(unittest.TestCase):
     """Caso G1 ponta a ponta: antes, a falha de gravacao do

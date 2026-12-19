@@ -14,13 +14,41 @@ Regras:
 - O histórico nunca apaga: cada devolução acrescenta um registro.
 - A escolha de ficha segue a ordem de uso provado: mais acertos primeiro,
   depois mais usos, depois o código.
+
+Endurecimento da rodada 011 (escapes E18 a E22):
+- Toda escrita recarrega o arquivo antes de decidir e de gravar, de modo
+  que duas instâncias sobre o mesmo arquivo não perdem escrita uma da
+  outra: empréstimo concorrente da mesma ficha levanta ErroBiblioteca.
+- O novo estado é montado numa cópia, gravado, e só então a memória é
+  trocada. Falha de gravação deixa memória e disco como estavam, e a
+  retentativa se comporta como se nada tivesse acontecido.
+- Tipo de entrada e forma do arquivo são validados na entrada. Nenhuma
+  exceção crua (TypeError, KeyError, JSONDecodeError) sai deste módulo:
+  toda recusa vira ErroBiblioteca.
+- A evidência é conferida por máquina: arquivo:linha precisa existir na
+  árvore do repositório com a linha dentro do arquivo, e comando precisa
+  trazer a saída registrada. Formato sozinho não vale como acerto.
+- Registrar ficha existente só troca o campo informado: licença omitida
+  preserva a anterior, e o histórico nunca é tocado pelo registro.
 """
+import copy
 import json
 import os
 import re
 from datetime import datetime, timezone
+from pathlib import Path
 
-EVIDENCIA_RE = re.compile(r"^[\w./-]+:\d+$|^comando:\s*.+$")
+# Formato fechado da evidência, somente caracteres ASCII e fim de texto
+# absoluto (\\Z, nunca $): quebra de linha final e dígito fora do ASCII
+# não passam. Comando exige a saída registrada depois de "| saida:".
+EVIDENCIA_RE = re.compile(
+    r"^(?:[A-Za-z0-9_./-]+:[0-9]+|comando:[ \t]*\S.*\|[ \t]*saida:[ \t]*\S.*)\Z",
+    re.ASCII,
+)
+_ARQUIVO_RE = re.compile(r"^([A-Za-z0-9_./-]+):([0-9]+)\Z", re.ASCII)
+_COMANDO_RE = re.compile(
+    r"^comando:[ \t]*(\S.*?)[ \t]*\|[ \t]*saida:[ \t]*(\S.*)\Z", re.ASCII
+)
 RESULTADOS = ("funcionou", "falhou")
 
 
@@ -32,50 +60,179 @@ def _agora():
     return datetime.now(timezone.utc).isoformat()
 
 
-class Biblioteca:
-    def __init__(self, caminho):
-        self.caminho = caminho
-        self.dados = {"fichas": {}, "emprestimos": []}
-        if os.path.exists(caminho):
-            with open(caminho, encoding="utf-8") as f:
-                self.dados = json.load(f)
+def _texto(valor, campo, vazio_ok=False):
+    if not isinstance(valor, str) or (not vazio_ok and not valor.strip()):
+        raise ErroBiblioteca(
+            f"{campo} precisa ser texto{' ' if vazio_ok else ' nao vazio'}; "
+            f"recebido: {type(valor).__name__}"
+        )
+    return valor
 
-    def _gravar(self):
+
+def _inteiro(valor, campo):
+    if isinstance(valor, bool) or not isinstance(valor, int):
+        raise ErroBiblioteca(
+            f"{campo} precisa ser inteiro; recebido: {type(valor).__name__}"
+        )
+    return valor
+
+
+def _validar_forma(dados, caminho):
+    """Forma fechada do arquivo: objeto com fichas objeto e empréstimos
+    lista, itens com as chaves usadas e tipos conferidos. Arquivo fora
+    da forma levanta ErroBiblioteca, nunca exceção crua, e veneno de
+    tipo gravado por fora não entra para quebrar atrasos depois."""
+    if not isinstance(dados, dict):
+        raise ErroBiblioteca(f"arquivo da biblioteca nao e um objeto: {caminho}")
+    fichas = dados.get("fichas")
+    emprestimos = dados.get("emprestimos")
+    if not isinstance(fichas, dict) or not isinstance(emprestimos, list):
+        raise ErroBiblioteca(
+            "arquivo da biblioteca fora da forma: esperado objeto com "
+            f"'fichas' objeto e 'emprestimos' lista: {caminho}"
+        )
+    for codigo, ficha in fichas.items():
+        if not isinstance(ficha, dict):
+            raise ErroBiblioteca(f"ficha {codigo} nao e um objeto")
+        for campo in ("codigo", "categoria", "origem", "licenca"):
+            if not isinstance(ficha.get(campo), str):
+                raise ErroBiblioteca(f"ficha {codigo}: campo {campo} nao e texto")
+        if ficha["codigo"] != codigo:
+            raise ErroBiblioteca(f"ficha {codigo}: codigo interno diverge da chave")
+        historico = ficha.get("historico")
+        if not isinstance(historico, list):
+            raise ErroBiblioteca(f"ficha {codigo}: historico nao e lista")
+        for registro in historico:
+            if not isinstance(registro, dict):
+                raise ErroBiblioteca(f"ficha {codigo}: registro do historico nao e objeto")
+            _texto(registro.get("executora"), "historico.executora")
+            _inteiro(registro.get("rodada"), "historico.rodada")
+            if registro.get("resultado") not in RESULTADOS:
+                raise ErroBiblioteca(f"ficha {codigo}: resultado do historico invalido")
+            _texto(registro.get("aplicacao"), "historico.aplicacao", vazio_ok=True)
+            _texto(registro.get("evidencia"), "historico.evidencia")
+            _texto(registro.get("instante"), "historico.instante")
+    for emprestimo in emprestimos:
+        if not isinstance(emprestimo, dict):
+            raise ErroBiblioteca("emprestimo nao e um objeto")
+        _texto(emprestimo.get("codigo"), "emprestimo.codigo")
+        _texto(emprestimo.get("executora"), "emprestimo.executora")
+        _inteiro(emprestimo.get("rodada"), "emprestimo.rodada")
+        _texto(emprestimo.get("instante_emprestimo"), "emprestimo.instante_emprestimo")
+        devolucao = emprestimo.get("devolucao", "ausente")
+        if devolucao is not None:
+            if not isinstance(devolucao, dict):
+                raise ErroBiblioteca("devolucao nao e objeto nem nulo")
+            if devolucao.get("resultado") not in RESULTADOS:
+                raise ErroBiblioteca("resultado da devolucao invalido")
+            _texto(devolucao.get("aplicacao"), "devolucao.aplicacao", vazio_ok=True)
+            _texto(devolucao.get("evidencia"), "devolucao.evidencia")
+            _texto(devolucao.get("instante_devolucao"), "devolucao.instante_devolucao")
+    return dados
+
+
+class Biblioteca:
+    def __init__(self, caminho, raiz=None):
+        self.caminho = caminho
+        # Raiz da árvore onde a evidência arquivo:linha é conferida.
+        # Configurável para teste; o padrão é a raiz do repositório,
+        # um nível acima deste módulo (prototipo/).
+        self.raiz = (
+            Path(raiz).resolve()
+            if raiz is not None
+            else Path(__file__).resolve().parents[1]
+        )
+        self.dados = self._ler_disco()
+
+    def _ler_disco(self):
+        if not os.path.exists(self.caminho):
+            return {"fichas": {}, "emprestimos": []}
+        try:
+            with open(self.caminho, encoding="utf-8") as f:
+                dados = json.load(f)
+        except (json.JSONDecodeError, UnicodeDecodeError) as erro:
+            raise ErroBiblioteca(
+                f"arquivo da biblioteca ilegivel: {self.caminho}: {erro}"
+            ) from erro
+        except OSError as erro:
+            raise ErroBiblioteca(
+                f"arquivo da biblioteca nao pode ser lido: {self.caminho}: {erro}"
+            ) from erro
+        return _validar_forma(dados, self.caminho)
+
+    def _persistir(self, novos_dados):
+        """Grava o novo estado e só então troca a memória. Se a gravação
+        falhar, memória e disco ficam como estavam (escape E19)."""
         pasta = os.path.dirname(self.caminho)
         if pasta:
             os.makedirs(pasta, exist_ok=True)
         tmp = self.caminho + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(self.dados, f, ensure_ascii=False, indent=2)
+            json.dump(novos_dados, f, ensure_ascii=False, indent=2)
         os.replace(tmp, self.caminho)
+        self.dados = novos_dados
 
-    def registrar_ficha(self, codigo, categoria, origem, licenca=""):
-        ficha = self.dados["fichas"].setdefault(
-            codigo,
-            {
-                "codigo": codigo,
-                "categoria": categoria,
-                "origem": origem,
-                "licenca": licenca,
-                "historico": [],
-            },
-        )
-        ficha["categoria"] = categoria
-        ficha["origem"] = origem
-        ficha["licenca"] = licenca
-        self._gravar()
-        return ficha
+    def _base_para_escrita(self):
+        """Cópia do estado relido do disco na hora da escrita (escape
+        E18): a decisão e a gravação partem do que o disco guarda
+        agora, não da memória carregada no construtor, de modo que
+        escrita de outra instância nunca é perdida. A memória passa a
+        refletir o disco lido; a mutação vive só na cópia até persistir."""
+        lido = self._ler_disco()
+        self.dados = lido
+        return copy.deepcopy(lido)
 
-    def _emprestimo_aberto(self, codigo):
-        for e in self.dados["emprestimos"]:
+    @staticmethod
+    def _aberto_em(dados, codigo):
+        for e in dados["emprestimos"]:
             if e["codigo"] == codigo and e["devolucao"] is None:
                 return e
         return None
 
+    def registrar_ficha(self, codigo, categoria=None, origem=None, licenca=None):
+        _texto(codigo, "codigo")
+        if categoria is not None:
+            _texto(categoria, "categoria")
+        if origem is not None:
+            _texto(origem, "origem", vazio_ok=True)
+        if licenca is not None:
+            _texto(licenca, "licenca", vazio_ok=True)
+        dados = self._base_para_escrita()
+        ficha = dados["fichas"].get(codigo)
+        if ficha is None:
+            if categoria is None:
+                raise ErroBiblioteca(f"ficha nova {codigo} exige categoria")
+            ficha = {
+                "codigo": codigo,
+                "categoria": categoria,
+                "origem": origem if origem is not None else "",
+                "licenca": licenca if licenca is not None else "",
+                "historico": [],
+            }
+            dados["fichas"][codigo] = ficha
+        else:
+            # Só troca o campo informado (escape E22): campo omitido,
+            # None, preserva o valor anterior. O histórico não é tocado.
+            if categoria is not None:
+                ficha["categoria"] = categoria
+            if origem is not None:
+                ficha["origem"] = origem
+            if licenca is not None:
+                ficha["licenca"] = licenca
+        self._persistir(dados)
+        return self.dados["fichas"][codigo]
+
+    def _emprestimo_aberto(self, codigo):
+        return self._aberto_em(self.dados, codigo)
+
     def emprestar(self, codigo, executora, rodada):
-        if codigo not in self.dados["fichas"]:
+        _texto(codigo, "codigo")
+        _texto(executora, "executora")
+        _inteiro(rodada, "rodada")
+        dados = self._base_para_escrita()
+        if codigo not in dados["fichas"]:
             raise ErroBiblioteca(f"ficha desconhecida: {codigo}")
-        aberto = self._emprestimo_aberto(codigo)
+        aberto = self._aberto_em(dados, codigo)
         if aberto is not None:
             raise ErroBiblioteca(
                 f"ficha {codigo} emprestada para {aberto['executora']} "
@@ -88,18 +245,62 @@ class Biblioteca:
             "instante_emprestimo": _agora(),
             "devolucao": None,
         }
-        self.dados["emprestimos"].append(emprestimo)
-        self._gravar()
-        return emprestimo
+        dados["emprestimos"].append(emprestimo)
+        self._persistir(dados)
+        return self.dados["emprestimos"][-1]
+
+    def _conferir_evidencia(self, evidencia):
+        """Conferência por máquina da evidência (escape E21): formato
+        fechado em ASCII com fim absoluto, arquivo e linha existentes
+        na árvore, comando com saída registrada. Sem isso, a devolução
+        não vale e nenhum acerto é declarado sobre o vazio."""
+        _texto(evidencia, "evidencia")
+        if not EVIDENCIA_RE.match(evidencia):
+            raise ErroBiblioteca(
+                "devolucao exige evidencia arquivo:linha ou comando "
+                "executado com saida registrada"
+            )
+        comando = _COMANDO_RE.match(evidencia)
+        if comando is not None:
+            if not comando.group(1).strip() or not comando.group(2).strip():
+                raise ErroBiblioteca(
+                    "evidencia de comando exige o comando e a saida registrada"
+                )
+            return
+        arquivo = _ARQUIVO_RE.match(evidencia)
+        if arquivo is None:
+            raise ErroBiblioteca(
+                "devolucao exige evidencia arquivo:linha ou comando "
+                "executado com saida registrada"
+            )
+        nome, linha = arquivo.group(1), int(arquivo.group(2))
+        caminho = (self.raiz / nome).resolve()
+        if not caminho.is_relative_to(self.raiz):
+            raise ErroBiblioteca(f"evidencia fora da arvore do repositorio: {nome}")
+        if not caminho.is_file():
+            raise ErroBiblioteca(f"evidencia aponta arquivo inexistente: {nome}")
+        try:
+            total = len(caminho.read_text(encoding="utf-8").splitlines())
+        except (OSError, UnicodeDecodeError) as erro:
+            raise ErroBiblioteca(
+                f"evidencia nao pode ser conferida em {nome}: {erro}"
+            ) from erro
+        if linha < 1 or linha > total:
+            raise ErroBiblioteca(
+                f"evidencia aponta linha fora do arquivo: {nome}:{linha} "
+                f"(arquivo tem {total} linhas)"
+            )
 
     def devolver(self, codigo, resultado, aplicacao, evidencia):
+        _texto(codigo, "codigo")
         if resultado not in RESULTADOS:
             raise ErroBiblioteca(f"resultado invalido: {resultado}")
-        if not EVIDENCIA_RE.match(evidencia or ""):
-            raise ErroBiblioteca(
-                "devolucao exige evidencia arquivo:linha ou comando executado"
-            )
-        aberto = self._emprestimo_aberto(codigo)
+        _texto(aplicacao, "aplicacao", vazio_ok=True)
+        self._conferir_evidencia(evidencia)
+        dados = self._base_para_escrita()
+        if codigo not in dados["fichas"]:
+            raise ErroBiblioteca(f"ficha desconhecida: {codigo}")
+        aberto = self._aberto_em(dados, codigo)
         if aberto is None:
             raise ErroBiblioteca(f"ficha {codigo} nao esta emprestada")
         aberto["devolucao"] = {
@@ -108,7 +309,7 @@ class Biblioteca:
             "evidencia": evidencia,
             "instante_devolucao": _agora(),
         }
-        self.dados["fichas"][codigo]["historico"].append(
+        dados["fichas"][codigo]["historico"].append(
             {
                 "executora": aberto["executora"],
                 "rodada": aberto["rodada"],
@@ -118,11 +319,12 @@ class Biblioteca:
                 "instante": aberto["devolucao"]["instante_devolucao"],
             }
         )
-        self._gravar()
+        self._persistir(dados)
         return aberto
 
     def atrasos(self, rodada_atual):
         """Empréstimos abertos de rodadas anteriores à atual."""
+        _inteiro(rodada_atual, "rodada_atual")
         return [
             e
             for e in self.dados["emprestimos"]
@@ -131,6 +333,7 @@ class Biblioteca:
 
     def escolher(self, categoria):
         """Fichas da categoria ordenadas por uso provado."""
+        _texto(categoria, "categoria", vazio_ok=True)
         fichas = [
             f for f in self.dados["fichas"].values() if f["categoria"] == categoria
         ]

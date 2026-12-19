@@ -363,7 +363,15 @@ def rodar(semente: dict, agentes: dict, variaveis: dict | None = None, diario=No
                 )
             else:
                 registro["estado"] = "sem_consenso"
-                if not revisao_de_pe and revisao_sem_melhorias:
+                if not revisao_de_pe:
+                    # Esclarecimento da rodada 010: de_pe diferente de
+                    # True bloqueia o portao sempre, com ou sem
+                    # melhorias, tambem depois de a correcao das
+                    # melhorias rodar, porque a revisao nao e refeita
+                    # e o caminho final reaproveita a mesma revisao.
+                    # Com de_pe falso e melhorias, o caminho de
+                    # correcao roda e o fechamento para aqui, com o
+                    # mesmo motivo.
                     registro["motivo_parada"] = (
                         "revisao final: de_pe falso sem melhorias"
                     )

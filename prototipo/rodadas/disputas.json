@@ -284,6 +284,87 @@
       "estado": "fechada",
       "reproducao": "python3 -I prototipo/rodadas/rodada-010-claude-ataque.py: O1, O2 e O3 CONFIRMADO (iguais a G1, S1 e S2 do rodada-009-claude-ataque.py, vao a disputas 24, 25 e 26, que seguem abertas ate a correcao da Muse); O4 NAO CONFIRMADO (a guarda de .github/workflows/claude-ataca.yml:42 so ataca com resultado no registro mais recente: registro so com o fluxo atacar=False); O5 NAO CONFIRMADO (rodada-008-claude-ataque.py atual sai 0, Q1 a Q4 NAO CONFIRMADO, disputas 17 a 20 fechadas com reproducao e dissenso citados).",
       "dissenso": "Gemini sustenta, sem escape reproduzido, que a entrega em dois registros (56ba0d2 e o resultado) quebra o empurrao unico do desenho (O4: limite de processo declarado pela Muse por causa do 403, a guarda impede o disparo fora de hora) e que disputas nao se fecham com ataque executavel vermelho (O5: o vermelho era so o Q8, erro de calibragem do Claude, reparado em f82168f). O Claude declara esses dois como limite com dissenso registrado."
+    },
+    {
+      "numero": 29,
+      "titulo": "E17: item de construido cita linha que o diff nao traz (regra da biblioteca no desenho oficial)",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/resultado-muse-biblioteca-emprestimo.json:16",
+      "descricao": "Reproducao K1 em rodada-011-claude-ataque.py: o item cita FUSION-DESENHO-OFICIAL.md:1 (titulo) e o diff do commit 3576933 so apaga 8 linhas, sem acrescentar regra de biblioteca.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-011-claude-ataque.py apos a correcao: K1 NAO CONFIRMADO ('biblioteca' no desenho=True); regra da biblioteca acrescentada de verdade em FUSION-DESENHO-OFICIAL.md:239 (regra 20); conferencia de citacao estendida a todo resultado-muse-*.json em testes/test_forma_consenso_008.py:320, com linha do diff ou marca de cobertura em testes/test_forma_consenso_008.py:326. Antes: K1 CONFIRMADO com 0 linhas acrescentadas no diff local e 'biblioteca' no desenho=False.",
+      "dissenso": null
+    },
+    {
+      "numero": 30,
+      "titulo": "E18: duas instancias da biblioteca emprestam a mesma ficha e uma escrita apaga a outra",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:36",
+      "descricao": "Reproducao K2 em rodada-011-claude-ataque.py: muse1 e muse2 emprestam VID-001 sobre o mesmo arquivo e o disco guarda so muse2.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-011-claude-ataque.py apos a correcao: K2 NAO CONFIRMADO (muse1 emprestou=True, muse2 emprestou=False, disco guarda muse1); escrita recarrega o disco em prototipo/biblioteca.py:175; teste em testes/test_biblioteca.py:69 quebra no codigo anterior (falha) e passa depois. Antes: K2 CONFIRMADO com os dois emprestimos aceitos.",
+      "dissenso": null
+    },
+    {
+      "numero": 31,
+      "titulo": "E19: falha de gravacao da biblioteca deixa memoria e disco diferentes e a retentativa nega o que o disco nao tem",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:91",
+      "descricao": "Reproducoes K3 e K3b em rodada-011-claude-ataque.py: com os.replace falhando, a retentativa de emprestar e de devolver e negada na mesma instancia.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-011-claude-ataque.py apos a correcao: K3 e K3b NAO CONFIRMADO (retentativa aceito nos dois casos); novo estado montado em copia e memoria trocada so apos gravar em prototipo/biblioteca.py:163; teste em testes/test_biblioteca.py:86 quebra no codigo anterior (erro) e passa depois. Antes: K3 e K3b CONFIRMADO com retentativa negada.",
+      "dissenso": null
+    },
+    {
+      "numero": 32,
+      "titulo": "E20: biblioteca aceita entrada sem tipo validado e arquivo fora da forma vira excecao crua ou veneno persistido",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:98",
+      "descricao": "Reproducao K4 em rodada-011-claude-ataque.py: evidencia int, lista e bytes levantam TypeError; rodada texto grava e atrasos levanta TypeError tambem apos recarregar; arquivo cortado, lista e objeto vazio levantam JSONDecodeError, TypeError e KeyError.",
+      "estado": "fechada",
+      "reproducao": "Testes em testes/test_biblioteca.py:109 reproduzem os casos K4 um a um: evidencia int, lista, bytes e nula, rodada texto, rodada booleana, executora vazia e numerica, arquivo cortado, lista, objeto vazio e rodada texto gravada por fora viram ErroBiblioteca, sem excecao crua; validacao em prototipo/biblioteca.py:63, prototipo/biblioteca.py:72 e forma do arquivo em prototipo/biblioteca.py:80. O ataque 011 quebra na linha 138 ao emprestar com rodada texto esperando a aceitacao antiga: item de calibragem do ataque declarado nos limites do resultado da rodada 011, sem edicao do arquivo do Claude. Antes: K4 CONFIRMADO com TypeError, JSONDecodeError e KeyError crus.",
+      "dissenso": null
+    },
+    {
+      "numero": 33,
+      "titulo": "E21: evidencia que nao existe na arvore vale como acerto e promove a ficha na ordem de escolha",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:23",
+      "descricao": "Reproducao K5 em rodada-011-claude-ataque.py: arquivo inexistente, quebra de linha final, digito nao ASCII e comando nunca executado passam e a ficha vai a primeiro em escolher.",
+      "estado": "fechada",
+      "reproducao": "Testes em testes/test_biblioteca.py:153 reproduzem os casos K5: arquivo inexistente, linha fora do arquivo, linha zero, quebra de linha final, digito nao ASCII, comando sem saida registrada e caminho fora da arvore sao recusados; arquivo:linha existente e comando com saida registrada sao aceitos. Conferencia por maquina em prototipo/biblioteca.py:252, formato em ASCII com fim absoluto em prototipo/biblioteca.py:44. O ataque 011 nao chega ao K5 nesta copia porque quebra antes, na linha 138 do K4; calibragem declarada nos limites do resultado. Antes: K5 CONFIRMADO com as tres evidencias falsas aceitas e a ficha promovida.",
+      "dissenso": null
+    },
+    {
+      "numero": 34,
+      "titulo": "E22: registrar_ficha de novo sem licenca apaga a licenca anterior",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:63",
+      "descricao": "Reproducao K6 em rodada-011-claude-ataque.py: registrar VID-001 sem licenca troca MIT por vazio.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-011-claude-ataque.py nao alcanca o K6 nesta copia (quebra na linha 138 do K4, calibragem declarada); o caso K6 e reproduzido em testes/test_biblioteca.py:183: registrar de novo sem licenca preserva MIT, campo omitido preserva o anterior e o historico fica intacto, em prototipo/biblioteca.py:192. O teste quebra no codigo anterior (falha: licenca vira vazio) e passa depois. Antes: K6 CONFIRMADO com licenca depois vazia.",
+      "dissenso": null
+    },
+    {
+      "numero": 35,
+      "titulo": "Objecoes O1 a O4 do Gemini da interpelacao 010 enfrentadas na rodada 011 (O1 nao confirmada na base, O2 a O4 sao E16, E15 e E14)",
+      "autor": "Gemini",
+      "evidencia": "prototipo/rodadas/rodada-011-claude.md:1",
+      "descricao": "Enfrentadas em rodada-011-claude-ataque.py sobre a base 85a78b8: O1 NAO CONFIRMADO na base (sem resultado da rodada 009 e estado aguardando_correcao_muse), O2, O3 e O4 CONFIRMADO como E16, E15 e E14.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-011-claude-ataque.py: O2, O3 e O4 NAO CONFIRMADO apos a correcao (reproducoes S2, S1 e G1 do ataque 009 NAO CONFIRMADO, E14 a E16 de pe); O1 NAO CONFIRMADO na base 85a78b8 do ataque e CONFIRMADO nesta arvore apenas porque a correcao da rodada 009 foi entregue entre a base e agora (resultado-muse-rodada-009.json existe e o estado e aguardando_ataque_claude), calibragem declarada nos limites do resultado da rodada 011.",
+      "dissenso": "Gemini sustenta a objecao O1 (a Muse empurra a correcao sem rodada limpa); o Claude declara a premissa falsa na base do ataque e preserva o dissenso. Nesta arvore o O1 confirma so pela entrega posterior da correcao da rodada 009, que era a tarefa do pacote, com estado coerente aguardando_ataque_claude."
+    },
+    {
+      "numero": 36,
+      "titulo": "Informativos I1 a I3 da rodada 011: ordem de escolher com falhas, escolher devolve ficha emprestada, biblioteca fora do ciclo",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:15",
+      "descricao": "Informativos do ataque 011, sem escape confirmado: consequencia da especificacao escrita da biblioteca e da proposta da biblioteca publica, que segue em ritmo proprio por ordem do dono.",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null,
+      "motivo_estacionamento": "Fora do escopo desta correcao: I1 e a ordem literal do docstring da biblioteca, I2 e escolha de ficha emprestada e I3 e a ligacao da biblioteca ao ciclo. Sao melhorias da proposta da biblioteca publica, que segue em ritmo proprio por ordem do dono (pacote da rodada 011, limites declarados nao pedidos). Entram so com ordem do dono ou reproducao futura."
     }
   ]
 }

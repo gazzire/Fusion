@@ -247,35 +247,137 @@ class TestDisputasAtomicoENormalizado(unittest.TestCase):
             self.assertEqual(temporarios, [])
 
 
-class TestCitacoesDoResultado(unittest.TestCase):
-    def test_citacoes_do_resultado_mais_recente_existem_na_arvore(self):
-        resultados = sorted(
-            (PROTOTIPO / "rodadas").glob("resultado-muse-rodada-*.json")
-        )
-        self.assertTrue(resultados, "nenhum resultado da Muse na arvore")
-        mais_recente = resultados[-1]
-        texto = mais_recente.read_text(encoding="utf-8")
-        citacoes = sorted(
-            set(
-                re.findall(
-                    r"((?:prototipo|testes|\.github)/[\w./-]+\.(?:py|yml|json)):(\d+)",
-                    texto,
-                )
+CITACAO_RE = re.compile(
+    r"((?:prototipo|testes|\.github)/[\w./-]+\.(?:py|yml|json|md)"
+    r"|FUSION-DESENHO-OFICIAL\.md):(\d+)"
+)
+
+
+def _itens_construido(dados):
+    itens = []
+    for item in dados.get("construido") or []:
+        if isinstance(item, dict):
+            itens.append(
+                f"{item.get('item', '')} {item.get('evidencia', '')}".strip()
             )
-        )
-        self.assertTrue(citacoes, f"sem citacoes em {mais_recente.name}")
+        else:
+            itens.append(str(item))
+    return itens
+
+
+def _git(*argumentos):
+    import subprocess
+
+    return subprocess.run(
+        ["git", "-C", str(RAIZ), *argumentos],
+        capture_output=True,
+        text=True,
+    )
+
+
+def _linhas_acrescentadas(base, topo, arquivo):
+    """Linhas do arquivo, na numeracao de topo, que o diff base..topo
+    acrescenta ou altera. None quando nao ha historico para conferir."""
+    diff = _git("diff", "-U0", base, topo, "--", arquivo)
+    if diff.returncode != 0:
+        return None
+    linhas = set()
+    for cabecalho in re.findall(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", diff.stdout, re.M):
+        inicio = int(cabecalho[0])
+        quantidade = int(cabecalho[1]) if cabecalho[1] else 1
+        linhas.update(range(inicio, inicio + quantidade))
+    return linhas
+
+
+class TestCitacoesDoResultado(unittest.TestCase):
+    """Regras 9, 18 e 19: a conferencia de citacao cobre todo
+    resultado-muse-*.json. Citacao precisa existir na arvore com a
+    linha dentro do arquivo; item de construido do resultado mais
+    recente cita linha que o diff traz, ou se marca cobertura."""
+
+    def _resultados(self):
+        resultados = sorted((PROTOTIPO / "rodadas").glob("resultado-muse-*.json"))
+        self.assertTrue(resultados, "nenhum resultado da Muse na arvore")
+        return resultados
+
+    def _conferir_existencia(self, nome, citacoes):
         for arquivo, linha in citacoes:
             caminho = RAIZ / arquivo
             self.assertTrue(
                 caminho.exists(),
-                f"{mais_recente.name} cita {arquivo}:{linha}, arquivo fora da arvore",
+                f"{nome} cita {arquivo}:{linha}, arquivo fora da arvore",
             )
             total = len(caminho.read_text(encoding="utf-8").splitlines())
             self.assertLessEqual(
                 int(linha),
                 total,
-                f"{mais_recente.name} cita {arquivo}:{linha}, arquivo tem {total} linhas",
+                f"{nome} cita {arquivo}:{linha}, arquivo tem {total} linhas",
             )
+            self.assertGreaterEqual(
+                int(linha), 1, f"{nome} cita {arquivo}:{linha}, linha invalida"
+            )
+
+    def test_citacoes_de_todo_resultado_existem_na_arvore(self):
+        for resultado in self._resultados():
+            texto = resultado.read_text(encoding="utf-8")
+            citacoes = sorted(set(CITACAO_RE.findall(texto)))
+            self._conferir_existencia(resultado.name, citacoes)
+
+    def test_resultado_mais_recente_cita_linha_do_diff_ou_cobertura(self):
+        def instante(resultado):
+            dados = json.loads(resultado.read_text(encoding="utf-8"))
+            return dados.get("gravado_em") or dados.get("instante") or ""
+
+        ordenados = sorted(self._resultados(), key=instante)
+        mais_recente = ordenados[-1]
+        dados = json.loads(mais_recente.read_text(encoding="utf-8"))
+        itens = _itens_construido(dados)
+        self.assertTrue(itens, f"sem itens de construido em {mais_recente.name}")
+        historico = _git("rev-parse", "--git-dir").returncode == 0
+        topo = None
+        base = None
+        if historico:
+            def introduziu(resultado):
+                log = _git(
+                    "log", "--diff-filter=A", "-1", "--format=%H", "--",
+                    str(resultado.relative_to(RAIZ)),
+                )
+                return log.stdout.strip() or None
+
+            topo = introduziu(mais_recente)
+            if topo:
+                # A base e o registro que introduziu o resultado
+                # anterior: entrega em dois registros (fluxo separado
+                # antes, por recusa da integracao) continua dentro do
+                # diff conferido, sem afrouxar a regra.
+                anterior = introduziu(ordenados[-2]) if len(ordenados) > 1 else None
+                if anterior and anterior != topo:
+                    base = anterior
+                else:
+                    pai = _git("rev-parse", f"{topo}^")
+                    base = pai.stdout.strip() if pai.returncode == 0 else None
+        for item in itens:
+            citacoes = sorted(set(CITACAO_RE.findall(item)))
+            cobertura = "cobertura" in item.lower()
+            self.assertTrue(
+                citacoes or cobertura,
+                f"{mais_recente.name}: item de construido sem citacao "
+                f"arquivo:linha e sem marca de cobertura: {item[:120]}",
+            )
+            self._conferir_existencia(mais_recente.name, citacoes)
+            if cobertura or not historico or not topo or not base:
+                continue
+            for arquivo, linha in citacoes:
+                acrescentadas = _linhas_acrescentadas(base, topo, arquivo)
+                if acrescentadas is None:
+                    continue
+                self.assertIn(
+                    int(linha),
+                    acrescentadas,
+                    f"{mais_recente.name} cita {arquivo}:{linha}, linha que "
+                    "o diff do commit nao traz; marque cobertura se for "
+                    "linha da arvore",
+                )
 
 
 if __name__ == "__main__":

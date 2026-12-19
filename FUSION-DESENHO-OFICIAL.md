@@ -236,3 +236,16 @@ pela mao do dono.
     de linha nao basta), e a conferencia de citacao cobre todo
     `resultado-muse-*.json`, nao so os de rodada (licao da rodada
     011, escapes E17 a E22).
+20. Biblioteca de skills: a Biblioteca Geral e a estante unica do
+    FUSION. Quem executa pega a ficha emprestada para a rodada, um
+    emprestimo aberto por ficha por vez, usa o metodo e devolve com
+    relatorio de uso: resultado (funcionou ou falhou), onde foi
+    aplicada e evidencia conferida por maquina (arquivo e linha
+    existentes na arvore, ou comando executado com a saida
+    registrada). O historico de uso fica gravado na ficha e nunca
+    apaga: cada devolucao acrescenta um registro. Emprestimo sem
+    devolucao quando a rodada fecha e atraso e vira aviso para o
+    dono. A escolha de ficha para um problema segue a ordem de uso
+    provado: mais acertos primeiro, depois mais usos, depois o
+    codigo. O modulo e `prototipo/biblioteca.py`, com prova em
+    `testes/test_biblioteca.py`.

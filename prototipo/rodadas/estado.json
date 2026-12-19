@@ -3,7 +3,7 @@
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
  "estado": "aguardando_ataque_claude",
- "motivo_parada": "correcao dos escapes E14 a E16 entregue pela Muse: forma fechada da revisao final com ErroAdaptador antes do registro no diario, portao da revisao final lendo de_pe, e resultado da Muse apagado somente depois do registro no diario; aguarda o ataque do Claude",
+ "motivo_parada": "correcao dos escapes E14 a E22 entregue pela Muse: E14 a E16 confirmados de pe com o motivo do esclarecimento da rodada 010, biblioteca endurecida (concorrencia, gravacao sem mudar memoria em falha, tipos e forma validados, evidencia conferida na arvore, licenca preservada) e regra da biblioteca no desenho oficial; aguarda o ataque do Claude",
  "reapreciacoes": [
   {
    "escapes_confirmados": [
@@ -16,15 +16,15 @@
    "numero": 10
   }
  ],
- "rodadas": 9,
+ "rodadas": 11,
  "rodadas_limpas_seguidas": 0,
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
  "tarefa_muse": null,
  "ultima_rodada": {
   "conjunto_escondido": "limpo",
-  "escapes": 3,
+  "escapes": 9,
   "juiz": "OK",
   "limpa": false,
-  "numero": 9
+  "numero": 11
  }
 }

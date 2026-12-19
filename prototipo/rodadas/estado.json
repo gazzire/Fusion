@@ -2,8 +2,8 @@
  "avisos": [
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
- "estado": "aguardando_ataque_claude",
- "motivo_parada": "correcao dos escapes E14 a E22 entregue pela Muse: E14 a E16 confirmados de pe com o motivo do esclarecimento da rodada 010, biblioteca endurecida (concorrencia, gravacao sem mudar memoria em falha, tipos e forma validados, evidencia conferida na arvore, licenca preservada) e regra da biblioteca no desenho oficial; aguarda o ataque do Claude",
+ "estado": "aguardando_correcao_muse",
+ "motivo_parada": "rodada 012 nao limpa: E23 (biblioteca sem trava nem versao, prototipo/biblioteca.py:175 e :163), E24 (.tmp de nome fixo e OSError cru, prototipo/biblioteca.py:169) e E25 (atrasos e escolher sem reler o disco, prototipo/biblioteca.py:325 e :334); aguarda a correcao da Muse conforme pacote-muse.json. Nenhuma parada proposta (ordem do dono: sem parada).",
  "reapreciacoes": [
   {
    "escapes_confirmados": [
@@ -16,15 +16,15 @@
    "numero": 10
   }
  ],
- "rodadas": 11,
+ "rodadas": 12,
  "rodadas_limpas_seguidas": 0,
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
- "tarefa_muse": null,
+ "tarefa_muse": "rodada-012-corrigir-e23-a-e25",
  "ultima_rodada": {
   "conjunto_escondido": "limpo",
-  "escapes": 9,
+  "escapes": 3,
   "juiz": "OK",
   "limpa": false,
-  "numero": 11
+  "numero": 12
  }
 }

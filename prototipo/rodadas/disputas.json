@@ -365,6 +365,57 @@
       "reproducao": null,
       "dissenso": null,
       "motivo_estacionamento": "Fora do escopo desta correcao: I1 e a ordem literal do docstring da biblioteca, I2 e escolha de ficha emprestada e I3 e a ligacao da biblioteca ao ciclo. Sao melhorias da proposta da biblioteca publica, que segue em ritmo proprio por ordem do dono (pacote da rodada 011, limites declarados nao pedidos). Entram so com ordem do dono ou reproducao futura."
+    },
+    {
+      "numero": 37,
+      "titulo": "E23: duas instancias da biblioteca emprestam a mesma ficha na janela entre ler e gravar (sem trava nem versao)",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:175",
+      "descricao": "Reproducao L1 (gancho na leitura de A: B empresta e grava; A grava depois, ambas ok, disco guarda so muse1) e L1b (4 processos reais) de python3 -I prototipo/rodadas/rodada-012-claude-ataque.py. A regra 19 pede trava ou versao na hora de gravar; recarregar antes de decidir (prototipo/biblioteca.py:175) so cobre execucao em serie, que e o que testes/test_biblioteca.py:69 prova. Objecao O1 do Gemini 012 confirmada.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 38,
+      "titulo": "E24: .tmp de nome fixo e falha de gravacao saem como excecao crua (FileNotFoundError, PermissionError)",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:169",
+      "descricao": "Reproducoes L1b (8 de 8 rodadas de 4 processos levantam FileNotFoundError), L2 (gravacao de outra instancia consome o .tmp) e L2b (diretorio sem escrita: PermissionError) de rodada-012-claude-ataque.py. resultado-muse-rodada-011.json afirma que nenhuma excecao crua sai do modulo; testes/test_biblioteca.py:86 exige OSError cru. Parte da objecao O4 do Gemini 012 (PermissionError) confirmada so neste ponto.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 39,
+      "titulo": "E25: atrasos e escolher leem a memoria da instancia e nao veem o que outra instancia gravou",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:325",
+      "descricao": "Reproducao L3 de rodada-012-claude-ataque.py: leitora criada antes do emprestimo de outra instancia devolve atrasos(12)=[] com emprestimo aberto desde a rodada 5 no disco, e escolher em ordem diferente da instancia nova (prototipo/biblioteca.py:334). A regra 20 manda o atraso virar aviso ao dono.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 40,
+      "titulo": "Objecoes O1 a O5 do Gemini da interpelacao 012 enfrentadas na rodada 012 (O1 confirmada = E23, O2 e O5 nao confirmadas, O3 confirmada so como fato de processo, O4 confirmada so no PermissionError cru = E24)",
+      "autor": "Gemini",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-012.md:1",
+      "descricao": "Enfrentadas uma a uma em rodada-012-claude.md secao 2, com reproducao em rodada-012-claude-ataque.py (L1, L1b, L2b, L5a, L5b, L6a, L6b, L8).",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-012-claude-ataque.py: O1 L1 e L1b CONFIRMADO (E23); O2 L5a NAO CONFIRMADO (texto literal recusado pelo formato, prototipo/biblioteca.py:44) e L5b informativo (comando forjado no formato passa); O3 L6a fato de edicao confirmado contra e57d742:prototipo/rodadas/pacote-muse.json:33, L6b NAO CONFIRMADO (originais quebram por deriva, nao por defeito); O4 L2b CONFIRMADO so no PermissionError cru (E24), a prova estatica anterior foi superada pela execucao local e pelo CI verde do push 3c55232; O5 L8 NAO CONFIRMADO (fluxo traz as linhas 78 e 79, teste de obrigatoriedade passa).",
+      "dissenso": "Gemini sustenta O2 (a maquina nao confere execucao de comando) e O5 (CI dessincronizado) como falhas; o Claude declara O2 limite (a letra da regra 19 pede saida registrada, que o codigo cobra) e O5 premissa superada (6ee5a29 e ancestral de HEAD, CI verde). Gemini sustenta em O3 que editar o ataque neutraliza o juiz; o Claude confirma a edicao contra a instrucao 7 do pacote, ratifica os seis hunks e nega mascaramento. Dissenso do Gemini preservado."
+    },
+    {
+      "numero": 41,
+      "titulo": "Limites da rodada 012 fora da correcao: comando forjado no formato passa como evidencia; juiz vermelho por deriva do ataque bloqueia o proprio atacante",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:252",
+      "descricao": "L5b: 'comando: x | saida: y' forjado e aceito, a maquina nao executa nem confere registro de execucao. Deadlock de desenho: .github/workflows/claude-ataca.yml:100 exige julgar success para o Claude atacar, entao ataque do Claude que deriva so e consertado pela Muse, contra a instrucao 7 do pacote (aconteceu na rodada 009, Q8 do ataque 008, e na 011/012, G5, S4, H6, K4, K5). Informativos, nao sao escapes.",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null,
+      "motivo_estacionamento": "Fora do escopo desta correcao: a conferencia de execucao real de comando exige registro de execucao (diario ou log do CI) e muda o desenho da biblioteca publica, que segue em ritmo proprio por ordem do dono; o desbloqueio do atacante exige mudar o fluxo (claude-ataca rodar com julgar failure para recalibrar o proprio ataque) e depende de decisao do dono sobre a regra 15. Entram so com ordem do dono ou reproducao futura."
     }
   ]
 }

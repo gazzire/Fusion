@@ -249,3 +249,19 @@ pela mao do dono.
     provado: mais acertos primeiro, depois mais usos, depois o
     codigo. O modulo e `prototipo/biblioteca.py`, com prova em
     `testes/test_biblioteca.py`.
+21. Reler antes de gravar nao e trava: estado compartilhado em
+    arquivo grava dentro de uma secao critica inteira (ler, decidir,
+    gravar) sob trava de arquivo por descritor aberto (`fcntl.flock`,
+    nao `lockf`, que nao separa duas instancias no mesmo processo) ou
+    conferencia de versao no instante da gravacao; o arquivo temporario
+    tem nome unico por gravacao; toda falha do sistema de arquivos
+    dentro da gravacao vira o erro do proprio modulo (a frase "nenhuma
+    excecao crua" vale para o OSError tambem); e leitura que alimenta
+    aviso ou decisao tambem relê o disco. A prova de concorrencia usa
+    processos reais disputando a mesma ficha, mais um caso
+    deterministico que injeta a segunda instancia na janela entre ler e
+    gravar; duas instancias em serie nao provam trava. Ataque do
+    Claude que deriva por mudanca legitima da arvore e recalibrado pelo
+    Claude: a Muse declara a deriva nos limites e nao edita o arquivo;
+    reparo de emergencia dela so vale com ratificacao hunk a hunk do
+    Claude na rodada seguinte (licao da rodada 012, escapes E23 a E25).

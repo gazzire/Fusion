@@ -274,6 +274,16 @@
       "reproducao": null,
       "dissenso": null,
       "motivo_estacionamento": "Fora do escopo desta correcao: S3 e pre-existente, falha alto e sem alcance no fluxo atual (cabe a analise de resiliencia pedida pelo dono em prototipo/rodadas/proposta-resiliencia.md); G3 e justificativa livre em campo de texto, bloquear por texto cria alarme falso. Entram so se o dono ou uma reproducao futura os trouxer."
+    },
+    {
+      "numero": 28,
+      "titulo": "Objecoes O1 a O5 do Gemini da interpelacao 010 (E14 a E16 repetidos, empurrao em dois registros, fechamento das disputas 17 a 20)",
+      "autor": "Gemini",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-010.md:16",
+      "descricao": "Cinco objecoes sobre a mesma construcao da rodada 008, sem codigo novo. Enfrentadas em rodada-010-claude-ataque.py: O1 a O3 confirmadas (sao E14, E15 e E16, disputas 24 a 26 abertas), O4 e O5 nao confirmadas.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-010-claude-ataque.py: O1, O2 e O3 CONFIRMADO (iguais a G1, S1 e S2 do rodada-009-claude-ataque.py, vao a disputas 24, 25 e 26, que seguem abertas ate a correcao da Muse); O4 NAO CONFIRMADO (a guarda de .github/workflows/claude-ataca.yml:42 so ataca com resultado no registro mais recente: registro so com o fluxo atacar=False); O5 NAO CONFIRMADO (rodada-008-claude-ataque.py atual sai 0, Q1 a Q4 NAO CONFIRMADO, disputas 17 a 20 fechadas com reproducao e dissenso citados).",
+      "dissenso": "Gemini sustenta, sem escape reproduzido, que a entrega em dois registros (56ba0d2 e o resultado) quebra o empurrao unico do desenho (O4: limite de processo declarado pela Muse por causa do 403, a guarda impede o disparo fora de hora) e que disputas nao se fecham com ataque executavel vermelho (O5: o vermelho era so o Q8, erro de calibragem do Claude, reparado em f82168f). O Claude declara esses dois como limite com dissenso registrado."
     }
   ]
 }

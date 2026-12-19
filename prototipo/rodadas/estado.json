@@ -3,7 +3,19 @@
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
  "estado": "aguardando_correcao_muse",
- "motivo_parada": "rodada 009 nao limpa: E14 (muse_estado apaga o resultado antes de o diario registrar, prototipo/adaptadores/muse_estado.py:68), E15 (campo melhorias da revisao final sem forma validada, prototipo/motor.py:249) e E16 (de_pe falso nao bloqueia o portao, prototipo/motor.py:298); aguarda a correcao da Muse conforme pacote-muse.json",
+ "motivo_parada": "rodada 009 nao limpa: E14 (muse_estado apaga o resultado antes de o diario registrar, prototipo/adaptadores/muse_estado.py:68), E15 (campo melhorias da revisao final sem forma validada, prototipo/motor.py:249) e E16 (de_pe falso nao bloqueia o portao, prototipo/motor.py:298); aguarda a correcao da Muse conforme pacote-muse.json; reapreciacao 010 (sem construcao nova) confirma de novo E14 a E16 e esclarece o pacote",
+ "reapreciacoes": [
+  {
+   "escapes_confirmados": [
+    "E14",
+    "E15",
+    "E16"
+   ],
+   "limpa": false,
+   "natureza": "interpelacao do Gemini sobre construcao inalterada; nao conta como rodada",
+   "numero": 10
+  }
+ ],
  "rodadas": 9,
  "rodadas_limpas_seguidas": 0,
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",

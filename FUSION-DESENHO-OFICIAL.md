@@ -225,3 +225,11 @@ pela mao do dono.
     item "construido" cita linha do diff; item de cobertura cita
     linha da arvore do commit, e a maquina confere existencia e linha
     (licao da rodada 009, escapes E14 a E16).
+19. Reapreciacao nao e rodada: interpelacao ou ataque sobre
+    construcao que nao mudou desde o ataque anterior (sem resultado
+    novo da Muse e sem diff de codigo, teste ou fluxo) nao soma nem
+    zera rodada limpa; o ataque repete as reproducoes abertas, enfrenta
+    as objecoes novas e mantem o pacote pendente. Pacote que manda
+    bloquear por um voto diz tambem o que vale depois de a correcao
+    rodar: voto de veredito que a rodada nao refaz bloqueia o portao
+    ate nova revisao (licao da rodada 010, ambiguidade do `de_pe`).

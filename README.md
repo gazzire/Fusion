@@ -6,7 +6,7 @@
 
 You have a problem to solve and a product to deliver. Gift FUSION takes your idea from the start to the delivered product.
 
-You state the need: the problem, the purpose, what the product must do, and what counts as done. Artificial intelligences then work on your idea in divergent cycles: one builds, another attacks the work with executable proof, a third questions every weak point, and a deterministic judge decides. Work passes only with proof that anyone can rerun. You do not carry messages between intelligences, and you never approve work in the dark.
+You state the need: the problem, the purpose, what the product must do, and what counts as done. A team of artificial intelligences then works together on your idea, each one in its role, diverging on purpose to converge on a proven delivery: one builds, another attacks the work with executable proof, a third questions every weak point, and a deterministic judge decides, backed by a living library of proven patterns and by the Sentinela auditor as the final vote. Work passes only with proof that anyone can rerun, so errors are caught before they reach you. You do not carry messages between intelligences, and you never approve work in the dark.
 
 The delivery is the product, working, with the proof of what works and the declared limits of what does not work yet. Only you merge the final delivery.
 

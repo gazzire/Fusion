@@ -61,6 +61,12 @@ Ordem do dono de 19 de dezembro de 2026: a entrega deve ser automática e à vis
 
 O ciclo deve desenhar e provar a passagem por evento: quando uma etapa termina, a próxima começa no mesmo instante e a entrega aparece à vista no mesmo instante, sem espera de conferência de tempos em tempos e sem fila morta entre etapas. Perguntas ao ataque: qual evento dispara a próxima etapa sem depender de conferência periódica; como a entrega fica à vista no instante em que termina, com prova de que o que aparece é o que foi julgado; e o que acontece se o disparo falhar, o ciclo detecta e redispara sozinho ou degrada com ausência declarada, nunca esperando em silêncio.
 
+## Tudo pela FUSION, de cabo a rabo, ordem do dono
+
+Ordem do dono de 19 de dezembro de 2026: toda estratégia e toda infraestrutura, o desenho de todo o processo de A a B, de cabo a rabo, tem que ser feita pela FUSION. Quando o dono pede para criar, a criação é do ciclo, nunca de uma inteligência sozinha fora dele.
+
+Documento plantado por uma executora é insumo, não decisão. Estratégia, estrutura, arquitetura, desenho técnico, veredito e implantação nascem dentro do ciclo, com ataque, interpelação e julgamento, e o dono recebe o veredito com prova. O dono julga a ideia e decide a direção; o resto é da FUSION, de cabo a rabo.
+
 ## Perguntas para o ataque
 
 1. Existe falha na ideia em si, isto é, no desenho de rodadas divergentes com juiz independente, ou as falhas achadas até aqui são de calibragem e de execução?

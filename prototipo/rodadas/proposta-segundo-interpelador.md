@@ -1,0 +1,17 @@
+# Proposta para análise do ciclo: segundo interpelador gratuito
+
+Ordem do dono, 19/12/2026: o FUSION analisa a entrada de um segundo interpelador e, em consenso, constrói. O dono já guardou a chave gratuita do Groq como segredo do repositório, nome exato GROQ_API_KEY, valor nunca visto pela Muse.
+
+## A ideia
+
+Hoje o Gemini interpela sozinho. Um segundo interpelador de família diferente traz olhar que o primeiro não tem: o Groq roda modelos Llama, da Meta, com faixa gratuita e teto de custo zero declarado. O segundo interpelador lê a construção, escreve objeções numeradas com evidência arquivo:linha, nunca aprova, nunca constrói, nunca funde. Sem a chave ou com limite gratuito apertado, registra ausência declarada e o ciclo segue, como já acontece com o Gemini.
+
+## O que o ciclo deve decidir
+
+- Dois interpeladores independentes fortalecem o ataque ou só duplicam objeção? Que prova executável mostra a diferença?
+- As duas interpelações entram em paralelo ou em sequência? O Claude enfrenta as duas juntas ou uma de cada vez?
+- Objeção repetida pelos dois interpeladores pesa mais? Como o registro de disputas trata a duplicação sem inflar?
+- O teto de custo zero se sustenta: o que acontece quando o limite gratuito do Groq aperta no meio de uma rodada?
+- O consenso: análise independente, interpelações com evidência, ataque com reprodução, julgamento da Sentinela e da Integração Contínua. Consenso constrói; divergência com reprodução reabre; divergência sem reprodução vira limite declarado.
+
+Critério do dono: processo fluido, limpo, sem entraves. Se o segundo interpelador criar entrave sem conserto provado, sai do mapa por veredito do ciclo.

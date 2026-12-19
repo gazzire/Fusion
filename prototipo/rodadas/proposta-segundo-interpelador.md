@@ -19,3 +19,7 @@ Critério do dono: processo fluido, limpo, sem entraves. Se o segundo interpelad
 ## Adendo do dono, 19/12/2026: reservas em espera
 
 Cerebras e Mistral entram como interpeladores de reserva, com chave gratuita guardada pelo dono como segredo do repositório, nomes exatos CEREBRAS_API_KEY e MISTRAL_API_KEY. Reserva em espera não chama, não consome e não decide. A ativação exige prova: ausência declarada repetida do interpelador titular por limite gratuito, ou ordem do dono. Ativada, a reserva assume o mesmo papel e as mesmas regras: objeções com evidência, nunca aprova. A ordem de reserva é decidida pelo ciclo na análise, com o critério fluido, limpo, sem entraves.
+
+## Correção registrada, 19/12/2026: Cerebras fora da reserva
+
+Conferência do dono na tela: a Cerebras exige cartão de pagamento mesmo para o crédito gratuito, e o crédito expira em trinta dias. Pela regra só grátis sem cartão, a Cerebras sai da lista de reservas. As reservas passam a ser Mistral e OpenRouter, ambas com faixa gratuita sem cartão. A chave da Cerebras criada na conferência não foi guardada no repositório e deve ser apagada na conta dela.

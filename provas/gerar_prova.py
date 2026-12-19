@@ -39,7 +39,7 @@ def suite_testes(pasta):
         [sys.executable, "-m", "unittest", "discover", "-s", "testes"], pasta)
     m = re.search(r"Ran (\d+) tests", saida)
     total = m.group(1) if m else "nao encontrado"
-    ok = codigo == 0 and "\nOK" in saida
+    ok = codigo == 0 and "\nOK" in saida and total.isdigit() and int(total) > 0
     pulados = re.search(r"skipped=(\d+)", saida)
     detalhe = f"{total} testes"
     if pulados:
@@ -55,7 +55,7 @@ import juiz
 ok = juiz.julgar({"pergunta": "o que voce vai fazer?", "texto": "Vou rodar os testes e te conto o resultado."})
 assert ok["estado"] == "OK", ok
 barrado = juiz.julgar({"pergunta": "quantos faltam?", "texto": "Restam 69 arquivos."})
-assert barrado["estado"] != "OK", barrado
+assert barrado["estado"] == "RETRY", barrado
 print("juiz de pe")
 """], pasta_prototipo)
     return codigo == 0 and "juiz de pe" in saida
@@ -74,7 +74,7 @@ def dias_desde(data_iso, agora):
     return (agora - momento).days
 
 
-def main():
+def gerar():
     agora = datetime.now(timezone.utc)
     data = agora.astimezone(BRASILIA).strftime("%Y-%m-%d")
     hora_br = agora.astimezone(BRASILIA).strftime("%H:%M")
@@ -125,6 +125,7 @@ def main():
                 f"- Ultima rodada: numero {ultima.get('numero', 'nao lido')}, juiz {ultima.get('juiz', 'nao lido')}, escapes {ultima.get('escapes', 'nao lido')}, limpa: {'sim' if ultima.get('limpa') else 'nao'}, conjunto escondido: {ultima.get('conjunto_escondido', 'nao lido')}",
             ]
         except Exception as erro:
+            tudo_ok = False
             estado_linhas = [f"- Estado das rodadas: nao lido ({erro})"]
 
     movimento = []
@@ -170,6 +171,32 @@ def main():
     (destino / "ULTIMA.md").write_text(texto, encoding="utf-8")
     print(texto)
     return 0 if tudo_ok else 1
+
+
+def main():
+    try:
+        return gerar()
+    except Exception as erro:
+        agora = datetime.now(timezone.utc).astimezone(BRASILIA)
+        data = agora.strftime("%Y-%m-%d")
+        hora_br = agora.strftime("%H:%M")
+        texto = "\n".join([
+            "# Prova semanal do FUSION: FALHOU",
+            "",
+            f"Data: {data}, {hora_br} (horario de Brasilia).",
+            f"Origem desta execucao: {ORIGEM}.",
+            "",
+            f"O gerador da prova nao concluiu: {type(erro).__name__}: {erro}",
+            "",
+            "A prova foi escrita como FALHOU para a pagina nao continuar",
+            "mostrando um veredito antigo. A execucao fica vermelha.",
+            ""])
+        destino = RAIZ / "provas"
+        destino.mkdir(exist_ok=True)
+        (destino / f"{data}.md").write_text(texto, encoding="utf-8")
+        (destino / "ULTIMA.md").write_text(texto, encoding="utf-8")
+        print(texto)
+        return 1
 
 
 if __name__ == "__main__":

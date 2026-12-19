@@ -9,6 +9,20 @@ produto. É isso que é o mais importante.
 
 ## Regra
 
+A metáfora de semente e plantio está largada de lado, por ordem do dono:
+negócio direto, mundo dos negócios. A pessoa tem uma dor, uma aflição, uma
+necessidade e um propósito. Ela entra no aplicativo, baixa a ferramenta,
+quer ver a ferramenta funcionando. Ela entrega uma ideia e a gente entrega
+o produto, cobrindo a necessidade dela. Palavra criada que gera dúvida sai
+da frente do cliente.
+
+Vocabulário direto, no lugar dos termos internos:
+
+- Semente e plantio viram: a ideia e a necessidade do cliente.
+- Rodada vira: ciclo de trabalho até a entrega.
+- Lapidação vira: melhoria contínua até o produto ficar pronto.
+- Pronto para o dono vira: produto entregue, com prova.
+
 Toda comunicação voltada ao cliente fala nesta ordem:
 
 1. A dor do cliente: o problema real que ele vive.

@@ -12,8 +12,6 @@ on:
   pull_request:
     types: [synchronize, reopened]
     branches: [main]
-    paths:
-      - "prototipo/rodadas/resultado-muse-*.json"
   workflow_dispatch:
 
 concurrency:
@@ -27,8 +25,9 @@ permissions:
 
 jobs:
   guarda:
-    if: github.event.pull_request.head.ref == 'semente-001' && github.actor != 'github-actions[bot]'
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       atacar: ${{ steps.confere.outputs.atacar }}
     steps:
@@ -46,23 +45,30 @@ jobs:
           fi
   julgar:
     needs: guarda
-    if: needs.guarda.outputs.atacar == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 150
     steps:
+      - name: Sem pacote de rodada neste pedido de fusao
+        if: needs.guarda.outputs.atacar != 'true'
+        run: echo "Nenhum resultado de rodada neste pedido de fusao. Julgamento de rodada nao se aplica."
       - uses: actions/checkout@v4
+        if: needs.guarda.outputs.atacar == 'true'
         with:
           ref: semente-001
           fetch-depth: 0
       - name: Baixar a Sentinela fixada, somente leitura
+        if: needs.guarda.outputs.atacar == 'true'
         uses: actions/checkout@v4
         with:
           repository: gazzire/auditoria-sentinela
           ref: c143fe7a5218dae7ecba7943617f8678d93538e2
           path: sentinela
       - uses: actions/setup-python@v5
+        if: needs.guarda.outputs.atacar == 'true'
         with:
           python-version: "3.12"
       - name: Testes e reproducoes
+        if: needs.guarda.outputs.atacar == 'true'
         env:
           FUSION_SENTINELA: ${{ github.workspace }}/sentinela
         run: |
@@ -87,6 +93,7 @@ jobs:
     needs: [guarda, julgar]
     if: needs.guarda.outputs.atacar == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -111,6 +118,7 @@ jobs:
     needs: [guarda, julgar, gemini-interpela]
     if: always() && needs.guarda.outputs.atacar == 'true' && needs.julgar.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:

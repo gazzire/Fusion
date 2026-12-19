@@ -71,6 +71,10 @@ Documento plantado por uma executora é insumo, não decisão. Estratégia, estr
 
 O dono declarou em 19 de dezembro de 2026 que a essência do processo é o ciclo de melhoria contínua automatizado, na lógica de monitorar, analisar, planejar e executar sobre uma base de conhecimento: o sistema observa o próprio desempenho, identifica gargalos e falhas no que foi executado e ajusta o próprio desenho para rodar melhor na próxima iteração, sem parar a operação. Na FUSION, monitorar é o julgamento e a conta de tempo de cada rodada; analisar é o ataque e a interpelação comparando o obtido com a meta; planejar é o pacote que nasce do veredito; executar é a construção julgada que implanta a melhoria provada; e a base de conhecimento é a biblioteca, que guarda o que funcionou e o que falhou, com prova. O ciclo julga como essa essência se aplica em cada peça, com prova, e o dono recebe o veredito.
 
+## As ideias do dono também passam pelo crivo, ordem do dono
+
+Ordem do dono de 19 de dezembro de 2026: o veredito de todas as ideias dele também tem que passar pelo crivo da FUSION. Ideia do dono entra como semente ou proposta, o ciclo ataca, interpela e julga com prova, e o veredito é da FUSION. O dono julga a ideia e decide a direção; o crivo técnico é do ciclo, inclusive sobre as ideias do dono.
+
 ## Perguntas para o ataque
 
 1. Existe falha na ideia em si, isto é, no desenho de rodadas divergentes com juiz independente, ou as falhas achadas até aqui são de calibragem e de execução?

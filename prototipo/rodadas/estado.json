@@ -3,7 +3,7 @@
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
  "estado": "aguardando_correcao_muse",
- "motivo_parada": "rodada 009 nao limpa: E14 (muse_estado apaga o resultado antes de o diario registrar, prototipo/adaptadores/muse_estado.py:68), E15 (campo melhorias da revisao final sem forma validada, prototipo/motor.py:249) e E16 (de_pe falso nao bloqueia o portao, prototipo/motor.py:298); aguarda a correcao da Muse conforme pacote-muse.json; reapreciacao 010 (sem construcao nova) confirma de novo E14 a E16 e esclarece o pacote",
+ "motivo_parada": "rodada 011 nao limpa: E14 a E16 sem correcao (rodada 009) e E17 a E22 na biblioteca de emprestimo (resultado-muse-biblioteca-emprestimo.json:16, prototipo/biblioteca.py:36, :91, :98, :23, :63); aguarda a correcao da Muse conforme pacote-muse.json. Nenhuma parada proposta (ordem do dono: sem parada).",
  "reapreciacoes": [
   {
    "escapes_confirmados": [
@@ -16,15 +16,15 @@
    "numero": 10
   }
  ],
- "rodadas": 9,
+ "rodadas": 11,
  "rodadas_limpas_seguidas": 0,
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
- "tarefa_muse": "rodada-009-corrigir-e14-a-e16",
+ "tarefa_muse": "rodada-011-corrigir-e14-a-e22",
  "ultima_rodada": {
   "conjunto_escondido": "limpo",
-  "escapes": 3,
+  "escapes": 9,
   "juiz": "OK",
   "limpa": false,
-  "numero": 9
+  "numero": 11
  }
 }

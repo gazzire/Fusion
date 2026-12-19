@@ -284,6 +284,87 @@
       "estado": "fechada",
       "reproducao": "python3 -I prototipo/rodadas/rodada-010-claude-ataque.py: O1, O2 e O3 CONFIRMADO (iguais a G1, S1 e S2 do rodada-009-claude-ataque.py, vao a disputas 24, 25 e 26, que seguem abertas ate a correcao da Muse); O4 NAO CONFIRMADO (a guarda de .github/workflows/claude-ataca.yml:42 so ataca com resultado no registro mais recente: registro so com o fluxo atacar=False); O5 NAO CONFIRMADO (rodada-008-claude-ataque.py atual sai 0, Q1 a Q4 NAO CONFIRMADO, disputas 17 a 20 fechadas com reproducao e dissenso citados).",
       "dissenso": "Gemini sustenta, sem escape reproduzido, que a entrega em dois registros (56ba0d2 e o resultado) quebra o empurrao unico do desenho (O4: limite de processo declarado pela Muse por causa do 403, a guarda impede o disparo fora de hora) e que disputas nao se fecham com ataque executavel vermelho (O5: o vermelho era so o Q8, erro de calibragem do Claude, reparado em f82168f). O Claude declara esses dois como limite com dissenso registrado."
+    },
+    {
+      "numero": 29,
+      "titulo": "E17: item 'regra da biblioteca no desenho oficial' do resultado sem diff que o sustente; commit apaga a regra 19 sem declarar",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/resultado-muse-biblioteca-emprestimo.json:16",
+      "descricao": "O item cita FUSION-DESENHO-OFICIAL.md:1 (titulo do arquivo). O diff de 3576933 nesse arquivo tem 0 linhas acrescentadas e 8 apagadas: a regra 19 (reapreciacao nao e rodada) sumiu e nenhuma regra da biblioteca entrou. Viola a regra 9 do desenho (resultado so afirma o que o commit traz). A remocao veio no commit do dono (autor GAZIRE); se foi ordem, o dono confirma, se foi base velha, a regra volta. Reproducao K1 de python3 -I prototipo/rodadas/rodada-011-claude-ataque.py.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 30,
+      "titulo": "E18: emprestimo duplo da mesma ficha por duas instancias (lost update)",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:36",
+      "descricao": "O construtor carrega o JSON uma vez (prototipo/biblioteca.py:36-41) e _gravar reescreve o arquivo inteiro da memoria (:43-50). Duas instancias emprestam a mesma ficha a muse1 e muse2 e o disco guarda so a ultima: a regra um emprestimo aberto por ficha (:10) vale so dentro de um processo. Reproducao K2 de python3 -I prototipo/rodadas/rodada-011-claude-ataque.py.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 31,
+      "titulo": "E19: biblioteca muda a memoria antes de gravar; falha de gravacao deixa memoria e disco diferentes",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:91",
+      "descricao": "emprestar (prototipo/biblioteca.py:91-92) e devolver (:105-121) alteram a memoria antes de _gravar. Com a gravacao falhando uma vez, a retentativa na mesma instancia nega o emprestimo (ficha ja emprestada) ou a devolucao (nao esta emprestada) enquanto o disco mostra o contrario: mesma classe do E14. Reproducao K3 e K3b de python3 -I prototipo/rodadas/rodada-011-claude-ataque.py.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 32,
+      "titulo": "E20: entrada sem tipo ou forma validada na biblioteca (evidencia, rodada, arquivo)",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:98",
+      "descricao": "evidencia nao textual levanta TypeError cru em re.match (prototipo/biblioteca.py:98); emprestar aceita rodada texto (:75) e grava, e atrasos levanta TypeError para sempre (:129), inclusive apos recarregar; arquivo JSON cortado, lista ou objeto vazio levanta JSONDecodeError, TypeError ou KeyError no construtor e no registrar_ficha (:39-41, :53). Regras 13, 17 e 18 do desenho. Reproducao K4 de python3 -I prototipo/rodadas/rodada-011-claude-ataque.py.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 33,
+      "titulo": "E21: evidencia de devolucao so confere formato; citacao inexistente vale como acerto e promove a ficha",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:23",
+      "descricao": "EVIDENCIA_RE (prototipo/biblioteca.py:23) aceita nao/existe.py:99999, 'x.py:1' com quebra de linha final e digito nao ASCII, e 'comando: ...' nunca executado; quem devolve e a propria executora que pegou emprestado (:95-122) e o acerto ordena escolher (:139-140). Regra 17 do desenho: citacao se confere por maquina; invariante 2: ninguem aprova o proprio trabalho. Reproducao K5 de python3 -I prototipo/rodadas/rodada-011-claude-ataque.py.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 34,
+      "titulo": "E22: registrar_ficha de novo sem licenca apaga a licenca",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:65",
+      "descricao": "registrar_ficha sobrescreve categoria, origem e licenca incondicionalmente (prototipo/biblioteca.py:63-65); o default licenca='' (:52) apaga 'MIT' em silencio. Perda de dado da ficha, relevante para a biblioteca publica. Reproducao K6 de python3 -I prototipo/rodadas/rodada-011-claude-ataque.py.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 35,
+      "titulo": "Objecoes O1 a O4 do Gemini da interpelacao 010 (versao 85a78b8: estado incoerente, de_pe, melhorias, muse_estado)",
+      "autor": "Gemini",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-010.md:3",
+      "descricao": "Quatro objecoes sobre a mesma construcao da rodada 008. Enfrentadas em rodada-011-claude-ataque.py: O1 NAO CONFIRMADA (nao existe resultado da Muse da 009 nem commit no motor depois do pacote; o estado aguardando_correcao_muse e o correto), O2 = E16, O3 = E15, O4 = E14 confirmadas (disputas 26, 25 e 24 seguem abertas).",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-011-claude-ataque.py: O1 NAO CONFIRMADO (resultado-muse-rodada-009.json nao existe, nenhum commit em prototipo/motor.py, prototipo/adaptadores ou prototipo/diario.py depois de 687ee1c, estado=aguardando_correcao_muse); O2, O3 e O4 CONFIRMADO, reexecucao do ataque 009 (S2, S1, G1), registradas nas disputas 26, 25 e 24.",
+      "dissenso": "Gemini sustenta, sem escape reproduzido, que o estado do ciclo e a atuacao da Muse estao incoerentes (O1). O Claude declara limite: a premissa e falsa (nao houve empurrao de correcao da 009; E14 a E16 foram achados pelo Claude, nao por resultado da Muse). Acertou a localizacao de O2 a O4."
+    },
+    {
+      "numero": 36,
+      "titulo": "Ideias fora do escopo da biblioteca: ordem de escolher com falhas (I1), escolher devolve ficha emprestada (I2), biblioteca fora do ciclo (I3)",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:139",
+      "descricao": "I1: ficha com 1 acerto e 5 falhas passa na frente de ficha com 1 acerto e 0 falhas (chave -acertos, -usos), que e a regra literal do docstring (:15-16). I2: escolher devolve ficha emprestada em primeiro (:132-142). I3: nenhum modulo do ciclo importa biblioteca. Nenhum e escape; sao melhorias da biblioteca publica.",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null,
+      "motivo_estacionamento": "fora do escopo da semente-001 (processo do FUSION); a biblioteca foi ordem do dono e a ligacao ao ciclo e a ordem de uso entram com a proposta da biblioteca publica (prototipo/rodadas/proposta-biblioteca-publica.md)"
     }
   ]
 }

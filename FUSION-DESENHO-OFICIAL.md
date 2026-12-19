@@ -225,3 +225,14 @@ pela mao do dono.
     item "construido" cita linha do diff; item de cobertura cita
     linha da arvore do commit, e a maquina confere existencia e linha
     (licao da rodada 009, escapes E14 a E16).
+19. Modulo novo que guarda estado em arquivo compartilhado: grava
+    antes de mudar a memoria (ou desfaz a mudanca se a gravacao
+    falhar), recarrega e confere versao ou trava na hora de gravar
+    (duas instancias nao perdem escrita uma da outra), valida o tipo
+    de toda entrada e a forma do arquivo lido (excecao crua nao sai),
+    e confere por maquina a evidencia que vira acerto: arquivo e
+    linha existem na arvore, comando executado tem saida registrada.
+    Item "construido" so vale com linha que o diff traz (existencia
+    de linha nao basta), e a conferencia de citacao cobre todo
+    `resultado-muse-*.json`, nao so os de rodada (licao da rodada
+    011, escapes E17 a E22).

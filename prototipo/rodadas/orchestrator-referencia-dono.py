@@ -140,6 +140,10 @@ def run_round(
 
     round_ms = int((time.perf_counter() - t0) * 1000)
 
+    pack_hashes = None
+    if winner is not None:
+        pack_hashes = save_fusion_pack(run_id, winner["hyp_id"], winner)
+
     # Promoção obrigatória para o ledger permanente antes da limpeza
     ledger_record = {
         "run_id": run_id,
@@ -164,11 +168,15 @@ def run_round(
 
 
 if __name__ == "__main__":
-    # Exemplo rápido de uso no PowerShell (substitua pelos seus comandos de CLI)
+    prompt = "Leia seed.yaml e implemente a tarefa passando nos testes. Não toque em kernel/."
+
     hipoteses = {
-        "A": ["python", "-c", "print('Agente A executou')"],
-        "B": ["python", "-c", "print('Agente B executou')"],
+        "A": ["codex", "--quiet", prompt],          # OpenAI Codex CLI
+        "B": ["claude", "-p", prompt],              # Claude Code CLI
+        # Alternativa local ultra-rápida:
+        # "C": ["ollama", "run", "qwen2.5-coder", prompt],
     }
+
     out = run_round(
         hypotheses=hipoteses,
         test_cmd=["python", "-m", "unittest"],

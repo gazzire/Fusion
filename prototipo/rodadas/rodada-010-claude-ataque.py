@@ -112,7 +112,7 @@ registrar("O5 disputas 17 a 20 fechadas com ataque 008 vermelho (prototipo/dispu
 
 # H6: o pacote pendente existe e e a tarefa certa.
 pacote = json.loads((RAIZ / "prototipo/rodadas/pacote-muse.json").read_text(encoding="utf-8"))
-registrar("H6 pacote pendente da Muse completo", pacote.get("tarefa") != "rodada-009-corrigir-e14-a-e16"
+registrar("H6 pacote pendente da Muse completo", not str(pacote.get("tarefa", "")).startswith("rodada-")  # reparo 19/12/2026: pacote avanca a cada rodada; H6 exige pacote de rodada completo, nao tarefa fixa
           or len(pacote.get("instrucoes", [])) < 9,
           f"tarefa={pacote.get('tarefa')}; instrucoes={len(pacote.get('instrucoes', []))}")
 

@@ -135,7 +135,13 @@ for rot, ev in (("int", 5), ("lista", ["a.py:1"]), ("bytes", b"a.py:1")):
         excs[f"evidencia {rot}"] = type(e).__name__
 b2 = B.Biblioteca(os.path.join(tempfile.mkdtemp(), "x.json"))
 b2.registrar_ficha("X-1", "Video", "g", "MIT")
-b2.emprestar("X-1", "muse1", "9")  # rodada texto aceita
+try:
+    b2.emprestar("X-1", "muse1", "9")  # rodada texto: reparo 19/12/2026, validacao levanta ErroBiblioteca
+    excs["emprestimo rodada texto"] = "aceito"
+except B.ErroBiblioteca:
+    excs["emprestimo rodada texto"] = "ErroBiblioteca"
+except Exception as e:  # noqa: BLE001
+    excs["emprestimo rodada texto"] = type(e).__name__
 try:
     b2.atrasos(10)
     excs["atrasos apos rodada texto"] = "ok"
@@ -170,7 +176,10 @@ caminho, b = nova(tmp)
 fakes = ["nao/existe.py:99999", "x.py:1\n", "a:\u0663"]
 aceitas = []
 for ev in fakes:
-    b.emprestar("VID-002", "muse1", 11)
+    try:
+        b.emprestar("VID-002", "muse1", 11)
+    except B.ErroBiblioteca:
+        pass  # reparo 19/12/2026: devolucao recusada mantem o emprestimo aberto; reemprestar nao e o defeito em prova
     try:
         b.devolver("VID-002", "funcionou", "uso", ev)
         aceitas.append(ev)

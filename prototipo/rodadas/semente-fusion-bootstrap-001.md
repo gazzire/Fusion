@@ -1,0 +1,21 @@
+# Semente fusion-bootstrap-001, plantada pelo dono para o crivo do ciclo
+
+O dono plantou em 19 de dezembro de 2026 a semente de partida da versão dois. Pela regra do dono, a semente passa pelo crivo da FUSION antes de virar construção: o ciclo ataca as premissas, interpela e julga com prova, e a construção nasce do veredito.
+
+## A semente, nas palavras do dono
+
+Identificação: fusion-bootstrap-001. Objetivo: criar o programa de linha de comando da FUSION que dispara duas áreas isoladas e julga por código de saída.
+
+Invariantes: nenhum agente pode alterar arquivos dentro do núcleo; nenhuma rodada ultrapassa o tempo ou o orçamento definido; código de saída diferente de zero reprova automaticamente.
+
+Critérios de pronto: o comando de execução da semente executa em paralelo sem erro; duas rodadas limpas consecutivas com conjunto escondido aprovado.
+
+Orçamento: máximo de cinco rodadas; tempo limite por etapa de cento e oitenta segundos; paralelismo de dois; síntese híbrida permitida.
+
+## Perguntas para o ataque
+
+O código de saída zero prova o critério de pronto ou só prova que nada quebrou no caminho executado, e como o conjunto escondido fecha essa diferença. O paralelismo de dois com tempo limite por etapa de cento e oitenta segundos cabe nas inteligências reais do ciclo, com tempos medidos de rodada entre dezessete e vinte e sete minutos, ou o limite reprova construção boa por relógio. O teto de cinco rodadas com duas limpas consecutivas é alcançável para uma construção de partida, e o que acontece quando o teto estoura sem pronto: o sistema declara o limite com prova ou o dono decide estender. A síntese híbrida permitida desde a partida entra já na primeira construção ou nasce depois que o torneio simples estiver provado. A semente roda no computador do dono: quais executores de terminal entram com custo provado dentro da regra do só grátis.
+
+## Aceitação
+
+Consenso com reprodução: a semente aprovada vira construção pelo ciclo, com o núcleo congelado durante a rodada, prova em camadas, cemitério de hipóteses e pacote final para o dono decidir a fusão. Semente reprovada volta ao dono com a falha reproduzida e a correção sugerida, em linguagem simples.

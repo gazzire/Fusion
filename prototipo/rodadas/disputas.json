@@ -371,7 +371,7 @@
       "titulo": "E23: duas instancias da biblioteca emprestam a mesma ficha na janela entre ler e gravar (sem trava nem versao)",
       "autor": "Claude",
       "evidencia": "prototipo/biblioteca.py:175",
-      "descricao": "Reproducao L1 (gancho na leitura de A: B empresta e grava; A grava depois, ambas ok, disco guarda so muse1) e L1b (4 processos reais) de python3 -I prototipo/rodadas/rodada-012-claude-ataque.py. A regra 19 pede trava ou versao na hora de gravar; recarregar antes de decidir (prototipo/biblioteca.py:175) so cobre execucao em serie, que e o que testes/test_biblioteca.py:69 prova. Objecao O1 do Gemini 012 confirmada.",
+      "descricao": "Reproducao L1 (gancho na leitura de A: B empresta e grava; A grava depois, ambas ok, disco guarda so muse1) e L1b (4 processos reais) de python3 -I prototipo/rodadas/rodada-012-claude-ataque.py. A regra 19 pede trava ou versao na hora de gravar; recarregar antes de decidir (prototipo/biblioteca.py:175) so cobre execucao em serie, que e o que testes/test_biblioteca.py:69 prova. Objecao O1 do Gemini 012 confirmada. Rodada 013 reproduz de novo com 50 processos reais: M1a (3 de 3 repeticoes com mais de um ok, ate 4 oks); a construcao nao mudou (prototipo/biblioteca.py:181 e :163).",
       "estado": "aberta",
       "reproducao": null,
       "dissenso": null
@@ -381,7 +381,7 @@
       "titulo": "E24: .tmp de nome fixo e falha de gravacao saem como excecao crua (FileNotFoundError, PermissionError)",
       "autor": "Claude",
       "evidencia": "prototipo/biblioteca.py:169",
-      "descricao": "Reproducoes L1b (8 de 8 rodadas de 4 processos levantam FileNotFoundError), L2 (gravacao de outra instancia consome o .tmp) e L2b (diretorio sem escrita: PermissionError) de rodada-012-claude-ataque.py. resultado-muse-rodada-011.json afirma que nenhuma excecao crua sai do modulo; testes/test_biblioteca.py:86 exige OSError cru. Parte da objecao O4 do Gemini 012 (PermissionError) confirmada so neste ponto.",
+      "descricao": "Reproducoes L1b (8 de 8 rodadas de 4 processos levantam FileNotFoundError), L2 (gravacao de outra instancia consome o .tmp) e L2b (diretorio sem escrita: PermissionError) de rodada-012-claude-ataque.py. resultado-muse-rodada-011.json afirma que nenhuma excecao crua sai do modulo; testes/test_biblioteca.py:86 exige OSError cru. Parte da objecao O4 do Gemini 012 (PermissionError) confirmada so neste ponto. Rodada 013 acrescenta: M2a' (OSError 28 sai crua), M2b' (apos falha no meio da escrita o .tmp parcial sobra, sem try/finally em prototipo/biblioteca.py:169 a :172), M1b (18 a 40 de 150 processos com excecao crua) e M3b (leitores veem JSON truncado por causa do .tmp compartilhado; rejeitam com ErroBiblioteca).",
       "estado": "aberta",
       "reproducao": null,
       "dissenso": null
@@ -416,6 +416,16 @@
       "reproducao": null,
       "dissenso": null,
       "motivo_estacionamento": "Fora do escopo desta correcao: a conferencia de execucao real de comando exige registro de execucao (diario ou log do CI) e muda o desenho da biblioteca publica, que segue em ritmo proprio por ordem do dono; o desbloqueio do atacante exige mudar o fluxo (claude-ataca rodar com julgar failure para recalibrar o proprio ataque) e depende de decisao do dono sobre a regra 15. Entram so com ordem do dono ou reproducao futura."
+    },
+    {
+      "numero": 42,
+      "titulo": "Objecoes 1 a 5 do Gemini da interpelacao 013 enfrentadas na rodada 013 (reapreciacao, construcao inalterada): O1 confirmada (= E23), O2 e O3 confirmadas so em parte (E24: excecao crua e .tmp parcial; memoria e leitura nao), O4 e O5 nao confirmadas",
+      "autor": "Gemini",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-013.md:1",
+      "descricao": "Enfrentadas uma a uma em rodada-013-claude.md secao 2, com reproducao em rodada-013-claude-ataque.py (M1a, M1b, M2a, M2a', M2b, M2b', M3a, M3b, M4, M5, M5b).",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-013-claude-ataque.py (saida 1): O1 M1a CONFIRMADO (3 de 3 repeticoes de 50 processos reais com mais de um ok) e M1b CONFIRMADO (E23, E24); O2 M2a e M2b NAO CONFIRMADO (memoria e disco intactos apos ENOSPC) mas M2a' e M2b' CONFIRMADO (OSError crua e .tmp parcial que sobra, E24); O3 M3a NAO CONFIRMADO (um escritor mais leitores: 0 falhas em ~5000 leituras) e M3b CONFIRMADO so como efeito do .tmp compartilhado (E24), com o leitor rejeitando o JSON truncado por ErroBiblioteca; O4 M4 NAO CONFIRMADO (5 de 5 recusados por confinamento antes da checagem de existencia, prototipo/biblioteca.py:278); O5 M5 NAO CONFIRMADO (clone limpo, Ran 98 tests, saida 0) e M5b informativo (evidencia da objecao nao e arquivo:linha).",
+      "dissenso": "Gemini sustenta O3 como falta de trava de leitura e O4 como risco de travessia: o Claude declara O3 efeito do .tmp de nome fixo (a trava de escrita da correcao E23/E24 o resolve; trava de leitura nao e necessaria porque o replace e atomico) e O4 nao reproduzido (a raiz e argumento do construtor, de quem chama o modulo). Gemini sustenta O5 como prova invalida por limites declarados: o Claude declara que 98 testes passam em clone limpo, com a Sentinela fixada como unica dependencia externa. Dissenso do Gemini preservado."
     }
   ]
 }

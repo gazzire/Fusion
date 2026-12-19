@@ -264,4 +264,8 @@ pela mao do dono.
     Claude que deriva por mudanca legitima da arvore e recalibrado pelo
     Claude: a Muse declara a deriva nos limites e nao edita o arquivo;
     reparo de emergencia dela so vale com ratificacao hunk a hunk do
-    Claude na rodada seguinte (licao da rodada 012, escapes E23 a E25).
+    Claude na rodada seguinte (licao da rodada 012, escapes E23 a E25). O caso de processos reais
+    tem numero que faz a propriedade nomeada quebrar no codigo anterior
+    (50 processos deram dupla concessao em 3 de 3 repeticoes; 4 nao),
+    e o teste afirma a propriedade (um unico emprestimo aberto), nao so
+    a ausencia de excecao (licao da rodada 013).

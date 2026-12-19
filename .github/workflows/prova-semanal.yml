@@ -5,6 +5,10 @@ on:
     - cron: "20 11 * * 1"
   workflow_dispatch:
 
+concurrency:
+  group: prova-semanal
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -16,37 +20,63 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
       - name: Baixar a Sentinela fixada, somente leitura
         uses: actions/checkout@v4
         with:
           repository: gazzire/auditoria-sentinela
           ref: c143fe7a5218dae7ecba7943617f8678d93538e2
           path: sentinela-fixada
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Gerar a prova contra o codigo real
         id: gerar
+        continue-on-error: true
         env:
           FUSION_SENTINELA: ${{ github.workspace }}/sentinela-fixada
           PROVA_ORIGEM: execucao automatica no GitHub Actions
         run: python3 provas/gerar_prova.py
       - name: Publicar a prova na branch prova-semanal
         if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
           mkdir -p /tmp/prova-out
-          cp provas/ULTIMA.md /tmp/prova-out/ 2>/dev/null || true
-          cp provas/2*.md /tmp/prova-out/ 2>/dev/null || true
-          if git rev-parse --verify origin/prova-semanal >/dev/null 2>&1; then
+          cp provas/*.md /tmp/prova-out/ 2>/dev/null || true
+          rm -f provas/ULTIMA.md provas/2*.md
+          if [ -z "$(ls -A /tmp/prova-out)" ]; then
+            hoje="$(date +%F)"
+            {
+              echo "# Prova semanal do FUSION: FALHOU"
+              echo ""
+              echo "- Data: $hoje"
+              echo "- O gerador da prova nao concluiu e nao escreveu arquivo."
+              echo "- Execucao: $RUN_URL"
+              echo ""
+              echo "Esta prova FALHOU substitui o veredito anterior para a pagina nao continuar mostrando FUNCIONANDO."
+            } > /tmp/prova-out/ULTIMA.md
+            cp /tmp/prova-out/ULTIMA.md "/tmp/prova-out/$hoje.md"
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git rev-parse -q --verify origin/prova-semanal >/dev/null; then
             git checkout -B prova-semanal origin/prova-semanal
           else
             git checkout --orphan prova-semanal
-            git rm -rf . >/dev/null 2>&1 || true
+            git rm -rf --cached . >/dev/null 2>&1 || true
+            find . -mindepth 1 -not -path './.git*' -delete
           fi
           mkdir -p provas
           cp /tmp/prova-out/*.md provas/
-          git add provas/
-          git commit -m "Prova semanal $(date -u +%F)" || echo "sem mudanca"
+          git add provas
+          git commit -m "Prova semanal $(date +%F)" || echo "sem mudanca"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
           git push origin prova-semanal
+      - name: Falhar o trabalho se a prova falhou
+        if: steps.gerar.outcome == 'failure'
+        run: |
+          echo "A prova semanal deu FALHOU. A prova FALHOU foi publicada na branch prova-semanal."
+          exit 1

@@ -239,7 +239,9 @@ class TestDisputasAtomicoENormalizado(unittest.TestCase):
                 raise OSError("falha simulada no meio da gravacao")
 
             with mock.patch.object(disputas.json, "dump", despejar_quebrado):
-                with self.assertRaises(OSError):
+                # Rodada 012: OSError de gravacao vira o erro do
+                # modulo (ErroDisputa), nunca excecao crua.
+                with self.assertRaises(disputas.ErroDisputa):
                     registro.abrir("b", "Gemini", "x.py:2", "ok")
             self.assertEqual(caminho.read_text(encoding="utf-8"), antes)
             json.loads(caminho.read_text(encoding="utf-8"))

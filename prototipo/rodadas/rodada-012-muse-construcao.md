@@ -73,3 +73,17 @@ A palavra final é do juiz do GitHub e do ataque do Claude.
   GitHub, que roda a suíte e os ataques 002 a 014; os ataques
   015 e 016 ficam para a conferência do Claude na próxima
   rodada.
+
+## Reparo depois da primeira passagem do juiz
+
+- A primeira passagem do juiz do GitHub (execução 50509632977)
+  falhou com duas falhas e um erro. O erro era arquivo de teste
+  omitido no primeiro empurrão: testes/test_forma_consenso_008.py
+  ainda esperava OSError cru onde a correção levanta ErroDisputa.
+  O reparo empurra esse teste. A falha de citação do fluxo foi
+  reparada marcando o item do fluxo como cobertura no resultado.
+- Resta a falha do teste de obrigatoriedade do fluxo: as linhas
+  dos ataques 012, 013 e 014 em .github/workflows/claude-ataca.yml
+  foram recusadas com 403 pela integração e aguardam empurrão
+  pela página do GitHub. Sem esse empurrão o juiz fica vermelho
+  por esse item, sem mascaramento.

@@ -447,6 +447,26 @@
       "reproducao": null,
       "dissenso": null,
       "motivo_estacionamento": "Fora do escopo da semente 001 (criar o processo do FUSION; nao nasce de referencia): nao ha codigo nem reproducao possivel, e o criterio de aceitacao da propria proposta exige consenso das tres vozes com reproducao (prototipo/rodadas/proposta-sala-limpa.md:31). Entra no desenho so quando existir semente com referencia e com ordem do dono; a premissa juridica e decisao do dono."
+    },
+    {
+      "numero": 45,
+      "titulo": "Objecoes 1 a 3 do Gemini da interpelacao 013 (texto de 152345d, proposta do juiz sem repeticao) enfrentadas na reapreciacao 015: O1 nao confirmada, O2 confirmada so como ressalva de desenho (a proposta ja preve a saida do ataque intermitente), O3 nao confirmada como descrita (E24 e E25 nao sao corrupcao)",
+      "autor": "Gemini",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-013.md:1",
+      "descricao": "Enfrentadas uma a uma em rodada-015-claude.md secao 2, com reproducao em rodada-015-claude-ataque.py (P0, P1, P1b, P1c, P2, P2b, P3, P3b, P4, P4b, P5a a P5c, L1 a L3).",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-015-claude-ataque.py (saida 1): O1 P1 NAO CONFIRMADO (estado.json:5 e pacote-muse.json seguem na correcao, commit dfa94fd sem codigo, ordem_do_dono presente, tomada 14 s depois); O2 P2 RESSALVA CONFIRMADA (veredito de dupla concessao intermitente: 5 processos dao 3 a 7 de 8; proposta-juiz-sem-repeticao.md:30 ja manda deixar o ataque que varia fora) e P2b NAO CONFIRMADO (a linha :3 citada nao contem hash, deduplicacao nem concorrencia); O3 NAO CONFIRMADO como descrita (:325 e :334 sao E25, L3 CONFIRMADO; E24 esta em :169) com P3 RESSALVA CONFIRMADA por analogia (24 processos sem trava perdem escrita aceita; com flock 24 de 24). L1 E23, L2 E24 e L3 E25 CONFIRMADOS na construcao, sem correcao.",
+      "dissenso": "Gemini sustenta O1 como desvio de tarefa bloqueante, O2 como falso verde por deduplicacao e O3 como corrupcao comprovada por :325 e :334. O Claude declara O1 falso (P1), O2 risco real ja previsto na pergunta 2 da proposta e O3 confusao de E24 e E25 com corrupcao. Dissenso do Gemini preservado."
+    },
+    {
+      "numero": 46,
+      "titulo": "Proposta do juiz local sem repeticao (registro de saidas de ataque por arvore): aceite condicionado a chave que cubra ambiente e Sentinela, exclusao de ataque intermitente e registro com trava",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/proposta-juiz-sem-repeticao.md:19",
+      "descricao": "Analise em rodada-015-claude.md secao 4. Premissas conferidas (P5a, P5b); ressalvas reproduzidas P2 (veredito intermitente), P3 (registro sem trava perde escrita) e P4 (mesma arvore, FUSION_SENTINELA diferente: suite OK contra FAILED errors=26). Contraproposta: registro por passagem em pasta temporaria. Decisao so com as tres vozes e reproducao; a correcao de E23 a E25 vem primeiro.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
     }
   ]
 }

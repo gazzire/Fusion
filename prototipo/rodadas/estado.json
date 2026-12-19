@@ -3,7 +3,7 @@
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
  "estado": "aguardando_correcao_muse",
- "motivo_parada": "rodada 012 nao limpa: E23, E24 e E25 em prototipo/biblioteca.py (:175 e :163, :169, :325 e :334); reapreciacoes 013 e 014 sobre construcao inalterada reproduzem E23 (50 processos, tambem com fichas distintas), E24 e E25 e nao acham classe nova; aguarda a correcao da Muse conforme pacote-muse.json (instrucoes 1 a 13). Proposta da sala limpa estacionada (disputa 44). Nenhuma parada proposta (ordem do dono: sem parada).",
+ "motivo_parada": "rodada 012 nao limpa: E23, E24 e E25 em prototipo/biblioteca.py (:175 e :163, :169, :325 e :334); reapreciacoes 013, 014 e 015 sobre construcao inalterada reproduzem E23 (50 processos, tambem com fichas distintas), E24 e E25 e nao acham classe nova; aguarda a correcao da Muse conforme pacote-muse.json (instrucoes 1 a 14). Proposta da sala limpa estacionada (disputa 44); proposta do juiz sem repeticao em analise (disputa 46, aceite condicionado, nao entra antes da correcao). Nenhuma parada proposta (ordem do dono: sem parada).",
  "reapreciacoes": [
   {
    "escapes_confirmados": [
@@ -34,6 +34,16 @@
    "limpa": false,
    "natureza": "interpelacao do Gemini (texto reescrito em 85a15e4) sobre construcao inalterada desde a rodada 012; nao conta como rodada",
    "numero": 14
+  },
+  {
+   "escapes_confirmados": [
+    "E23",
+    "E24",
+    "E25"
+   ],
+   "limpa": false,
+   "natureza": "interpelacao do Gemini (texto de 152345d, tres objecoes sobre a proposta do juiz sem repeticao) sobre construcao inalterada desde a rodada 012; nao conta como rodada",
+   "numero": 15
   }
  ],
  "rodadas": 12,

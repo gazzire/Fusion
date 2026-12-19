@@ -281,3 +281,15 @@ pela mao do dono.
     `unittest discover`, nunca nome de modulo (`-I` tira o diretorio
     atual do caminho e o erro vira falsa falha). Objecao que cita linha
     se confere pelo que a linha contem, nao pelo que a objecao diz dela.
+23. Reaproveitar o veredito de um ataque (registro de saidas para nao
+    executar de novo) so vale com chave que cubra tudo que o veredito
+    le: arvore de codigo, arquivo do ataque, ambiente (inclusive a pasta
+    da Sentinela e sua versao), historico do git e versao do Python. Mesma
+    arvore com `FUSION_SENTINELA` vazia deu suite OK contra FAILED com 26
+    erros. Ataque cujo veredito varia entre execucoes na mesma arvore
+    (concorrencia com processos reais: 5 processos deram dupla concessao em
+    3 a 7 de 8 repeticoes) nunca entra no registro, e quem entra traz prova
+    de determinismo declarada no arquivo do ataque. Registro novo em arquivo
+    compartilhado nasce com as regras 19, 21 e 22. O juiz do GitHub continua
+    rodando tudo sem registro, como palavra final (licao da reapreciacao 015,
+    proposta do juiz sem repeticao).

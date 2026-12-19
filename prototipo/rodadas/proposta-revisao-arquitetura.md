@@ -49,6 +49,12 @@ Ordem do dono de 19 de dezembro de 2026: a construção é uma pedra bruta, e o 
 
 Na prática do ciclo, lapidar é: cada rodada corta uma faceta, removendo o que está velho, recalibrando o que envelheceu e implantando o que o ciclo provou melhor; o juiz confere cada faceta com prova; item velho não fica na pedra, ele sai ou é recalibrado no mesmo movimento da correção; e a pedra só é declarada pronta quando duas rodadas seguidas não acham mais nada para cortar, com o conjunto escondido limpo. Quantidade vira qualidade porque cada rodada testa mais fundo que a anterior, e a resposta do processo melhora com a qualidade da pedra.
 
+## Cartão só no final, ordem do dono
+
+Ordem do dono de 19 de dezembro de 2026: o processo não pode depender dos toques dele em cartão de aprovação. Ele planta a semente e o cartão aparece só no final, na fusão, em vez de aparecer toda hora interrompendo o processo. O ciclo tem que ser fluido.
+
+O ciclo deve desenhar e provar o caminho sem cartão intermediário: toda escrita intermediária do ciclo usa rota que não pede toque do dono, e o único toque dele no processo inteiro é a decisão final de fusão, além das chaves colocadas uma única vez na instalação. Perguntas ao ataque: qual rota de escrita dispensa o cartão sem enfraquecer a prova de quem escreveu o quê; como o ciclo prova autoria de cada escrita sem o cartão; e o que acontece se a rota sem cartão falhar, o ciclo degrada com ausência declarada ou para e avisa com a causa, sem transformar o dono em porteiro do processo.
+
 ## Perguntas para o ataque
 
 1. Existe falha na ideia em si, isto é, no desenho de rodadas divergentes com juiz independente, ou as falhas achadas até aqui são de calibragem e de execução?

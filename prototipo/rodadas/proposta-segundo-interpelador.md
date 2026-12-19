@@ -15,3 +15,7 @@ Hoje o Gemini interpela sozinho. Um segundo interpelador de família diferente t
 - O consenso: análise independente, interpelações com evidência, ataque com reprodução, julgamento da Sentinela e da Integração Contínua. Consenso constrói; divergência com reprodução reabre; divergência sem reprodução vira limite declarado.
 
 Critério do dono: processo fluido, limpo, sem entraves. Se o segundo interpelador criar entrave sem conserto provado, sai do mapa por veredito do ciclo.
+
+## Adendo do dono, 19/12/2026: reservas em espera
+
+Cerebras e Mistral entram como interpeladores de reserva, com chave gratuita guardada pelo dono como segredo do repositório, nomes exatos CEREBRAS_API_KEY e MISTRAL_API_KEY. Reserva em espera não chama, não consome e não decide. A ativação exige prova: ausência declarada repetida do interpelador titular por limite gratuito, ou ordem do dono. Ativada, a reserva assume o mesmo papel e as mesmas regras: objeções com evidência, nunca aprova. A ordem de reserva é decidida pelo ciclo na análise, com o critério fluido, limpo, sem entraves.

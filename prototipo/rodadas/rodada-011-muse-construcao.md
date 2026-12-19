@@ -76,3 +76,5 @@ Registro em ~/workspace/fusion/ponte/biblioteca-rodada-011.json.
   fechadas ou estacionadas neste empurrao com evidencia e reproducao.
 - A biblioteca continua fora do ciclo do motor (disputa 36
   estacionada, proposta da biblioteca publica em ritmo proprio).
+
+- Fluxo do juiz recusado com 403 no empurrao unico; entrega sem o fluxo em 236d41f, linhas dos ataques 010 e 011 prontas na fonte local aguardando empurrao pela pagina do GitHub.

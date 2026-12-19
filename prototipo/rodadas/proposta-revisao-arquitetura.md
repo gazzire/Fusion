@@ -1,0 +1,39 @@
+# Proposta para o ciclo analisar: a FUSION decide a própria estrutura
+
+Plantada em 19 de dezembro de 2026 por ordem do dono: "Eu quero que a própria fusion decida qual é a melhor estrutura, a melhor Engenharia e desenho para executar todo o processo."
+
+## A pergunta do dono
+
+O desenho desenvolvido está certo? Existe alguma falha na ideia? A resposta não é opinião da Muse: é o ciclo quem decide, com prova.
+
+## O que o ciclo deve revisar
+
+A estrutura inteira que executa o processo, item por item:
+
+1. Os papéis e a separação deles: quem pensa e ataca, quem interpela, quem executa, quem julga. Ninguém aprova o próprio trabalho continua sendo invariante do dono.
+2. O juiz: ordem dos ataques, custo de repetição, calibragem que envelhece, juiz local e juiz do GitHub, conjunto escondido.
+3. A passagem entre rodadas: pacote, tomada, batimento, vigia, redisparo, painel.
+4. A biblioteca: empréstimo, devolução com evidência, escolha por uso provado, camada pública.
+5. O critério de pronto: duas rodadas limpas seguidas com conjunto escondido limpo.
+6. Os tetos: custo, tempo de rodada, número de rodadas, e o que acontece quando um teto é atingido.
+7. A resiliência: o ciclo não para; o que acontece quando um papel falha, some ou demora.
+
+## Como o ciclo decide
+
+- Para cada item, o ciclo registra: o que funciona com prova, o que falha com reprodução executável, e o que é limite declarado.
+- Melhoria de estrutura só entra com reprodução do problema atual ou com medição do ganho, nunca por preferência.
+- Cada mudança de estrutura vira pacote julgado pelo juiz, atacado pelo Claude e interpelado pelo Gemini, como qualquer construção.
+- O que o ciclo concluir que está certo fica registrado como certo com a prova, para a pergunta não voltar sem fato novo.
+- O critério de aceitação continua sendo o do dono: processo fluido, limpo, sem entraves; peça que cria entrave sem conserto provado é cortada pelo veredito do ciclo, com a falha registrada.
+
+## Perguntas para o ataque
+
+1. Existe falha na ideia em si, isto é, no desenho de rodadas divergentes com juiz independente, ou as falhas achadas até aqui são de calibragem e de execução?
+2. A separação de papéis aguenta a troca de qualquer inteligência artificial por outra sem mudar o processo?
+3. O critério de pronto prova o que promete, ou existe construção que passa nas duas rodadas limpas e ainda assim está errada?
+4. O custo de uma rodada cresce sem limite com o número de ataques, e qual estrutura mantém o custo sob controle sem perder prova?
+5. O que acontece com o processo quando o dono some por uma semana: ele anda sozinho até onde, e onde ele deve parar e esperar?
+
+## Aceitação
+
+Consenso com reprodução: o ciclo entrega um veredito por item, certo com prova, falho com reprodução, ou limite declarado. Ordem do dono de 19 de dezembro de 2026: se existir estrutura melhor ou ideia melhor, isso passa pelo dono André antes de qualquer implantação. O ciclo analisa, prova e propõe; a decisão de trocar a estrutura é do dono, conversada com ele com o veredito e as provas na mesa. Só depois da decisão dele a mudança vira pacote na sequência das dez melhorias, sem misturar pacotes. A fusão continua sendo só do dono.

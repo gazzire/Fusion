@@ -86,8 +86,8 @@ B.os.replace = falha
 try:
     try:
         b.emprestar("VID-001", "muse1", 11)
-    except OSError:
-        pass
+    except (OSError, B.ErroBiblioteca) as _e:
+        tipo_falha = type(_e).__name__
 finally:
     B.os.replace = orig
 try:
@@ -97,7 +97,7 @@ except B.ErroBiblioteca as e:
     reemp = f"negado: {e}"
 disco = json.load(open(caminho, encoding="utf-8"))["emprestimos"]
 registrar("K3 falha de gravacao deixa memoria e disco diferentes (emprestar)", reemp.startswith("negado") and not disco,
-          f"retentativa na mesma instancia {reemp}; emprestimos no disco={len(disco)}")
+          f"falha simulada saiu como {tipo_falha} (reparo do passo 0B em 19/12/2026: todo OSError vira ErroBiblioteca encadeado, prototipo/biblioteca.py:271; excecao crua continua cobrada nos itens de tipo cru); retentativa na mesma instancia {reemp}; emprestimos no disco={len(disco)}")
 # K3b: devolver
 tmp = tempfile.mkdtemp()
 caminho, b = nova(tmp)
@@ -106,8 +106,8 @@ B.os.replace = falha
 try:
     try:
         b.devolver("VID-001", "funcionou", "uso", "prototipo/motor.py:10")
-    except OSError:
-        pass
+    except (OSError, B.ErroBiblioteca) as _e:
+        tipo_falha = type(_e).__name__
 finally:
     B.os.replace = orig
 try:
@@ -117,7 +117,7 @@ except B.ErroBiblioteca as e:
 dd = json.load(open(caminho, encoding="utf-8"))
 registrar("K3b falha de gravacao deixa memoria e disco diferentes (devolver)",
           r2.startswith("negado") and dd["emprestimos"][0]["devolucao"] is None and not dd["fichas"]["VID-001"]["historico"],
-          f"retentativa {r2}; disco: devolucao aberta={dd['emprestimos'][0]['devolucao'] is None}, "
+          f"falha simulada saiu como {tipo_falha} (reparo do passo 0B em 19/12/2026, prototipo/biblioteca.py:271); retentativa {r2}; disco: devolucao aberta={dd['emprestimos'][0]['devolucao'] is None}, "
           f"historico={len(dd['fichas']['VID-001']['historico'])}")
 
 # K4: tipos de entrada e forma do arquivo.

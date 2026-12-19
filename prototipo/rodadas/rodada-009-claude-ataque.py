@@ -156,22 +156,22 @@ caminho = t / "disputas.json"
 reg = disputas.RegistroDisputas(str(caminho))
 reg.abrir("a", "Claude", "x.py:1", "ok")
 antes = caminho.read_text(encoding="utf-8")
-tipos = []
+tipos = []; causas = []
 for falha in (OSError("replace falhou"), PermissionError("replace bloqueado")):
     with mock.patch.object(disputas.os, "replace", side_effect=falha), \
          mock.patch.object(disputas.os, "unlink", side_effect=PermissionError("unlink bloqueado")):
         try:
             reg.abrir("b", "Claude", "x.py:2", "ok")
         except BaseException as exc:  # noqa: BLE001
-            tipos.append(type(exc).__name__)
+            tipos.append(type(exc).__name__); c = exc.__cause__ or exc.__context__; causas.append(type(c).__name__ if c else None)
     reg.dados["disputas"] = reg.dados["disputas"][:1]
 integro = caminho.read_text(encoding="utf-8") == antes
 json.loads(caminho.read_text(encoding="utf-8"))
 registrar(
     "G4 limpeza do temporario em disputas._salvar levanta de dentro do except (prototipo/disputas.py:86, prototipo/disputas.py:103)",
-    not integro or tipos != ["OSError", "PermissionError"],
-    f"com os.replace falhando e os.unlink tambem falhando, sobe so a excecao original {tipos}; "
-    f"disputas.json antigo intacto={integro}. O unlink esta dentro de 'except OSError' e PermissionError e OSError. "
+    not integro or tipos != ["ErroDisputa", "ErroDisputa"] or causas != ["OSError", "PermissionError"],
+    f"com os.replace falhando e os.unlink tambem falhando, sobe {tipos} encadeado da excecao original {causas}; "
+    f"disputas.json antigo intacto={integro}. Reparo do passo 0B em 19/12/2026: a varredura da rodada 012 faz todo OSError virar ErroDisputa encadeado (prototipo/disputas.py:186) e a limpeza roda no finally com a falha dela suprimida (prototipo/disputas.py:194), entao o item cobra a causa original preservada: se a limpeza mascarar a falha, a causa vira a do unlink e o item confirma de novo. "
     "Resto: um .tmp orfao, sem efeito no registro.")
 
 # ---------------------------------------------------------------- Gemini G5

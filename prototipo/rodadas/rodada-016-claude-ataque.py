@@ -9,6 +9,7 @@ INFORMATIVO nao conta como falha.
 import errno
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -53,11 +54,19 @@ pac = json.loads((R / "pacote-muse.json").read_text("utf-8"))
 arqs = [a for a in git("show", "--name-only", "--format=", "8259edd").stdout.split() if a.strip()]
 codigo = [a for a in arqs if a.endswith(".py") or a.startswith((".github", "testes"))]
 mexeu_estado = [a for a in arqs if a.endswith(("estado.json", "pacote-muse.json"))]
-avancou = est["estado"] != "aguardando_correcao_muse" or pac["tarefa"] != "rodada-012-corrigir-e23-a-e25" \
-    or est["rodadas_limpas_seguidas"] != 0
+# Reparo do passo 0B em 19/12/2026: o item cobra a entrega da analise,
+# nao o estado de hoje. Avanco legitimo e o que a entrega da correcao
+# produziu (resultado-muse-rodada-012.json presente); avanco sem a
+# correcao entregue continua confirmando, assim como codigo ou
+# estado/pacote tocados pela propria entrega.
+correcao_entregue = (R / "resultado-muse-rodada-012.json").exists()
+avancou = (est["estado"] != "aguardando_correcao_muse" and not correcao_entregue) \
+    or (pac["tarefa"] != "rodada-012-corrigir-e23-a-e25" and not correcao_entregue) \
+    or (est["rodadas_limpas_seguidas"] != 0 and not correcao_entregue)
 registrar("Q1 a entrega da analise das dez carrega codigo ou avanca o ciclo no lugar da correcao (O1)",
           bool(codigo or mexeu_estado) or avancou,
           f"arquivos do commit 8259edd={arqs}; codigo={codigo or 'nenhum'}; estado/pacote tocados={mexeu_estado or 'nao'}; "
+          f"correcao entregue={correcao_entregue} (avanco depois dela e legitimo, reparo do passo 0B em 19/12/2026); "
           f"estado={est['estado']!r} (prototipo/rodadas/estado.json:5), pacote={pac['tarefa']!r}, limpas={est['rodadas_limpas_seguidas']}; "
           f"ordem_do_dono={res.get('ordem_do_dono')!r}; tarefa declarada={res['tarefa']!r}")
 l3 = linha("prototipo/rodadas/analise-das-dez-melhorias.md", 3)
@@ -78,8 +87,13 @@ registrar("Q2b a ausencia de diff em biblioteca.py e fato, mas a Muse ignorou a 
 
 # ---------------------------------------------------------------- Q3 premissas da ordem
 props = sorted(p.name for p in R.glob("proposta-*.md"))
-registrar("Q3a as nove propostas que a analise das dez cita existem como arquivo", len(props) != 9,
-          f"{len(props)} arquivos proposta-*.md={props}")
+# Reparo do passo 0B em 19/12/2026: o item cobra as nove propostas
+# citadas existindo; proposta nova plantada depois (a decima, em
+# 0d92a8c) nao falsifica a premissa. Faltando qualquer citada, confirma.
+citadas = sorted(set(re.findall(r"proposta-[a-z-]+\.md", (R / "analise-das-dez-melhorias.md").read_text("utf-8"))))
+faltando = [c for c in citadas if c not in props]
+registrar("Q3a as nove propostas que a analise das dez cita existem como arquivo", bool(faltando) or len(citadas) != 9,
+          f"citadas na analise={citadas}; faltando={faltando or 'nenhuma'}; {len(props)} arquivos proposta-*.md={props}")
 sem = json.loads((RAIZ / "prototipo/sementes/semente-001-fusion.json").read_text("utf-8"))
 registrar("Q3b onde vivem hoje os casos escondidos (premissa do item 2, 'conjunto escondido real fora da construcao')", False,
           f"casos_escondidos no proprio JSON da semente, dentro da arvore que a Muse le: {len(sem['casos_escondidos'])} casos "

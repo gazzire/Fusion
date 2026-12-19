@@ -60,13 +60,23 @@ arqs = [a for a in arq_proposta[1:] if a.strip()]
 tomada = json.loads((RAIZ / "prototipo/rodadas/tomada-rodada-012-corrigir-e23-a-e25.json").read_text("utf-8"))
 res = json.loads((RAIZ / "prototipo/rodadas/resultado-muse-proposta-juiz-sem-repeticao.json").read_text("utf-8"))
 codigo_na_entrega = [a for a in arqs if a.endswith(".py") or a.startswith((".github", "testes"))]
-avancou = est["estado"] != "aguardando_correcao_muse" or pac["tarefa"] != "rodada-012-corrigir-e23-a-e25" \
-    or est["rodadas_limpas_seguidas"] != 0
+# Reparo do passo 0B em 19/12/2026: o item cobra a entrega da proposta,
+# nao o estado de hoje. Avanco legitimo e o que a entrega da correcao
+# produziu (resultado-muse-rodada-012.json presente); avanco sem a
+# correcao entregue, ou a propria entrega tocando estado, pacote ou
+# codigo, continua confirmando.
+correcao_entregue = (RAIZ / "prototipo/rodadas/resultado-muse-rodada-012.json").exists()
+mexeu_estado = [a for a in arqs if a.endswith(("estado.json", "pacote-muse.json"))]
+avancou = bool(codigo_na_entrega or mexeu_estado) \
+    or (est["estado"] != "aguardando_correcao_muse" and not correcao_entregue) \
+    or (pac["tarefa"] != "rodada-012-corrigir-e23-a-e25" and not correcao_entregue) \
+    or (est["rodadas_limpas_seguidas"] != 0 and not correcao_entregue)
 orq = (RAIZ / ".github/workflows/orquestrador.yml").read_text("utf-8")
 registrar("P1 a entrega da proposta avanca o ciclo ou substitui a correcao dos escapes (O1)",
           avancou,
           f"estado={est['estado']!r} (prototipo/rodadas/estado.json:5), pacote={pac['tarefa']!r}, limpas={est['rodadas_limpas_seguidas']}; "
-          f"arquivos do commit dfa94fd={arqs}; codigo na entrega={codigo_na_entrega or 'nenhum'}; "
+          f"correcao entregue={correcao_entregue} (avanco depois dela e legitimo, reparo do passo 0B em 19/12/2026); "
+          f"arquivos do commit dfa94fd={arqs}; codigo na entrega={codigo_na_entrega or 'nenhum'}; estado ou pacote na entrega={mexeu_estado or 'nao'}; "
           f"ordem_do_dono={res.get('ordem_do_dono')!r}; tomada da correcao em {tomada['instante']} pela {tomada['executora']}; "
           f"estado e pacote nao foram tocados pelo commit da proposta")
 

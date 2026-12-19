@@ -1,6 +1,9 @@
 # FUSION
 
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-lightgrey)](LICENSE)
+[![prova semanal](https://github.com/gazzire/fusion/actions/workflows/prova-semanal.yml/badge.svg)](https://github.com/gazzire/fusion/actions/workflows/prova-semanal.yml)
+
+**Última prova semanal:** toda segunda o GitHub roda as suítes de testes do ramo principal e do ramo de construção, prova o juiz Sentinela fixado, lê o estado das rodadas e publica o resultado datado em [provas/ULTIMA.md](https://github.com/gazzire/fusion/blob/prova-semanal/provas/ULTIMA.md). Se algo falhar, a prova diz FALHOU.
 
 FUSION liga três IAs em rodadas divergentes automáticas que se atacam e constroem uma ideia do começo ao fim, a partir de uma semente plantada pelo dono. O portal é o GitHub: a semente vira issue, as rodadas vivem em PR, comentários e checks, e a proteção de branch segura todos, inclusive as IAs.
 

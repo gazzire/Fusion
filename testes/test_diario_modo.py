@@ -162,5 +162,37 @@ class TestDiarioPorModo(unittest.TestCase):
                 )
 
 
+class TestDiarioRodada012(unittest.TestCase):
+    """Varredura da rodada 012: duas instancias sobre o mesmo
+    diario nao gravam o mesmo passo duas vezes, a leitura rele o
+    disco e OSError vira ErroDiario."""
+
+    def test_duas_instancias_nao_duplicam_o_passo(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            um = diario_mod.DiarioRodada(Path(pasta))
+            dois = diario_mod.DiarioRodada(Path(pasta))
+            um.registrar("etapa", {"a": 1}, {"r": 1})
+            # A segunda instancia nasceu antes do registro: registrar
+            # o mesmo passo devolve o gravado, sem linha nova.
+            devolvido = dois.registrar("etapa", {"a": 1}, {"r": 2})
+            self.assertEqual(devolvido, {"r": 1})
+            linhas = (Path(pasta) / "diario.jsonl").read_text(
+                encoding="utf-8"
+            ).splitlines()
+            self.assertEqual(len(linhas), 1)
+            self.assertEqual(dois.buscar("etapa", {"a": 1}), {"r": 1})
+
+    def test_falha_de_gravacao_vira_erro_do_diario(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as pasta:
+            diario = diario_mod.DiarioRodada(Path(pasta))
+            with mock.patch.object(
+                diario_mod.os, "fsync", side_effect=OSError("disco cheio")
+            ):
+                with self.assertRaises(diario_mod.ErroDiario):
+                    diario.registrar("etapa", {"a": 1}, {"r": 1})
+
+
 if __name__ == "__main__":
     unittest.main()

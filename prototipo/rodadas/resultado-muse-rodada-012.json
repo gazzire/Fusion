@@ -1,0 +1,62 @@
+{
+ "autor": "Muse, ponte automatica do FUSION",
+ "biblioteca": {
+  "consulta": "Indice multidisciplinar lido em ~/workspace/minhas-skills/biblioteca-fusion/biblioteca-indice.json (593 fichas; o caminho ~/workspace/minhas-skills/biblioteca-indice.json nao existe nesta maquina). Busca por problema com busca-biblioteca.py: trava de arquivo, concorrencia entre instancias, flock, testes com processos reais.",
+  "emprestimos": [
+   {
+    "aplicacao": "plano antes do codigo na correcao E23 a E25: testes primeiro contra o codigo anterior, construcao item a item, juiz local em clone com historico completo antes do envio",
+    "codigo": "PRG-007",
+    "devolucao": "funcionou",
+    "evidencia": "prototipo/biblioteca.py:223",
+    "executora": "muse1",
+    "nome": "Superpowers, fluxo de engenheiro senior para agentes de codigo",
+    "rodada": 12
+   },
+   {
+    "aplicacao": "teste por item quebrando no codigo anterior: rodada 012 com 3 falhas e 2 erros antes do conserto, suite verde depois; caso de 50 processos do complemento 013",
+    "codigo": "PRG-005",
+    "devolucao": "funcionou",
+    "evidencia": "testes/test_biblioteca.py:226",
+    "executora": "muse1",
+    "nome": "TDD, revisao e debug para agentes de codigo",
+    "rodada": 12
+   }
+  ],
+  "registro": "Emprestimo e devolucao gravados com o proprio prototipo/biblioteca.py corrigido, em ~/workspace/fusion/ponte/biblioteca-rodada-012.json, fora do repositorio."
+ },
+ "construido": [
+  "E23, secao critica inteira na biblioteca: toda escrita (registrar_ficha, emprestar, devolver) roda sob trava exclusiva fcntl.flock com prazo de espera em prototipo/biblioteca.py:223 e prototipo/biblioteca.py:204, relendo o disco dentro da trava em prototipo/biblioteca.py:352. Sem fcntl a escrita falha fechada. Provado com 50 processos reais disputando a mesma ficha, 3 repeticoes, exatamente um ok e um emprestimo aberto em testes/test_biblioteca.py:226, e com o caso deterministico da segunda instancia na janela em testes/test_biblioteca.py:273.",
+  "E24, gravacao sem excecao crua: temporario de nome unico por gravacao com fsync antes do os.replace e remocao em qualquer falha em prototipo/biblioteca.py:259, com todo OSError virando ErroBiblioteca encadeado em prototipo/biblioteca.py:251. Provado em testes/test_biblioteca.py:310 (temporario unico e sem residuo), testes/test_biblioteca.py:377 (ENOSPC no meio de json.dump sem residuo e sem mudar memoria e disco) e no teste ajustado testes/test_biblioteca.py:87, que agora espera ErroBiblioteca no lugar de OSError.",
+  "E25, leitura relendo o disco: atrasos e escolher releem o disco com _ler_disco antes de calcular em prototipo/biblioteca.py:459 e prototipo/biblioteca.py:471, e _emprestimo_aberto tambem rele. Provado em testes/test_biblioteca.py:361: instancia criada antes do emprestimo de outra enxerga o atraso e a ordem nova.",
+  "Varredura da classe em disputas (instrucao 7): escrita sob trava com releitura do disco antes de decidir em prototipo/disputas.py:155, temporario de nome unico em prototipo/disputas.py:177 e OSError virando ErroDisputa; leitura (abertas, resumo) relendo o disco. Provado em testes/test_disputas.py:67 (instancia velha nao apaga escrita de outra; falha de gravacao vira ErroDisputa sem residuo).",
+  "Varredura da classe no diario (instrucao 7): registrar roda sob trava relendo o arquivo antes de decidir em prototipo/diario.py:209, leitura que alimenta a retomada relendo o disco em prototipo/diario.py:133 e OSError virando ErroDiario. Provado em testes/test_diario_modo.py:165 (duas instancias nao duplicam o passo; falha de gravacao vira ErroDiario).",
+  "Varredura da classe em muse_estado (instrucao 7): pacote gravado com temporario de nome unico, fsync e os.replace em prototipo/adaptadores/muse_estado.py:184, OSError de leitura e de gravacao virando ErroAdaptador, e apagamento sem excecao crua em prototipo/adaptadores/muse_estado.py:64. Provado em testes/test_adaptadores.py:117.",
+  "Complemento da reapreciacao 014 (regra 22): o teste de processos reais com fichas distintas afirma que todo ok devolvido esta gravado no disco, que o arquivo definitivo continua JSON valido com Biblioteca abrindo sem erro e que nenhum temporario sobra, em testes/test_biblioteca.py:406. No codigo anterior a prova quebra (ok=36 e disco=28, ok=36 e disco=22, JSON invalido numa terceira repeticao). O ataque 014 entrou no juiz depois da 013 em .github/workflows/claude-ataca.yml:82 e a obrigatoriedade exige 002 a 014 em testes/test_interpelacao_gemini.py:613.",
+  "Juiz da integracao continua: ataques 012, 013 e 014 acrescentados ao trabalho julgar em .github/workflows/claude-ataca.yml:80, .github/workflows/claude-ataca.yml:81 e .github/workflows/claude-ataca.yml:82, sem guarda de existencia, e o teste de obrigatoriedade passa a exigir 002 a 014 em testes/test_interpelacao_gemini.py:613.",
+  "Cobertura: a leitura do disco da biblioteca ja convertia OSError e arquivo ilegivel em ErroBiblioteca antes desta rodada, conferido em prototipo/biblioteca.py:233; nada mudou nesse ponto.",
+  "Cobertura: o diario segue falhando alto com linha cortada no carregamento, como manda a disputa 27 estacionada, conferido em prototipo/diario.py:146; a varredura nao tocou esse comportamento.",
+  "Cobertura: _ler_resultado em muse_estado ja tratava OSError como ausencia sem levantar, conferido em prototipo/adaptadores/muse_estado.py:57; a varredura manteve o contrato e so fechou o apagamento e a gravacao do pacote."
+ ],
+ "disputas": "37, 38 e 39 fechadas com as reproducoes L1, L1b, L2 e L3 do ataque 012 NAO CONFIRMADO depois da correcao; 40, 42 e 43 fechadas pelo Claude; 41, 44, 36, 27, 22, 16, 13 e 6 estacionadas.",
+ "estado_do_ciclo": "aguardando_ataque_claude",
+ "executora": "muse1",
+ "gravado_em": "2026-12-19T13:20:00-03:00",
+ "limites_declarados": [
+  "Deriva de ataque declarada (instrucao 6 do pacote): o item G4 do ataque 009 espera que disputas._salvar propague o OSError original (tipos OSError e PermissionError); com a varredura da instrucao 7 e a regra 21 do desenho, a falha agora sai como ErroDisputa encadeado, com o arquivo antigo intacto. Reproducao: no juiz local, o ataque 009 confirma G4 e o ataque 012 confirma L6b por esse item. Nao editei arquivo de ataque; a recalibragem do G4 e do Claude na proxima rodada. Ate la o juiz pode ficar vermelho por esse item, sem mascaramento.",
+  "Prova local do caso de 50 processos no codigo anterior: nesta maquina a dupla concessao nao apareceu nas 3 repeticoes contra o codigo anterior (janela de tempo local); a reproducao que vale e a do Claude no ataque 013, M1a, 3 de 3 em integracao continua. A prova local anterior com 4 processos mostrou excecao crua FileNotFoundError (E24) e os testes novos com 3 falhas e 2 erros antes do conserto.",
+  "O teste de diretorio sem escrita (testes/test_biblioteca.py:343) pula nesta maquina porque a execucao local e como root e o chmod nao restringe; na integracao continua ele roda. A prova local do E24 vem dos testes de temporario unico, ENOSPC e falha de gravacao simulada.",
+  "O juiz local rodou em clone com historico completo do ramo semente-001 com a construcao aplicada; a palavra final e o juiz do GitHub. A proposta sala limpa plantada pelo dono durante a construcao (resultado-muse-proposta-sala-limpa.json) nao foi misturada com esta correcao.",
+  "Comando forjado no formato como evidencia segue limite declarado na disputa 41 estacionada; a regra 19 antiga segue apagada sem restauracao, decisao do dono pendente.",
+  "A proposta da sala limpa segue estacionada na disputa 44: nao foi construida nem copiada para o desenho, conforme a instrucao 13 do pacote.",
+  "Complementos 015 e 016 sem construcao nova: a proposta do juiz sem repeticao (disputa 46) nao foi construida e a ordem sobre as dez melhorias nao entrou neste pacote. Os ataques 015 e 016 nao rodaram localmente pelo bloqueio de gravacao temporaria do ambiente declarado na prova; os itens deles (L1, L2, L3 e o caso de 50 processos) repetem as reproducoes ja citadas nas disputas 37 a 39, e a conferencia deles e do Claude na proxima rodada.",
+  "Deriva de linha declarada nos ataques 015 e 016: eles citam prototipo/biblioteca.py:175 e :163 do codigo anterior; depois da correcao essas linhas sao outras (a secao critica com trava esta em prototipo/biblioteca.py:223). Nenhum arquivo de ataque foi editado.",
+  "Fluxo do juiz recusado pela integracao com 403 (precedente das rodadas 009 e 011): as linhas dos ataques 012, 013 e 014 em .github/workflows/claude-ataca.yml:80, :81 e :82 estao prontas na fonte local e aguardam empurrao pela pagina do GitHub. Ate la o trabalho julgar roda com o fluxo anterior (ataques 002 a 011) e o teste de obrigatoriedade em testes/test_interpelacao_gemini.py:613 exige 002 a 014, entao o juiz pode ficar vermelho por esse item, sem mascaramento."
+ ],
+ "o_que_o_pacote_pedia": "Corrigir E23 (biblioteca sem trava entre reler e gravar), E24 (.tmp de nome fixo e OSError cru) e E25 (atrasos e escolher sem reler o disco), com testes novos quebrando no codigo anterior, varredura da mesma classe em disputas, diario e muse_estado, juiz com os ataques 012, 013 e 014 (complementos das reapreciacoes 013 e 014: 50 processos na mesma ficha e em fichas distintas, teste de ENOSPC no meio da escrita, regra 22 das tres propriedades), complementos 015 e 016 sem construcao nova (proposta do juiz sem repeticao e dez melhorias fora do pacote, ataques 015 e 016 para rodar), e fechar as disputas 37 a 39 com a reproducao citada.",
+ "prova": {
+  "ataques": "Juiz local na copia com historico completo: ataques 002 a 008 e 010 com saida zero; ataque 009 com saida um so pelo item G4, deriva declarada (ErroDisputa no lugar do OSError cru esperado, regra 21); ataque 011 com saida um por deriva K3 e K3b declarada (ErroBiblioteca no lugar do OSError cru na falha simulada; propriedade conferida a mao: memoria e disco sem emprestimo, nenhum temporario sobrando, retentativa aceita). Ataque 012 na fase de construcao: L1, L1b, L2, L3 e L7 NAO CONFIRMADO, com L6b confirmado pela deriva do G4. Os ataques 012 a 016 nao rodaram no juiz local desta vez: o ambiente local passou a recusar a gravacao de arquivos temporarios pelo Python (tempfile sem diretorio utilizavel) e o ataque 012 parou na criacao da pasta temporaria, sem veredito sobre a construcao. A palavra final e o juiz do GitHub, que roda a suite e os ataques 002 a 014; os ataques 015 e 016 repetem L1, L2, L3 e o caso de 50 processos e ficam para a conferencia do Claude.",
+  "sentinela": "Auditoria da Sentinela 2.3 sobre o texto deste resultado: RESULTADO OK, regras aprovadas, evidencias verificadas, nenhuma pendencia (pacote em ~/workspace/fusion/ponte/auditoria-resultado-012.json, tentativa 2, 2026-12-19T13:30:00-03:00).",
+  "testes": "Ran 112 tests OK (skipped=1) no juiz local, copia com historico completo; os testes novos quebram no codigo anterior com 3 falhas e 2 erros (1 pulado como root local)."
+ },
+ "tarefa": "rodada-012-corrigir-e23-a-e25"
+}

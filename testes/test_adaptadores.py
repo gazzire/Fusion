@@ -114,5 +114,45 @@ class TestAdaptadores(unittest.TestCase):
         self.assertEqual(resultado["conjunto_escondido"], {"casos": 2, "escapes": 0})
 
 
+class TestMuseEstadoRodada012(unittest.TestCase):
+    """Varredura da rodada 012: OSError de leitura e de gravacao do
+    pacote vira ErroAdaptador, e o apagamento nao levanta cru."""
+
+    def test_leitura_do_resultado_sem_excecao_crua(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as pasta:
+            agente = muse_estado.AgenteMuseEstado(Path(pasta))
+            (Path(pasta) / "resultado-muse-construir.json").write_text(
+                "{}", encoding="utf-8"
+            )
+            with mock.patch.object(
+                Path, "read_text", side_effect=OSError("sem leitura")
+            ):
+                with self.assertRaises(base.ErroAdaptador):
+                    agente.construir({"ideia": "x"}, {}, {})
+
+    def test_gravacao_do_pacote_sem_excecao_crua_e_sem_residuo(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as pasta:
+            agente = muse_estado.AgenteMuseEstado(Path(pasta))
+            with mock.patch.object(
+                muse_estado.os, "replace", side_effect=OSError("disco cheio")
+            ):
+                with self.assertRaises(base.ErroAdaptador):
+                    agente.construir({"ideia": "x"}, {}, {})
+            self.assertFalse((Path(pasta) / "pacote-muse.json").exists())
+            residuos = [
+                n for n in os.listdir(pasta) if n.endswith(".tmp")
+            ]
+            self.assertEqual(residuos, [])
+
+    def test_apagamento_de_arquivo_ausente_nao_levanta(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            agente = muse_estado.AgenteMuseEstado(Path(pasta))
+            agente.apagar_resultado_entregue({"texto": "x"})
+
+
 if __name__ == "__main__":
     unittest.main()

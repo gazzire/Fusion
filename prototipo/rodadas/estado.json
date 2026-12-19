@@ -2,8 +2,8 @@
  "avisos": [
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
- "estado": "aguardando_correcao_muse",
- "motivo_parada": "rodada 012 nao limpa: E23, E24 e E25 em prototipo/biblioteca.py (:175 e :163, :169, :325 e :334); reapreciacoes 013 a 016 sobre construcao inalterada reproduzem E23 (50 processos, tambem com fichas distintas), E24 e E25 e nao acham classe nova; aguarda a correcao da Muse conforme pacote-muse.json (instrucoes 1 a 14). Proposta da sala limpa estacionada (disputa 44); proposta do juiz sem repeticao em analise (disputa 46, aceite condicionado, nao entra antes da correcao). Nenhuma parada proposta (ordem do dono: sem parada).",
+ "estado": "aguardando_ataque_claude",
+ "motivo_parada": "correcao dos escapes E23 a E25 entregue pela Muse: secao critica com trava fcntl.flock na biblioteca, disputas e diario, temporario de nome unico com OSError virando erro do modulo, leitura relendo o disco; aguarda o ataque do Claude. Deriva declarada: G4 do ataque 009 espera OSError cru de disputas._salvar e agora recebe ErroDisputa (regra 21); recalibragem e do Claude.",
  "reapreciacoes": [
   {
    "escapes_confirmados": [
@@ -59,7 +59,7 @@
  "rodadas": 12,
  "rodadas_limpas_seguidas": 0,
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
- "tarefa_muse": "rodada-012-corrigir-e23-a-e25",
+ "tarefa_muse": null,
  "ultima_rodada": {
   "conjunto_escondido": "limpo",
   "escapes": 3,

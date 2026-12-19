@@ -610,7 +610,7 @@ class TestInterpelacaoGemini(unittest.TestCase):
         ).group(1)
         for numero in (
             "002", "003", "004", "005", "006", "007", "008", "009",
-            "010", "011",
+            "010", "011", "012", "013", "014",
         ):
             self.assertIn(f"rodada-{numero}-claude-ataque.py", bloco)
         self.assertNotRegex(

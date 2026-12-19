@@ -22,8 +22,15 @@ linha gravada nunca e reescrita.
 
 import hashlib
 import json
+import os
+import time
 from datetime import datetime, timezone
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:  # ambiente sem fcntl: escrita falha fechada
+    fcntl = None
 
 MODO_REAL = "real"
 MODO_SIMULADO = "simulado"
@@ -100,17 +107,73 @@ def modo_do_registro(registro: dict) -> str:
     return MODO_SIMULADO
 
 
+class ErroDiario(Exception):
+    pass
+
+
 class DiarioRodada:
-    def __init__(self, pasta_rodadas: Path):
+    # Varredura da rodada 012 (mesma classe de E23 a E25): o
+    # registro roda sob trava fcntl.flock relendo o arquivo antes
+    # de decidir, a leitura que alimenta a retomada relê o disco, e
+    # todo OSError vira ErroDiario. Linha cortada continua falhando
+    # alto no carregamento (disputa 27 estacionada, nao entra).
+    def __init__(self, pasta_rodadas: Path, espera_trava=5.0):
         self.caminho = Path(pasta_rodadas) / "diario.jsonl"
+        if isinstance(espera_trava, bool) or not isinstance(
+            espera_trava, (int, float)
+        ) or espera_trava < 0:
+            raise ErroDiario(
+                f"espera_trava precisa ser numero maior ou igual a zero; "
+                f"recebido: {espera_trava!r}"
+            )
+        self.espera_trava = float(espera_trava)
         self._registros: dict[str, dict] = {}
+        self._recarregar()
+
+    def _recarregar(self):
+        registros: dict[str, dict] = {}
         if self.caminho.exists():
-            for linha in self.caminho.read_text(encoding="utf-8").splitlines():
+            try:
+                texto = self.caminho.read_text(encoding="utf-8")
+            except OSError as erro:
+                raise ErroDiario(
+                    f"diario nao pode ser lido: {self.caminho}: {erro}"
+                ) from erro
+            for linha in texto.splitlines():
                 linha = linha.strip()
                 if not linha:
                     continue
                 registro = json.loads(linha)
-                self._registros[registro["chave"]] = registro
+                registros[registro["chave"]] = registro
+        self._registros = registros
+
+    def _adquirir_trava(self):
+        if fcntl is None:
+            raise ErroDiario(
+                "ambiente sem fcntl: escrita recusada, nunca gravar sem trava"
+            )
+        try:
+            self.caminho.parent.mkdir(parents=True, exist_ok=True)
+            descritor = os.open(
+                str(self.caminho) + ".lock", os.O_CREAT | os.O_RDWR, 0o644
+            )
+        except OSError as erro:
+            raise ErroDiario(
+                f"arquivo de trava nao pode ser aberto: {erro}"
+            ) from erro
+        prazo = time.monotonic() + self.espera_trava
+        while True:
+            try:
+                fcntl.flock(descritor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return descritor
+            except OSError as erro:
+                if time.monotonic() >= prazo:
+                    os.close(descritor)
+                    raise ErroDiario(
+                        "trava do diario ocupada por outra escrita; "
+                        f"espera de {self.espera_trava} segundos estourada"
+                    ) from erro
+                time.sleep(0.01)
 
     def _registro(self, etapa: str, entrada, modo: str, papel=None):
         registro = self._registros.get(
@@ -127,6 +190,7 @@ class DiarioRodada:
         return None
 
     def buscar(self, etapa: str, entrada, modo: str = MODO_SIMULADO, papel=None):
+        self._recarregar()
         registro = self._registro(etapa, entrada, modo, papel)
         return None if registro is None else registro["resultado"]
 
@@ -142,22 +206,42 @@ class DiarioRodada:
         papel = normalizar_texto(papel) if isinstance(papel, str) else papel
         resultado = normalizar_estrutura(resultado)
         chave = chave_da_etapa(etapa, entrada, modo=modo, papel=papel)
-        if chave in self._registros:
-            return self._registros[chave]["resultado"]
-        registro = {
-            "chave": chave,
-            "etapa": etapa,
-            "papel": papel,
-            "modo": modo,
-            "real": modo == MODO_REAL,
-            "resultado": resultado,
-            "gravado_em": datetime.now(timezone.utc).isoformat(),
-        }
-        self.caminho.parent.mkdir(parents=True, exist_ok=True)
-        with self.caminho.open("a", encoding="utf-8") as arquivo:
-            arquivo.write(json.dumps(registro, ensure_ascii=False) + "\n")
-        self._registros[chave] = registro
-        return resultado
+        descritor = self._adquirir_trava()
+        try:
+            # Dentro da trava, relê o disco antes de decidir: outra
+            # instancia pode ter registrado o mesmo passo, e o
+            # diario grava cada passo uma unica vez.
+            self._recarregar()
+            if chave in self._registros:
+                return self._registros[chave]["resultado"]
+            registro = {
+                "chave": chave,
+                "etapa": etapa,
+                "papel": papel,
+                "modo": modo,
+                "real": modo == MODO_REAL,
+                "resultado": resultado,
+                "gravado_em": datetime.now(timezone.utc).isoformat(),
+            }
+            try:
+                with self.caminho.open("a", encoding="utf-8") as arquivo:
+                    arquivo.write(
+                        json.dumps(registro, ensure_ascii=False) + "\n"
+                    )
+                    arquivo.flush()
+                    os.fsync(arquivo.fileno())
+            except OSError as erro:
+                raise ErroDiario(
+                    f"gravacao do diario falhou: {erro}"
+                ) from erro
+            self._registros[chave] = registro
+            return resultado
+        finally:
+            try:
+                fcntl.flock(descritor, fcntl.LOCK_UN)
+            except OSError:
+                pass
+            os.close(descritor)
 
     def chamada_com_origem(
         self, etapa: str, entrada, funcao,
@@ -167,6 +251,7 @@ class DiarioRodada:
         ou executa e grava. Devolve (resultado, origem): a origem
         diz o papel, o modo e se o passo veio do diario, para o
         selo de modo conferir o que de fato rodou."""
+        self._recarregar()
         registro = self._registro(etapa, entrada, modo, papel)
         if registro is not None:
             origem = {

@@ -15,6 +15,8 @@ ponto gravado.
 
 import copy
 import json
+import os
+import tempfile
 from pathlib import Path
 
 try:
@@ -57,6 +59,17 @@ class AgenteMuseEstado:
         if not isinstance(conteudo, dict):
             return None
         return normalizar_estrutura(conteudo)
+
+    @staticmethod
+    def _apagar(caminho: Path) -> None:
+        """Apaga sem excecao crua (rodada 012): arquivo que some
+        entre a leitura e o apagamento nao levanta; outra falha do
+        sistema de arquivos deixa o arquivo para o proximo _pedir
+        revalidar, nunca quebra o passo ja registrado."""
+        try:
+            caminho.unlink(missing_ok=True)
+        except OSError:
+            pass
 
     def _mesma_entrega(self, candidato: dict, esperado: dict) -> bool:
         """O conteudo do arquivo e a mesma entrega ja registrada?
@@ -101,13 +114,13 @@ class AgenteMuseEstado:
                 if atual is not None and self._mesma_entrega(
                     atual, conteudo_registrado
                 ):
-                    caminho.unlink()
+                    self._apagar(caminho)
         for tarefa, (caminho, entregue) in list(
             self._entregas_pendentes.items()
         ):
             atual = self._ler_resultado(caminho)
             if atual is not None and atual == entregue:
-                caminho.unlink()
+                self._apagar(caminho)
             # Entrega ja registrada: a pendencia se resolve aqui.
             # Arquivo diferente fica para o proximo _pedir, que
             # valida e guarda a nova entrega.
@@ -129,6 +142,11 @@ class AgenteMuseEstado:
             # (invariante 9).
             try:
                 conteudo = json.loads(resultado.read_text(encoding="utf-8"))
+            except OSError as exc:
+                raise ErroAdaptador(
+                    f"resultado da Muse na tarefa {tarefa} nao pode ser "
+                    f"lido: {exc}; o arquivo permanece em {resultado}"
+                ) from exc
             except (json.JSONDecodeError, UnicodeDecodeError) as exc:
                 raise ErroAdaptador(
                     f"resultado da Muse na tarefa {tarefa} nao e JSON "
@@ -145,22 +163,43 @@ class AgenteMuseEstado:
             self.uso["chamadas"] += 1
             return conteudo
         pacote = self.pasta / "pacote-muse.json"
-        pacote.write_text(
-            json.dumps(
-                {
-                    "tarefa": tarefa,
-                    "dados": normalizar_estrutura(dados),
-                    "instrucoes": (
-                        "Execute a tarefa, prove na fonte, e grave o resultado em "
-                        f"rodadas/resultado-muse-{tarefa}.json na branch da semente. "
-                        "O push do resultado retoma a rodada."
-                    ),
-                },
-                ensure_ascii=False,
-                indent=1,
-            ),
-            encoding="utf-8",
+        texto = json.dumps(
+            {
+                "tarefa": tarefa,
+                "dados": normalizar_estrutura(dados),
+                "instrucoes": (
+                    "Execute a tarefa, prove na fonte, e grave o resultado em "
+                    f"rodadas/resultado-muse-{tarefa}.json na branch da semente. "
+                    "O push do resultado retoma a rodada."
+                ),
+            },
+            ensure_ascii=False,
+            indent=1,
         )
+        # Gravacao atomica (rodada 012): temporario de nome unico na
+        # mesma pasta, fsync e os.replace; OSError vira ErroAdaptador
+        # e nenhum pacote truncado fica para a ponte ler.
+        temporario = None
+        try:
+            descritor, temporario = tempfile.mkstemp(
+                prefix=".pacote-muse-", suffix=".tmp", dir=self.pasta
+            )
+            with os.fdopen(descritor, "w", encoding="utf-8") as arquivo:
+                arquivo.write(texto)
+                arquivo.flush()
+                os.fsync(arquivo.fileno())
+            os.replace(temporario, pacote)
+            temporario = None
+        except OSError as exc:
+            raise ErroAdaptador(
+                f"pacote da tarefa {tarefa} nao pode ser gravado: {exc}"
+            ) from exc
+        finally:
+            if temporario is not None:
+                try:
+                    os.unlink(temporario)
+                except OSError:
+                    pass
         raise AguardandoMuse(tarefa, pacote)
 
     def construir(self, semente: dict, desenho: dict, interpelacao: dict) -> dict:

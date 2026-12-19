@@ -30,13 +30,34 @@ Endurecimento da rodada 011 (escapes E18 a E22):
   trazer a saída registrada. Formato sozinho não vale como acerto.
 - Registrar ficha existente só troca o campo informado: licença omitida
   preserva a anterior, e o histórico nunca é tocado pelo registro.
+
+Endurecimento da rodada 012 (escapes E23 a E25, regra 21 do desenho):
+- Reler antes de gravar não é trava: toda escrita roda dentro de uma
+  seção crítica única (ler, decidir, gravar) sob trava exclusiva
+  fcntl.flock num arquivo de trava ao lado do JSON, com prazo de
+  espera; estourado o prazo, ErroBiblioteca. Sem fcntl, a escrita
+  falha fechada: nunca grava sem trava.
+- O arquivo temporário tem nome único por gravação (tempfile.mkstemp
+  na mesma pasta), com fsync antes do os.replace e remoção em
+  qualquer falha. Todo OSError de gravação e de leitura vira
+  ErroBiblioteca encadeado; memória e disco seguem como estavam.
+- Leitura que alimenta aviso ou decisão (atrasos, escolher) relê o
+  disco antes de calcular: instância antiga enxerga empréstimo e
+  acerto gravados por outra.
 """
 import copy
 import json
 import os
 import re
+import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:  # ambiente sem fcntl: escrita falha fechada
+    fcntl = None
 
 # Formato fechado da evidência, somente caracteres ASCII e fim de texto
 # absoluto (\\Z, nunca $): quebra de linha final e dígito fora do ASCII
@@ -132,8 +153,19 @@ def _validar_forma(dados, caminho):
 
 
 class Biblioteca:
-    def __init__(self, caminho, raiz=None):
+    def __init__(self, caminho, raiz=None, espera_trava=5.0):
         self.caminho = caminho
+        # Prazo de espera pela trava de escrita, em segundos. Quem
+        # não consegue a trava dentro do prazo recusa com
+        # ErroBiblioteca em vez de gravar por cima de outra escrita.
+        if isinstance(espera_trava, bool) or not isinstance(
+            espera_trava, (int, float)
+        ) or espera_trava < 0:
+            raise ErroBiblioteca(
+                f"espera_trava precisa ser numero maior ou igual a zero; "
+                f"recebido: {espera_trava!r}"
+            )
+        self.espera_trava = float(espera_trava)
         # Raiz da árvore onde a evidência arquivo:linha é conferida.
         # Configurável para teste; o padrão é a raiz do repositório,
         # um nível acima deste módulo (prototipo/).
@@ -143,6 +175,60 @@ class Biblioteca:
             else Path(__file__).resolve().parents[1]
         )
         self.dados = self._ler_disco()
+
+    def _adquirir_trava(self):
+        """Trava exclusiva de escrita (escape E23): fcntl.flock num
+        arquivo de trava ao lado do JSON, mantido aberto durante a
+        seção crítica inteira. flock separa duas instâncias no
+        mesmo processo; lockf não separaria. A espera tem prazo
+        (espera_trava, tentativa LOCK_NB em laço curto); estourado
+        o prazo, ErroBiblioteca. Sem fcntl, falha fechado."""
+        if fcntl is None:
+            raise ErroBiblioteca(
+                "ambiente sem fcntl: escrita recusada, nunca gravar sem trava"
+            )
+        pasta = os.path.dirname(self.caminho)
+        try:
+            if pasta:
+                os.makedirs(pasta, exist_ok=True)
+            descritor = os.open(
+                self.caminho + ".lock", os.O_CREAT | os.O_RDWR, 0o644
+            )
+        except OSError as erro:
+            raise ErroBiblioteca(
+                f"arquivo de trava nao pode ser aberto: {erro}"
+            ) from erro
+        prazo = time.monotonic() + self.espera_trava
+        while True:
+            try:
+                fcntl.flock(descritor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return descritor
+            except OSError as erro:
+                if time.monotonic() >= prazo:
+                    os.close(descritor)
+                    raise ErroBiblioteca(
+                        "trava da biblioteca ocupada por outra escrita; "
+                        f"espera de {self.espera_trava} segundos estourada"
+                    ) from erro
+                time.sleep(0.01)
+
+    @staticmethod
+    def _soltar_trava(descritor):
+        try:
+            fcntl.flock(descritor, fcntl.LOCK_UN)
+        except OSError:
+            pass
+        os.close(descritor)
+
+    def _secao_critica(self, operacao):
+        """Roda a operação de escrita inteira (ler, decidir, gravar)
+        sob a trava: nenhuma outra instância lê nem grava no meio
+        da janela entre a leitura e a gravação (escape E23)."""
+        descritor = self._adquirir_trava()
+        try:
+            return operacao()
+        finally:
+            self._soltar_trava(descritor)
 
     def _ler_disco(self):
         if not os.path.exists(self.caminho):
@@ -162,14 +248,36 @@ class Biblioteca:
 
     def _persistir(self, novos_dados):
         """Grava o novo estado e só então troca a memória. Se a gravação
-        falhar, memória e disco ficam como estavam (escape E19)."""
-        pasta = os.path.dirname(self.caminho)
-        if pasta:
+        falhar, memória e disco ficam como estavam (escape E19). O
+        temporário tem nome único por gravação, com fsync antes do
+        os.replace e remoção em qualquer falha; todo OSError vira
+        ErroBiblioteca encadeado, nunca exceção crua (escape E24)."""
+        pasta = os.path.dirname(self.caminho) or "."
+        temporario = None
+        try:
             os.makedirs(pasta, exist_ok=True)
-        tmp = self.caminho + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(novos_dados, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, self.caminho)
+            descritor, temporario = tempfile.mkstemp(
+                prefix=os.path.basename(self.caminho) + ".",
+                suffix=".tmp",
+                dir=pasta,
+            )
+            os.close(descritor)
+            with open(temporario, "w", encoding="utf-8") as f:
+                json.dump(novos_dados, f, ensure_ascii=False, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(temporario, self.caminho)
+            temporario = None
+        except OSError as erro:
+            raise ErroBiblioteca(
+                f"gravacao da biblioteca falhou: {erro}"
+            ) from erro
+        finally:
+            if temporario is not None:
+                try:
+                    os.unlink(temporario)
+                except OSError:
+                    pass
         self.dados = novos_dados
 
     def _base_para_escrita(self):
@@ -197,6 +305,13 @@ class Biblioteca:
             _texto(origem, "origem", vazio_ok=True)
         if licenca is not None:
             _texto(licenca, "licenca", vazio_ok=True)
+        return self._secao_critica(
+            lambda: self._registrar_ficha_na_trava(
+                codigo, categoria, origem, licenca
+            )
+        )
+
+    def _registrar_ficha_na_trava(self, codigo, categoria, origem, licenca):
         dados = self._base_para_escrita()
         ficha = dados["fichas"].get(codigo)
         if ficha is None:
@@ -223,12 +338,18 @@ class Biblioteca:
         return self.dados["fichas"][codigo]
 
     def _emprestimo_aberto(self, codigo):
-        return self._aberto_em(self.dados, codigo)
+        # Leitura que alimenta decisão relê o disco (escape E25).
+        return self._aberto_em(self._ler_disco(), codigo)
 
     def emprestar(self, codigo, executora, rodada):
         _texto(codigo, "codigo")
         _texto(executora, "executora")
         _inteiro(rodada, "rodada")
+        return self._secao_critica(
+            lambda: self._emprestar_na_trava(codigo, executora, rodada)
+        )
+
+    def _emprestar_na_trava(self, codigo, executora, rodada):
         dados = self._base_para_escrita()
         if codigo not in dados["fichas"]:
             raise ErroBiblioteca(f"ficha desconhecida: {codigo}")
@@ -297,6 +418,13 @@ class Biblioteca:
             raise ErroBiblioteca(f"resultado invalido: {resultado}")
         _texto(aplicacao, "aplicacao", vazio_ok=True)
         self._conferir_evidencia(evidencia)
+        return self._secao_critica(
+            lambda: self._devolver_na_trava(
+                codigo, resultado, aplicacao, evidencia
+            )
+        )
+
+    def _devolver_na_trava(self, codigo, resultado, aplicacao, evidencia):
         dados = self._base_para_escrita()
         if codigo not in dados["fichas"]:
             raise ErroBiblioteca(f"ficha desconhecida: {codigo}")
@@ -323,8 +451,12 @@ class Biblioteca:
         return aberto
 
     def atrasos(self, rodada_atual):
-        """Empréstimos abertos de rodadas anteriores à atual."""
+        """Empréstimos abertos de rodadas anteriores à atual. Relê o
+        disco antes de calcular (escape E25): o aviso ao dono não
+        pode sumir porque esta instância nasceu antes do empréstimo
+        de outra."""
         _inteiro(rodada_atual, "rodada_atual")
+        self.dados = self._ler_disco()
         return [
             e
             for e in self.dados["emprestimos"]
@@ -332,8 +464,11 @@ class Biblioteca:
         ]
 
     def escolher(self, categoria):
-        """Fichas da categoria ordenadas por uso provado."""
+        """Fichas da categoria ordenadas por uso provado. Relê o disco
+        antes de ordenar (escape E25): a ordem de uso provado não
+        fica velha na memória desta instância."""
         _texto(categoria, "categoria", vazio_ok=True)
+        self.dados = self._ler_disco()
         fichas = [
             f for f in self.dados["fichas"].values() if f["categoria"] == categoria
         ]

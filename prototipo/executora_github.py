@@ -30,6 +30,9 @@ from __future__ import annotations
 
 import json
 import os
+import ast
+import importlib.util
+import re
 import subprocess
 import sys
 import urllib.error
@@ -83,6 +86,14 @@ MODELOS = (
 CAMINHOS_PROIBIDOS = (".github/workflows/", "kernel/porteiro.py")
 REGISTRO = "prototipo/rodadas/registro-escritas.jsonl"
 REPOSITORIO = os.environ.get("GITHUB_REPOSITORY", "gazzire/fusion")
+
+
+def _carregar(nome, arquivo):
+    spec = importlib.util.spec_from_file_location(
+        nome, Path(__file__).resolve().parent / arquivo)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
 
 
 class ErroExecutora(Exception):
@@ -163,7 +174,7 @@ def validar_caminhos(arquivos):
                     "caminho proibido para a executora: %s" % caminho)
 
 
-def interpretar_resposta(texto):
+def interpretar_resposta(texto, escopo=None):
     if not isinstance(texto, str) or not texto.strip():
         raise ErroExecutora("resposta do modelo vazia")
     try:
@@ -180,6 +191,12 @@ def interpretar_resposta(texto):
         if not isinstance(conteudo, str):
             raise ErroExecutora("conteúdo não textual em %s" % caminho)
     validar_caminhos(list(arquivos))
+    if escopo is not None:
+        fora = _carregar("_escopo_plano", "escopo_positivo_plano.py") \
+            .conferir_escrita(list(arquivos), escopo)
+        if fora:
+            raise ErroExecutora("escrita fora do escopo do plano: %s"
+                                % ", ".join(sorted(fora)))
     return arquivos, resultado
 
 
@@ -205,7 +222,7 @@ def rodar_testes(raiz=RAIZ, executar=None):
 
 
 def montar_mensagens(pacote, estado, desenho, falha_anterior=None,
-                     arquivos_anteriores=None):
+                     arquivos_anteriores=None, plano=None):
     instrucao = (
         "Você é a executora do FUSION. Construa exatamente o que o "
         "pacote pede, sem sair do escopo. Responda somente JSON no "
@@ -222,6 +239,15 @@ def montar_mensagens(pacote, estado, desenho, falha_anterior=None,
                 % (json.dumps(pacote, ensure_ascii=False)[:8000],
                    json.dumps(estado, ensure_ascii=False)[:2000],
                    desenho[:8000]))
+    if plano:
+        contexto += ("\n\nPLANO APROVADO (escreva somente estes arquivos "
+                     "e inclua os testes de aceitação nomeados):\n"
+                     + json.dumps({"arquivos": plano["arquivos"],
+                                   "testes_aceitacao":
+                                   plano["testes_aceitacao"],
+                                   "invariantes": plano["invariantes"],
+                                   "ordem": plano["ordem"]},
+                                  ensure_ascii=False)[:4000])
     mensagens = [{"role": "system", "content": instrucao},
                  {"role": "user", "content": contexto}]
     if falha_anterior:
@@ -310,21 +336,67 @@ def saude_modelos(ambiente=None, abrir=None):
     return tuple(saudaveis)
 
 
+def rodar_aceitacao(plano, raiz=RAIZ, executar=None):
+    """Roda os testes de aceitação do plano. Teste ausente conta falha."""
+    executar = subprocess.run if executar is None else executar
+    arquivos = sorted({t["arquivo"] for t in plano["testes_aceitacao"]})
+    for teste in plano["testes_aceitacao"]:
+        alvo = raiz / teste["arquivo"]
+        texto = alvo.read_text(encoding="utf-8") if alvo.is_file() else ""
+        if not re.search(r"def %s\(" % re.escape(teste["id"]), texto):
+            return False, ("teste de aceitação do plano ausente: %s em %s"
+                           % (teste["id"], teste["arquivo"]))
+    processo = executar(
+        [sys.executable, "-m", "unittest", *arquivos],
+        cwd=str(raiz), capture_output=True, text=True, timeout=900)
+    saida = (processo.stdout or "") + (processo.stderr or "")
+    return processo.returncode == 0, saida[-3000:]
+
+
+def _conferir_construcao(plano, raiz, executar):
+    if plano:
+        ok, saida = rodar_aceitacao(plano, raiz=raiz, executar=executar)
+        if not ok:
+            return False, "TESTES DE ACEITACAO DO PLANO FALHARAM:\n" + saida
+    return rodar_testes(raiz=raiz, executar=executar)
+
+
 def construir(pacote, estado, desenho, ambiente=None, abrir=None,
-              raiz=RAIZ, executar=None):
+              raiz=RAIZ, executar=None, plano=None):
     """Constrói, testa, repara uma vez se preciso. Devolve
     (arquivos_aplicados, resultado, modelo, testes_ok, saida)."""
+    escopo = None
+    if plano:
+        escopo = _carregar("_plano", "engenharia_plano.py").escopo_do_plano(plano)
     saudaveis = saude_modelos(ambiente=ambiente, abrir=abrir)
     if not saudaveis:
         raise ErroExecutora("nenhum modelo saudável no teste de saúde")
     tentativas_interpretacao = []
     melhor_falha = None
+    originais = {}
+
+    def _guardar_originais(arquivos):
+        for caminho in arquivos:
+            if caminho not in originais:
+                alvo = raiz / caminho
+                originais[caminho] = (alvo.read_bytes()
+                                      if alvo.exists() else None)
+
+    def _restaurar_originais():
+        for caminho, conteudo in originais.items():
+            alvo = raiz / caminho
+            if conteudo is None:
+                if alvo.exists():
+                    alvo.unlink()
+            else:
+                alvo.parent.mkdir(parents=True, exist_ok=True)
+                alvo.write_bytes(conteudo)
     for entrada in saudaveis:
         falha = None
         arquivos_anteriores = None
         for tentativa in (1, 2, 3):
             mensagens = montar_mensagens(pacote, estado, desenho, falha,
-                                         arquivos_anteriores)
+                                         arquivos_anteriores, plano=plano)
             try:
                 modelo, texto = chamar_modelo(mensagens, ambiente=ambiente,
                                               abrir=abrir, modelos=(entrada,))
@@ -332,7 +404,7 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
                 tentativas_interpretacao.append(f"{entrada[0]}: {exc}")
                 break
             try:
-                arquivos, resultado = interpretar_resposta(texto)
+                arquivos, resultado = interpretar_resposta(texto, escopo)
             except ErroExecutora as exc:
                 reparo = mensagens + [
                     {"role": "assistant", "content": texto},
@@ -347,14 +419,15 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
                     modelo, texto = chamar_modelo(
                         reparo, ambiente=ambiente, abrir=abrir,
                         modelos=(entrada,))
-                    arquivos, resultado = interpretar_resposta(texto)
+                    arquivos, resultado = interpretar_resposta(texto, escopo)
                 except ErroExecutora as exc2:
                     trecho = " ".join(texto.split())[:200]
                     tentativas_interpretacao.append(
                         f"{modelo}: {exc2} inicio_da_resposta={trecho!r}")
                     break
+            _guardar_originais(arquivos)
             aplicar_arquivos(arquivos, raiz=raiz)
-            ok, saida = rodar_testes(raiz=raiz, executar=executar)
+            ok, saida = _conferir_construcao(plano, raiz, executar)
             if ok:
                 return arquivos, resultado, modelo, True, saida
             falha = saida
@@ -365,9 +438,112 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
                     f"{modelo}: testes reprovados após três tentativas")
                 break
     if melhor_falha is not None:
-        return melhor_falha
+        # Impedimento do empurrao com testes reprovados: a construcao que
+        # reprova nos testes nao entra no ramo. Os arquivos voltam ao
+        # estado anterior e so o resultado declara a falha.
+        _restaurar_originais()
+        _arquivos, resultado, modelo, _ok, saida = melhor_falha
+        resultado = dict(resultado)
+        resultado["construcao_nao_gravada"] = (
+            "testes reprovados apos todas as tentativas; nenhum arquivo "
+            "de codigo foi gravado")
+        return {}, resultado, modelo, False, saida
     raise ErroExecutora("nenhum modelo entregou construção interpretável: "
                         + " | ".join(tentativas_interpretacao))
+
+
+NOMES_RECUSA = {"SimboloInexistente": "simbolo_inexistente",
+                "PacoteSemTarefa": "pacote_sem_tarefa",
+                "PacoteSemFugas": "pacote_sem_fugas_declaradas",
+                "FichaInvalida": "ficha_invalida",
+                "TarefaInvalida": "tarefa_invalida",
+                "PacoteInvalido": "pacote_invalido"}
+
+
+def pacote_de_engenharia(pacote):
+    """Traduz o pacote da rodada para o pacote da Engenharia. Fugas são os
+    escapes; arquivos e símbolos vêm das evidências citadas, ou do
+    campo dados.plano quando o pacote o declara."""
+    dados = pacote.get("dados") if isinstance(pacote.get("dados"), dict) else {}
+    declarado = dados.get("plano") if isinstance(dados.get("plano"), dict) else {}
+    escapes = dados.get("escapes") if isinstance(dados.get("escapes"), dict) else {}
+    tarefa = str(pacote.get("tarefa", ""))
+    texto = json.dumps(escapes, ensure_ascii=False)
+    arquivos = sorted({a for a in re.findall(r"[\w./-]+/[\w.-]+\.py", texto)
+                       if not a.startswith("/")})
+    simbolos = sorted({"%s::%s" % par for par in re.findall(
+        r"([\w./-]+\.py)::(\w+)", texto)})
+    slug = re.sub(r"\W+", "_", tarefa).strip("_") or "rodada"
+    instrucoes = pacote.get("instrucoes")
+    problema = (instrucoes if isinstance(instrucoes, str) and instrucoes.strip()
+                else tarefa)
+    tarefas = declarado.get("tarefas")
+    if tarefas is None:
+        tarefas = ([{"id": "t1", "descricao": problema[:300] or tarefa,
+                     "arquivos": arquivos, "simbolos": simbolos}]
+                   if arquivos else [])
+    saida = {"id": slug, "tipo": "correcao" if escapes else "construcao",
+             "problema": problema, "tarefas": tarefas,
+             "fugas": [{"id": k, "descricao": str(v)[:300]}
+                       for k, v in escapes.items()],
+             "invariantes": declarado.get("invariantes") or [
+                 "o resultado declara só o que existe, com evidência",
+                 "nunca altera fluxos nem kernel/porteiro.py"],
+             "limites": declarado.get("limites") or [],
+             "arquivo_testes": declarado.get("arquivo_testes")
+             or "testes/test_aceitacao_%s.py" % slug}
+    return saida
+
+
+def simbolos_reais(raiz=RAIZ):
+    reais = []
+    for pasta in ("prototipo", "kernel"):
+        for arquivo in sorted((raiz / pasta).glob("*.py")):
+            try:
+                arvore = ast.parse(arquivo.read_text(encoding="utf-8"))
+            except (SyntaxError, ValueError, OSError):
+                continue
+            for no in arvore.body:
+                if isinstance(no, (ast.FunctionDef, ast.AsyncFunctionDef,
+                                   ast.ClassDef)):
+                    reais.append("%s/%s::%s" % (pasta, arquivo.name, no.name))
+    return reais
+
+
+def fichas_da_biblioteca(problema, raiz=RAIZ):
+    """Fichas devolvidas pela ponte. Índice ausente ou fora do formato
+    não inventa ficha: devolve lista vazia e o plano marca a lacuna."""
+    try:
+        ponte = _carregar("_ponte", "biblioteca_ponte.py")
+        indice = ponte.carregar_indice(raiz / "prototipo/dados/fichas.json")
+        return [c["ficha"] for c in
+                ponte.buscar_por_problema(indice, problema, 3)]
+    except Exception:  # índice inutilizável: vira lacuna, nunca ficha inventada
+        return []
+
+
+def planejar(pacote, raiz=RAIZ):
+    """Monta e confere o plano. Devolve (plano, recusas); plano é None
+    quando a montagem recusa. Plano com recusas não constrói."""
+    eng = _carregar("_plano", "engenharia_plano.py")
+    pacote_eng = pacote_de_engenharia(pacote)
+    fichas = fichas_da_biblioteca(pacote_eng["problema"], raiz=raiz)
+    reais = simbolos_reais(raiz=raiz)
+    try:
+        plano = eng.montar_plano(pacote_eng, fichas, reais)
+    except eng.PlanoErro as exc:
+        nome = NOMES_RECUSA.get(type(exc).__name__, type(exc).__name__.lower())
+        return None, [{"recusa": nome, "detalhe": str(exc)}]
+    recusas = eng.conferir_plano(plano, fichas, reais)
+    return (plano if not recusas else None), recusas
+
+
+def resumo_do_plano(plano, recusas):
+    if plano is None:
+        return {"aprovado": False, "recusas": recusas}
+    return {"aprovado": True, "recusas": [], "arquivos": plano["arquivos"],
+            "fichas": plano["fichas"], "lacunas": plano["lacunas"],
+            "testes_aceitacao": [t["id"] for t in plano["testes_aceitacao"]]}
 
 
 def cabeca_atual(raiz=RAIZ, executar=None):
@@ -412,8 +588,20 @@ def main():
     if caminho_resultado.exists():
         print("resultado já existe para %s; nada a construir" % tarefa)
         return 0
+    plano, recusas = planejar(pacote)
+    if plano is None:
+        # plano reprovado não constrói: o resultado declara a recusa nomeada
+        gravar_resultado_e_registrar(
+            tarefa, {}, {"construido": [], "testes": "plano reprovado: "
+                         "nada foi construído",
+                         "plano": resumo_do_plano(None, recusas)},
+            "nenhum", False, "plano reprovado")
+        print("plano reprovado: %s" % ", ".join(r["recusa"] for r in recusas))
+        return 0
     arquivos, resultado, modelo, ok, saida = construir(
-        pacote, estado, desenho)
+        pacote, estado, desenho, plano=plano)
+    resultado = dict(resultado)
+    resultado["plano"] = resumo_do_plano(plano, [])
     gravar_resultado_e_registrar(tarefa, arquivos, resultado, modelo,
                                  ok, saida)
     print("construção gravada; testes_ok=%s modelo=%s" % (ok, modelo))

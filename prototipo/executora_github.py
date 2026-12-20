@@ -1,0 +1,249 @@
+"""Executora dentro do GitHub: constrói o pacote da rodada sem sair
+do repositório, escrevendo somente pela porta do Porteiro.
+
+Substitui a construção que antes nascia fora do GitHub. A executora
+roda como trabalho do fluxo do repositório, com a credencial efêmera
+do próprio repositório: nenhuma escrita dela passa por conector
+externo, nenhuma gera cartão de aprovação humana.
+
+Fluxo:
+1. Lê o pacote da rodada, o estado e o desenho oficial.
+2. Pede a construção a um modelo gratuito (cadeia de reserva:
+   Groq, Mistral, OpenRouter), com saída estrita em JSON.
+3. Valida os caminhos: dentro do repositório, fora dos fluxos e
+   fora do próprio Porteiro. A porta não se reescreve.
+4. Aplica os arquivos, roda a suíte de testes; falha gera uma
+   rodada de reparo com a saída da falha; segunda falha vira
+   resultado declarado de falha, nunca construção quebrada empurrada
+   como pronta.
+5. Grava o resultado, registra a escrita no Porteiro e grava tudo
+   com a identidade do robô do repositório.
+6. Dispara o julgamento pelo evento de disparo manual do fluxo do
+   ciclo, porque gravação feita com a credencial do repositório não
+   dispara fluxo de pedido de fusão sozinha.
+
+Somente biblioteca padrão. Chaves vêm do ambiente (segredos do
+repositório), nunca do código.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ / "kernel"))
+
+import porteiro  # noqa: E402
+
+MODELOS = (
+    ("groq", "GROQ_API_KEY",
+     "https://api.groq.com/openai/v1/chat/completions",
+     "llama-3.3-70b-versatile"),
+    ("mistral", "MISTRAL_API_KEY",
+     "https://api.mistral.ai/v1/chat/completions",
+     "mistral-small-latest"),
+    ("openrouter", "OPENROUTER_API_KEY",
+     "https://openrouter.ai/api/v1/chat/completions",
+     "meta-llama/llama-3.3-70b-instruct:free"),
+)
+
+CAMINHOS_PROIBIDOS = (".github/workflows/", "kernel/porteiro.py")
+REGISTRO = "prototipo/rodadas/registro-escritas.jsonl"
+REPOSITORIO = os.environ.get("GITHUB_REPOSITORY", "gazzire/fusion")
+
+
+class ErroExecutora(Exception):
+    pass
+
+
+def _abrir_padrao(url, dados, cabecalhos):
+    pedido = urllib.request.Request(url, data=dados, headers=cabecalhos,
+                                    method="POST")
+    with urllib.request.urlopen(pedido, timeout=120) as resposta:
+        return resposta.status, resposta.read().decode("utf-8")
+
+
+def chamar_modelo(mensagens, ambiente=None, abrir=None):
+    """Chama o primeiro modelo gratuito que responder. Devolve
+    (nome_do_modelo, texto). Sem chave ou sem resposta: ErroExecutora
+    nomeando cada tentativa."""
+    ambiente = os.environ if ambiente is None else ambiente
+    abrir = _abrir_padrao if abrir is None else abrir
+    tentativas = []
+    for nome, variavel, url, modelo in MODELOS:
+        chave = ambiente.get(variavel, "")
+        if not chave:
+            tentativas.append("%s: sem chave" % nome)
+            continue
+        corpo = json.dumps({
+            "model": modelo,
+            "messages": mensagens,
+            "temperature": 0.2,
+            "response_format": {"type": "json_object"},
+        }).encode("utf-8")
+        cabecalhos = {"Authorization": "Bearer " + chave,
+                      "Content-Type": "application/json"}
+        try:
+            estado, texto = abrir(url, corpo, cabecalhos)
+        except (urllib.error.HTTPError, OSError) as erro:
+            tentativas.append("%s: %s" % (nome, erro))
+            continue
+        if estado != 200:
+            tentativas.append("%s: resposta %s" % (nome, estado))
+            continue
+        try:
+            dados = json.loads(texto)
+            conteudo = dados["choices"][0]["message"]["content"]
+        except (ValueError, KeyError, IndexError, TypeError):
+            tentativas.append("%s: resposta ilegível" % nome)
+            continue
+        return nome, conteudo
+    raise ErroExecutora("nenhum modelo respondeu: "
+                        + "; ".join(tentativas))
+
+
+def validar_caminhos(arquivos):
+    for caminho in arquivos:
+        if caminho.startswith("/") or ".." in Path(caminho).parts:
+            raise ErroExecutora("caminho fora do repositório: %s"
+                                % caminho)
+        for proibido in CAMINHOS_PROIBIDOS:
+            if caminho == proibido or caminho.startswith(proibido):
+                raise ErroExecutora(
+                    "caminho proibido para a executora: %s" % caminho)
+
+
+def interpretar_resposta(texto):
+    try:
+        dados = json.loads(texto)
+    except ValueError:
+        raise ErroExecutora("resposta do modelo não é JSON válido")
+    arquivos = dados.get("arquivos")
+    resultado = dados.get("resultado")
+    if not isinstance(arquivos, dict) or not arquivos:
+        raise ErroExecutora("resposta sem arquivos de construção")
+    if not isinstance(resultado, dict):
+        raise ErroExecutora("resposta sem resultado da rodada")
+    for caminho, conteudo in arquivos.items():
+        if not isinstance(conteudo, str):
+            raise ErroExecutora("conteúdo não textual em %s" % caminho)
+    validar_caminhos(list(arquivos))
+    return arquivos, resultado
+
+
+def aplicar_arquivos(arquivos, raiz=RAIZ):
+    for caminho, conteudo in arquivos.items():
+        destino = raiz / caminho
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_text(conteudo, encoding="utf-8")
+
+
+def rodar_testes(raiz=RAIZ, executar=None):
+    executar = subprocess.run if executar is None else executar
+    processo = executar(
+        [sys.executable, "-m", "unittest", "discover", "-s", "testes"],
+        cwd=str(raiz), capture_output=True, text=True, timeout=900)
+    saida = (processo.stdout or "") + (processo.stderr or "")
+    return processo.returncode == 0, saida[-4000:]
+
+
+def montar_mensagens(pacote, estado, desenho, falha_anterior=None):
+    instrucao = (
+        "Você é a executora do FUSION. Construa exatamente o que o "
+        "pacote pede, sem sair do escopo. Responda somente JSON no "
+        "formato {\"arquivos\": {\"caminho\": \"conteúdo completo\"}, "
+        "\"resultado\": {\"construido\": [\"item com evidência "
+        "arquivo::simbolo#impressão ou arquivo:linha\"], "
+        "\"testes\": \"resumo\"}}. Caminhos relativos ao repositório. "
+        "Nunca altere fluxos nem kernel/porteiro.py.")
+    contexto = ("PACOTE:\n%s\n\nESTADO:\n%s\n\nDESENHO (trecho):\n%s"
+                % (json.dumps(pacote, ensure_ascii=False)[:8000],
+                   json.dumps(estado, ensure_ascii=False)[:2000],
+                   desenho[:8000]))
+    mensagens = [{"role": "system", "content": instrucao},
+                 {"role": "user", "content": contexto}]
+    if falha_anterior:
+        mensagens.append({"role": "user", "content":
+                          "A construção anterior falhou nos testes. "
+                          "Saída da falha:\n" + falha_anterior
+                          + "\nCorrija e responda o JSON completo "
+                            "de novo."})
+    return mensagens
+
+
+def construir(pacote, estado, desenho, ambiente=None, abrir=None,
+              raiz=RAIZ, executar=None):
+    """Constrói, testa, repara uma vez se preciso. Devolve
+    (arquivos_aplicados, resultado, modelo, testes_ok, saida)."""
+    falha = None
+    for tentativa in (1, 2):
+        mensagens = montar_mensagens(pacote, estado, desenho, falha)
+        modelo, texto = chamar_modelo(mensagens, ambiente=ambiente,
+                                      abrir=abrir)
+        arquivos, resultado = interpretar_resposta(texto)
+        aplicar_arquivos(arquivos, raiz=raiz)
+        ok, saida = rodar_testes(raiz=raiz, executar=executar)
+        if ok:
+            return arquivos, resultado, modelo, True, saida
+        falha = saida
+    return arquivos, resultado, modelo, False, saida
+
+
+def cabeca_atual(raiz=RAIZ, executar=None):
+    executar = subprocess.run if executar is None else executar
+    processo = executar(["git", "rev-parse", "HEAD"], cwd=str(raiz),
+                        capture_output=True, text=True, timeout=60)
+    return processo.stdout.strip()
+
+
+def gravar_resultado_e_registrar(tarefa, arquivos, resultado, modelo,
+                                 testes_ok, saida_testes,
+                                 ambiente=None, abrir_porteiro=None,
+                                 raiz=RAIZ, executar=None):
+    resultado = dict(resultado)
+    resultado["executora"] = "executora-github"
+    resultado["modelo"] = modelo
+    resultado["testes_ok"] = testes_ok
+    resultado["saida_testes"] = saida_testes[-1000:]
+    caminho_resultado = ("prototipo/rodadas/resultado-muse-%s.json"
+                         % tarefa)
+    (raiz / caminho_resultado).write_text(
+        json.dumps(resultado, ensure_ascii=False, indent=2),
+        encoding="utf-8")
+    escritos = sorted(list(arquivos) + [caminho_resultado, REGISTRO])
+    porteiro.registrar_escrita(
+        raiz / REGISTRO, REPOSITORIO, "executora-github", escritos,
+        cabeca_atual(raiz=raiz, executar=executar),
+        ambiente=ambiente, abrir=abrir_porteiro)
+    return caminho_resultado
+
+
+def main():
+    pacote = json.loads((RAIZ / "prototipo/rodadas/pacote-muse.json")
+                        .read_text(encoding="utf-8"))
+    estado = json.loads((RAIZ / "prototipo/rodadas/estado.json")
+                        .read_text(encoding="utf-8"))
+    desenho = (RAIZ / "FUSION-DESENHO-OFICIAL.md").read_text(
+        encoding="utf-8")
+    tarefa = pacote["tarefa"]
+    caminho_resultado = (RAIZ / ("prototipo/rodadas/resultado-muse-%s.json"
+                                 % tarefa))
+    if caminho_resultado.exists():
+        print("resultado já existe para %s; nada a construir" % tarefa)
+        return 0
+    arquivos, resultado, modelo, ok, saida = construir(
+        pacote, estado, desenho)
+    gravar_resultado_e_registrar(tarefa, arquivos, resultado, modelo,
+                                 ok, saida)
+    print("construção gravada; testes_ok=%s modelo=%s" % (ok, modelo))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

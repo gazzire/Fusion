@@ -42,12 +42,12 @@ sys.path.insert(0, str(RAIZ / "kernel"))
 import porteiro  # noqa: E402
 
 MODELOS = (
-    ("openrouter-glm", "OPENROUTER_API_KEY",
-     "https://openrouter.ai/api/v1/chat/completions",
-     "z-ai/glm-5.3:free"),
     ("openrouter-nemotron", "OPENROUTER_API_KEY",
      "https://openrouter.ai/api/v1/chat/completions",
      "nvidia/nemotron-3-ultra-550b-a55b:free"),
+    ("openrouter-glm", "OPENROUTER_API_KEY",
+     "https://openrouter.ai/api/v1/chat/completions",
+     "z-ai/glm-5.3:free"),
     ("groq", "GROQ_API_KEY",
      "https://api.groq.com/openai/v1/chat/completions",
      "llama-3.3-70b-versatile"),
@@ -107,9 +107,12 @@ def chamar_modelo(mensagens, ambiente=None, abrir=None):
             continue
         try:
             dados = json.loads(texto)
-            conteudo = dados["choices"][0]["message"]["content"]
-        except (ValueError, KeyError, IndexError, TypeError):
+            conteudo = dados["choices"][0]["message"].get("content")
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError):
             tentativas.append("%s: resposta ilegível" % nome)
+            continue
+        if not isinstance(conteudo, str) or not conteudo.strip():
+            tentativas.append("%s: conteúdo vazio" % nome)
             continue
         return nome, conteudo
     raise ErroExecutora("nenhum modelo respondeu: "
@@ -128,9 +131,11 @@ def validar_caminhos(arquivos):
 
 
 def interpretar_resposta(texto):
+    if not isinstance(texto, str) or not texto.strip():
+        raise ErroExecutora("resposta do modelo vazia")
     try:
         dados = json.loads(texto)
-    except ValueError:
+    except (ValueError, TypeError):
         raise ErroExecutora("resposta do modelo não é JSON válido")
     arquivos = dados.get("arquivos")
     resultado = dados.get("resultado")

@@ -189,3 +189,4 @@ jobs:
                nunca toque no repositorio da Auditoria Sentinela.
           claude_args: |
             --allowedTools Bash,Read,Write,Edit,Glob,Grep
+            --max-turns 60

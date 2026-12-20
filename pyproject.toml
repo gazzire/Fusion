@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gift-fusion"
+version = "0.1.1"
+description = "Gift FUSION: divergent rounds between artificial intelligences, judged by executable proof"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [{ name = "Andre Luiz Gazire Maia" }]
+dependencies = []
+
+[project.optional-dependencies]
+mcp = ["mcp"]
+
+[project.scripts]
+fusion = "gift_fusion.cli:main"
+
+[tool.setuptools]
+packages = ["gift_fusion"]

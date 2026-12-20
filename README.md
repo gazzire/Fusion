@@ -1,18 +1,16 @@
-# FUSION
+# Gift FUSION
 
-[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-lightgrey)](LICENSE)
+**From idea to delivery in one click.**
 
-FUSION liga três IAs em rodadas divergentes automáticas que se atacam e constroem uma ideia do começo ao fim, a partir de uma semente plantada pelo dono. O portal é o GitHub: a semente vira issue, as rodadas vivem em PR, comentários e checks, e a proteção de branch segura todos, inclusive as IAs.
+[![prova semanal](https://github.com/gazzire/fusion/actions/workflows/prova-semanal.yml/badge.svg)](https://github.com/gazzire/fusion/actions/workflows/prova-semanal.yml)
 
-O diferencial é a [Auditoria Sentinela](https://github.com/gazzire/auditoria-sentinela) dentro do FUSION, como juíza embutida de cada rodada. Debate entre IAs já existe; juiz de código determinístico dentro do processo, não.
+Artificial intelligence makes mistakes when it works alone and unchecked. Gift FUSION was born from that need: intelligences interconnected, checking each other, improving continuously, so the delivery errs less.
 
-## Papéis do trio
+You bring the idea and the need. A team of intelligences works together on it: one builds, another attacks with executable proof, a third questions, and a deterministic judge decides. Only what passes proof reaches you. The library learns from every use: proven patterns return to the shared library, and the team gets better at delivering.
 
-- **Claude pensa:** desenho, arquitetura, ataque fundo de lógica e, no fim, revisão final como divisor de mares para a melhoria.
-- **Gemini interpela:** visão de fora, pergunta o que ninguém perguntou, ataca a premissa antes e depois da construção.
-- **Muse executa e prova:** constrói, roda testes, confere na fonte, opera o GitHub. O ataque dela é reprodução, não opinião.
+Free, MIT licensed, zero required dependencies. A gift to every GitHub user.
 
-Quem executa não aprova o próprio trabalho. As três se atacam, cada uma do seu lugar.
+**Honest status:** this is an early public version. The proof engine, interconnected intelligences judged by executable proof, runs today in this repository. The general library shared by all users and the one-click command are under construction, tracked in the open X-ray of the whole process. Nothing here is presented as finished before its proof exists.
 
 ## A rodada
 
@@ -59,16 +57,7 @@ Pré-requisito: a Auditoria Sentinela em uma pasta local ou instalada. Aponte `F
 cd prototipo
 FUSION_SENTINELA=/caminho/para/auditoria-sentinela python3 motor.py sementes/semente-de-prova.json
 ```
-
-Testes:
-
-```bash
-FUSION_SENTINELA=/caminho/para/auditoria-sentinela python3 -m unittest discover -s testes -v
+pip install gift-fusion
 ```
 
-## Documentos
-
-- [Desenho oficial](FUSION-DESENHO-OFICIAL.md): a especificação aprovada pelo dono.
-- `prototipo/`: motor de rodadas, juiz Sentinela somente leitura, contrato dos adaptadores e semente de prova.
-
-Projeto de André Luiz Gazire Maia ([GAZIRE.inc](https://github.com/gazzire)). Licença [MIT](LICENSE).
+**Weekly proof:** [provas/ULTIMA.md](https://github.com/gazzire/fusion/blob/prova-semanal/provas/ULTIMA.md)

@@ -1,13 +1,13 @@
-# Fixture para teste de hash dourado
-# testes/fixtures/golden.py
+# -*- coding: utf-8 -*-
+"""Fixture para teste de hash golden (E28)."""
 
-def foo():
-    x = 1
-    y = 2
+def funcao_golden(x: int, y: int) -> int:
+    """Função com assinatura e corpo estáveis."""
     return x + y
 
-class Bar:
-    def baz(self):
-        pass
 
-LIMITE = 100
+class ClasseGolden:
+    """Classe para teste de hash."""
+    
+    def metodo_golden(self, valor: str) -> str:
+        return f'valor: {valor}'

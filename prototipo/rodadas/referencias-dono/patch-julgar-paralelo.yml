@@ -1,0 +1,147 @@
+# Trecho substituto do trabalho julgar em .github/workflows/claude-ataca.yml
+# Correcoes sobre a referencia: prova de zero cartao com o token do fluxo;
+# preparacao compartilhada produzida uma vez na base e restaurada somente
+# leitura nos ataques; chave do cache com a cabeca julgada e a impressao
+# da preparacao; cache guarda preparacao, nunca veredito.
+  julgar_base:
+    needs: guarda
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Sem pacote de rodada neste pedido de fusao
+        if: needs.guarda.outputs.atacar != 'true'
+        run: echo "Nenhum resultado de rodada neste pedido de fusao. Julgamento de rodada nao se aplica."
+      - uses: actions/checkout@v4
+        if: needs.guarda.outputs.atacar == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Baixar a Sentinela fixada, somente leitura
+        if: needs.guarda.outputs.atacar == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: gazzire/auditoria-sentinela
+          ref: c143fe7a5218dae7ecba7943617f8678d93538e2
+          path: sentinela
+      - uses: actions/setup-python@v5
+        if: needs.guarda.outputs.atacar == 'true'
+        with:
+          python-version: "3.12"
+      - name: Testes unitarios
+        if: needs.guarda.outputs.atacar == 'true'
+        env:
+          FUSION_SENTINELA: ${{ github.workspace }}/sentinela
+        run: python -m unittest discover -s testes
+      - name: Prova de zero cartao do Porteiro
+        if: needs.guarda.outputs.atacar == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python prototipo/prova_zero_cartao.py
+      - name: Preparacao compartilhada dos ataques
+        if: needs.guarda.outputs.atacar == 'true'
+        env:
+          FUSION_SENTINELA: ${{ github.workspace }}/sentinela
+          FUSION_CACHE_DIR: ${{ github.workspace }}/.fusion_cache
+        run: python prototipo/preparar_cache_juiz.py
+      - name: Guardar preparacao desta cabeca
+        if: needs.guarda.outputs.atacar == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .fusion_cache
+          key: fusion-prep-${{ github.event.pull_request.head.sha || github.sha }}
+
+  julgar_ataques:
+    needs: [guarda, julgar_base]
+    if: needs.guarda.outputs.atacar == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        rodada:
+          - "002"
+          - "003"
+          - "004"
+          - "005"
+          - "006"
+          - "007"
+          - "008"
+          - "009"
+          - "010"
+          - "011"
+          - "012"
+          - "013"
+          - "014"
+          - "015"
+          - "016"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Baixar a Sentinela fixada, somente leitura
+        uses: actions/checkout@v4
+        with:
+          repository: gazzire/auditoria-sentinela
+          ref: c143fe7a5218dae7ecba7943617f8678d93538e2
+          path: sentinela
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restaurar preparacao desta cabeca, somente leitura
+        uses: actions/cache/restore@v4
+        with:
+          path: .fusion_cache
+          key: fusion-prep-${{ github.event.pull_request.head.sha || github.sha }}
+          fail-on-cache-miss: false
+      - name: Executar ataque rodada-${{ matrix.rodada }} com medicao
+        env:
+          FUSION_SENTINELA: ${{ github.workspace }}/sentinela
+          FUSION_CACHE_DIR: ${{ github.workspace }}/.fusion_cache
+          RODADA: ${{ matrix.rodada }}
+        run: |
+          python - <<'EOF'
+          import json, os, subprocess, time
+          from pathlib import Path
+
+          rodada = os.environ["RODADA"]
+          script = f"prototipo/rodadas/rodada-{rodada}-claude-ataque.py"
+          t0 = time.perf_counter()
+          proc = subprocess.run(["python", "-I", script])
+          elapsed_ms = int((time.perf_counter() - t0) * 1000)
+
+          out = {
+              "rodada": f"R{rodada}",
+              "script": script,
+              "veredito": "ok" if proc.returncode == 0 else "falha",
+              "elapsed_ms": elapsed_ms,
+              "falhas_confirmadas": [] if proc.returncode == 0 else [f"exit_code_{proc.returncode}"],
+          }
+          Path(f"resultado-rodada-{rodada}.json").write_text(
+              json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+          )
+          raise SystemExit(proc.returncode)
+          EOF
+      - name: Publicar medicao da rodada
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medicao-rodada-${{ matrix.rodada }}
+          path: resultado-rodada-${{ matrix.rodada }}.json
+
+  julgar:
+    needs: [guarda, julgar_base, julgar_ataques]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fechar veredito consolidado do julgamento
+        run: |
+          if [ "${{ needs.guarda.outputs.atacar }}" != "true" ]; then
+            echo "Nenhum resultado de rodada neste pedido de fusao. Julgamento de rodada nao se aplica."
+            exit 0
+          fi
+          if [ "${{ needs.julgar_base.result }}" != "success" ] || [ "${{ needs.julgar_ataques.result }}" != "success" ]; then
+            echo "FALHA no julgamento: julgar_base=${{ needs.julgar_base.result }} julgar_ataques=${{ needs.julgar_ataques.result }}"
+            exit 1
+          fi
+          echo "Julgamento verde (base + 15 ataques em paralelo)."

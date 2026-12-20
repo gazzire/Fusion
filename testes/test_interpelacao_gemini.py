@@ -247,7 +247,9 @@ class TestInterpelacaoGemini(unittest.TestCase):
             r"^  claude-ataca:\n(.*?)(?=^  \S|\Z)", fluxo, re.S | re.M
         ).group(1)
         condicao = re.search(r"^    if:\s*(.+)$", bloco, re.M).group(1)
-        self.assertIn("always()", condicao)
+        self.assertIn("!cancelled()", condicao)
+        self.assertIn("needs.julgar.result == 'success'", condicao)
+        self.assertNotIn("gemini-interpela", condicao)
 
 
     def servidor_por_acoes(self, lista_de_modelos, acoes_por_modelo, lista_bruta=None):

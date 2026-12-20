@@ -35,11 +35,32 @@ promete, recusa e prova.
 
 ## Fila viva
 
-1. Veredito da rodada doze.
-2. Diagnóstico do agendamento automático do Cão de Guarda.
-3. Escopo positivo declarado no Porteiro.
-4. Primeira construção real da Governanta, com a prova de zero
-   cartão julgando a escrita dela.
-5. Segurança enxuto.
+Ordem mínima até o Degrau 1, uso real do dono, decidida pelo
+dono em 2026-12-20 pelo gargalo de tempo do juiz:
+
+1. Primeira construção real da Governanta: corrigir os escapes
+   E26 a E30 do pacote rodada-017, com a prova de zero cartão
+   julgando a escrita real dela.
+2. Juiz sem repetição: ligar o cache da Etapa 2 na passagem do
+   juiz, desacoplar o ataque 009, provar paridade em 3
+   passagens e baixar o teto de julgar de 150 para 45 minutos.
+3. Escopo positivo declarado no Porteiro: a Governanta só
+   escreve nos arquivos declarados no pacote, com critério de
+   aceitação fechado.
+4. Porteira do vazio nos 2 sentidos: construção vazia reprova
+   e conjunto escondido vazio reprova.
+5. Prova do Degrau 1: uma rodada completa fecha sem cartão,
+   com os limites de cada rodada declarados.
+
+Sequência do Degrau 2, uso real público:
+
 6. Teto de orçamento no Cão de Guarda.
-7. Conjunto escondido real fora da construção.
+7. Segurança enxuto.
+8. Ponte da Biblioteca com o índice real e busca por problema.
+9. Motor dentro do pacote Gift FUSION.
+10. Conjunto escondido real fora da construção e a FUSION
+    provando que constrói a si mesma, até 2 rodadas limpas
+    seguidas com conjunto escondido limpo.
+
+Vereditos podem andar em paralelo na mesma volta de ataque;
+construções andam em pacotes separados, um escritor por vez.

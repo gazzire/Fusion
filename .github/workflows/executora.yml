@@ -1,0 +1,59 @@
+name: FUSION Executora
+
+# A executora constroi dentro do GitHub, escrevendo somente pela
+# porta do Porteiro com a credencial do proprio repositorio.
+# Disparada pelo Cao de Guarda quando ha pacote pendente, ou
+# manualmente. Depois de gravar, dispara o julgamento: gravacao
+# feita com a credencial do repositorio nao dispara fluxo de
+# pedido de fusao sozinha.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: fusion-executora
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  executora:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: semente-001
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Construir o pacote pela porta do Porteiro
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python prototipo/executora_github.py
+      - name: Gravar a construcao com a identidade do robo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "sem construcao nova para gravar"
+          else
+            git commit -m "FUSION: construcao da executora dentro do GitHub"
+            git push origin HEAD:semente-001
+          fi
+      - name: Disparar o julgamento
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -s -X POST \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/actions/workflows/claude-ataca.yml/dispatches \
+            -d '{"ref":"semente-001","inputs":{"forcar_ataque":true}}'

@@ -15,6 +15,7 @@ que só tocam o arquivo de registro.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -53,22 +54,47 @@ def ja_registrada(entradas, pai, arquivos):
 
 
 def registrar(ator, ambiente=None, abrir=None, executar=None, raiz=RAIZ):
+    """Registra toda gravação do robô ainda sem entrada depois da
+    cabeça base declarada no estado. Registro que falhou numa
+    execução é curado na execução seguinte: nenhuma escrita do
+    ciclo fica fora do livro."""
     ambiente = os.environ if ambiente is None else ambiente
-    cabeca, pai, arquivos = gravação_mais_recente(executar=executar)
-    if arquivos == [REGISTRO]:
-        print("gravação mais recente é só o registro; nada a registrar")
+    import json as _json
+    estado = _json.loads((raiz / "prototipo/rodadas/estado.json")
+                         .read_text(encoding="utf-8"))
+    base = estado.get("cabeca_base_zero_cartao")
+    if not base:
+        print("sem cabeça base declarada; nada a registrar")
         return None
     entradas = porteiro.ler_registro(raiz / REGISTRO)
-    if ja_registrada(entradas, pai, arquivos):
-        print("gravação %s já registrada" % cabeca[:7])
-        return None
-    entrada = porteiro.registrar_escrita(
-        raiz / REGISTRO, REPOSITORIO, ator, arquivos, pai,
-        ambiente=ambiente, abrir=abrir,
-        cabeca_validacao=ambiente.get("GITHUB_SHA") or pai)
-    print("escrita registrada: ator %s, gravação %s, %d arquivos"
-          % (ator, cabeca[:7], len(arquivos)))
-    return entrada
+    saida = _git(["log", "--reverse", "--format=%H|%P|%an",
+                  "%s..HEAD" % base], executar=executar)
+    registradas = 0
+    for linha in saida.splitlines():
+        if not linha.strip():
+            continue
+        sha, pais, autor = linha.split("|", 2)
+        if autor not in porteiro.AUTORES_DO_REPOSITORIO:
+            continue
+        arquivos = [l for l in _git(
+            ["show", "--name-only", "--format=", sha],
+            executar=executar).splitlines() if l.strip()]
+        if arquivos == [REGISTRO]:
+            continue
+        pai = pais.split()[0] if pais else ""
+        if ja_registrada(entradas, pai, arquivos):
+            continue
+        entrada = porteiro.registrar_escrita(
+            raiz / REGISTRO, REPOSITORIO, ator, arquivos, pai,
+            ambiente=ambiente, abrir=abrir,
+            cabeca_validacao=ambiente.get("GITHUB_SHA") or pai)
+        entradas.append(entrada)
+        registradas += 1
+        print("escrita registrada: ator %s, gravação %s, %d arquivos"
+              % (ator, sha[:7], len(arquivos)))
+    if not registradas:
+        print("nenhuma escrita sem registro depois da cabeça base")
+    return registradas
 
 
 if __name__ == "__main__":

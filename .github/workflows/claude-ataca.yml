@@ -99,7 +99,7 @@ jobs:
           python -I prototipo/rodadas/rodada-015-claude-ataque.py
           python -I prototipo/rodadas/rodada-016-claude-ataque.py
       - name: Prova de zero cartao do Porteiro
-        if: needs.guarda.outputs.atacar == 'true'
+        if: always() && needs.guarda.outputs.atacar == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python prototipo/prova_zero_cartao.py
@@ -139,7 +139,7 @@ jobs:
 
   claude-ataca:
     needs: [guarda, julgar, gemini-interpela]
-    if: ${{ !cancelled() && needs.guarda.outputs.atacar == 'true' && needs.julgar.result == 'success' }}
+    if: always() && needs.guarda.outputs.atacar == 'true' && needs.julgar.result != 'cancelled' && needs.gemini-interpela.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

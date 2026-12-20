@@ -45,7 +45,9 @@ Endurecimento da rodada 012 (escapes E23 a E25, regra 21 do desenho):
   disco antes de calcular: instância antiga enxerga empréstimo e
   acerto gravados por outra.
 """
+import ast
 import copy
+import hashlib
 import json
 import os
 import re
@@ -63,14 +65,53 @@ except ImportError:  # ambiente sem fcntl: escrita falha fechada
 # absoluto (\\Z, nunca $): quebra de linha final e dígito fora do ASCII
 # não passam. Comando exige a saída registrada depois de "| saida:".
 EVIDENCIA_RE = re.compile(
-    r"^(?:[A-Za-z0-9_./-]+:[0-9]+|comando:[ \t]*\S.*\|[ \t]*saida:[ \t]*\S.*)\Z",
+    r"^(?:[A-Za-z0-9_./-]+:[0-9]+|[A-Za-z0-9_./-]+::[A-Za-z0-9_.]+#[0-9a-f]{64}|comando:[ \t]*\S.*\|[ \t]*saida:[ \t]*\S.*)\Z",
     re.ASCII,
 )
 _ARQUIVO_RE = re.compile(r"^([A-Za-z0-9_./-]+):([0-9]+)\Z", re.ASCII)
+_SIMBOLO_RE = re.compile(r"^([A-Za-z0-9_./-]+)::([A-Za-z0-9_.]+)#([0-9a-f]{64})\Z", re.ASCII)
 _COMANDO_RE = re.compile(
     r"^comando:[ \t]*(\S.*?)[ \t]*\|[ \t]*saida:[ \t]*(\S.*)\Z", re.ASCII
 )
 RESULTADOS = ("funcionou", "falhou")
+
+
+def _simbolos(caminho):
+    """Mapa simbolo -> [(linha, impressao)], caminhada recursiva na arvore.
+
+    Formato novo de evidencia arquivo::simbolo#impressao: a impressao e o
+    sha256 da arvore do simbolo sem atributos, estavel entre versoes e
+    imune a deslocamento de linha. Simbolo repetido devolve todas as
+    linhas para a recusa por ambiguidade.
+    """
+    fonte = caminho.read_text(encoding="utf-8")
+    arvore = ast.parse(fonte)
+    achados = {}
+
+    def registrar(nome, no):
+        impressao = hashlib.sha256(
+            ast.dump(no, include_attributes=False).encode("utf-8")
+        ).hexdigest()
+        achados.setdefault(nome, []).append((no.lineno, impressao))
+
+    def caminhar(no, prefixo=""):
+        for filho in ast.iter_child_nodes(no):
+            if isinstance(filho, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                nome = prefixo + filho.name
+                registrar(nome, filho)
+                caminhar(filho, nome + ".")
+            elif isinstance(filho, ast.Assign) and prefixo == "":
+                for alvo in filho.targets:
+                    if isinstance(alvo, ast.Name):
+                        registrar(alvo.id, filho)
+            elif isinstance(filho, ast.AnnAssign) and prefixo == "":
+                if isinstance(filho.target, ast.Name):
+                    registrar(filho.target.id, filho)
+            else:
+                caminhar(filho, prefixo)
+
+    caminhar(arvore)
+    return achados
 
 
 class ErroBiblioteca(Exception):
@@ -378,8 +419,8 @@ class Biblioteca:
         _texto(evidencia, "evidencia")
         if not EVIDENCIA_RE.match(evidencia):
             raise ErroBiblioteca(
-                "devolucao exige evidencia arquivo:linha ou comando "
-                "executado com saida registrada"
+                "devolucao exige evidencia arquivo::simbolo#impressao, "
+                "arquivo:linha ou comando executado com saida registrada"
             )
         comando = _COMANDO_RE.match(evidencia)
         if comando is not None:
@@ -388,11 +429,40 @@ class Biblioteca:
                     "evidencia de comando exige o comando e a saida registrada"
                 )
             return
+        simbolo = _SIMBOLO_RE.match(evidencia)
+        if simbolo is not None:
+            nome, nome_simbolo, impressao = simbolo.groups()
+            caminho = (self.raiz / nome).resolve()
+            if not caminho.is_relative_to(self.raiz):
+                raise ErroBiblioteca(f"evidencia fora da arvore do repositorio: {nome}")
+            if not caminho.is_file():
+                raise ErroBiblioteca(f"evidencia aponta arquivo inexistente: {nome}")
+            try:
+                achados = _simbolos(caminho)
+            except (OSError, SyntaxError, UnicodeDecodeError) as erro:
+                raise ErroBiblioteca(
+                    f"evidencia nao pode ser conferida em {nome}: {erro}"
+                ) from erro
+            if nome_simbolo not in achados:
+                raise ErroBiblioteca(
+                    f"evidencia aponta simbolo inexistente: {nome}::{nome_simbolo}"
+                )
+            if len(achados[nome_simbolo]) > 1:
+                linhas = [linha for linha, _ in achados[nome_simbolo]]
+                raise ErroBiblioteca(
+                    f"evidencia ambigua: simbolo {nome_simbolo} repetido em "
+                    f"{nome} nas linhas {linhas}"
+                )
+            if achados[nome_simbolo][0][1] != impressao:
+                raise ErroBiblioteca(
+                    f"impressao da evidencia nao confere: {nome}::{nome_simbolo}"
+                )
+            return
         arquivo = _ARQUIVO_RE.match(evidencia)
         if arquivo is None:
             raise ErroBiblioteca(
-                "devolucao exige evidencia arquivo:linha ou comando "
-                "executado com saida registrada"
+                "devolucao exige evidencia arquivo::simbolo#impressao, "
+                "arquivo:linha ou comando executado com saida registrada"
             )
         nome, linha = arquivo.group(1), int(arquivo.group(2))
         caminho = (self.raiz / nome).resolve()

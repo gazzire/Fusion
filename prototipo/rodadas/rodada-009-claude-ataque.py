@@ -153,7 +153,10 @@ registrar(
 # O4: limpeza do temporario em _salvar pode levantar de dentro do except.
 t = pasta()
 caminho = t / "disputas.json"
-reg = disputas.RegistroDisputas(str(caminho))
+# Migracao de evidencia (19/12/2026): a evidencia citada precisa existir;
+# a preparacao cria o arquivo citado e aponta a raiz para a pasta do ataque.
+(t / "x.py").write_text("x = 1\n", encoding="utf-8")
+reg = disputas.RegistroDisputas(str(caminho), raiz=str(t))
 reg.abrir("a", "Claude", "x.py:1", "ok")
 antes = caminho.read_text(encoding="utf-8")
 tipos = []; causas = []

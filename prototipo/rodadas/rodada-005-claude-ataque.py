@@ -233,7 +233,18 @@ except Exception:  # noqa: BLE001
 
 
 def avaliar(cond, guarda_atacar, julgar, gemini):
-    expr = cond.replace("always()", "True").replace("&&", " and ")
+    # Recalibragem do passo 0B em 19/12/2026: o fluxo trocou always() por
+    # !cancelled() com a forma ${{ }}. Os cenarios modelam os resultados
+    # dos trabalhos com a execucao nao cancelada, entao cancelled() vale
+    # False aqui; a protecao segue a mesma: a condicao tem que exigir a
+    # guarda e o julgamento aprovado e nao pode ser anulada pela falha do
+    # Gemini. Condicao que libere sem julgamento, ou que a falha do
+    # Gemini anule, continua confirmando nos cenarios.
+    expr = cond.strip()
+    if expr.startswith("${{") and expr.endswith("}}"):
+        expr = expr[3:-2]
+    expr = expr.replace("always()", "True").replace("cancelled()", "False")
+    expr = expr.replace("&&", " and ").replace("||", " or ").replace("!", " not ")
     expr = re.sub(r"needs\.guarda\.outputs\.atacar\s*==\s*'true'", repr(guarda_atacar == "true"), expr)
     expr = re.sub(r"needs\.julgar\.result\s*==\s*'success'", repr(julgar == "success"), expr)
     assert not re.search(r"[a-z_]+\.[a-z]", expr), f"expressao nao reconhecida: {expr}"
@@ -251,17 +262,17 @@ cenarios = {
 }
 erros = [(k, v, avaliar(condicao, *k)) for k, v in cenarios.items() if avaliar(condicao, *k) != v]
 registrar(
-    "O5 condicao composta do if anula always() ou libera sem julgamento (claude-ataca.yml:100)",
+    "O5 condicao composta do if anula a protecao ou libera sem julgamento (claude-ataca.yml:129)",
     bool(erros),
     f"condicao via {origem}: {condicao!r}; needs={needs}; cenarios divergentes: {erros or 'nenhum'} "
-    f"de {len(cenarios)} avaliados. A condicao nao cancela always(). Limite: nao ha runner do GitHub aqui; "
+    f"de {len(cenarios)} avaliados. A condicao nao cancela a protecao. Limite: nao ha runner do GitHub aqui; "
     f"a avaliacao e da expressao do arquivo, nao do servico.")
 registrar(
-    "O5b always() roda tambem com a execucao cancelada (claude-ataca.yml:100)",
+    "O5b a condicao roda tambem com a execucao cancelada (claude-ataca.yml:129)",
     False,
-    "always() executa mesmo cancelada; !cancelled() seria mais estreito. Com julgar.result=='success' exigido, "
-    "cancelamento a tempo de interromper o julgar bloqueia; so cancelar depois dele deixa o ataque rodar. "
-    "Limite declarado, sem escape.",
+    "a condicao atual usa !cancelled(): com a execucao cancelada o ataque nao roda, forma mais estreita "
+    "que always(). Com julgar.result=='success' exigido, cancelamento a tempo de interromper o julgar "
+    "bloqueia; so cancelar depois dele deixa o ataque rodar. Limite declarado, sem escape.",
     informativo=True)
 
 # ---------------- Hipoteses do Claude ----------------

@@ -60,7 +60,7 @@
   "sentinela": "Auditoria da Sentinela 2.3 sobre o texto deste resultado: RESULTADO OK, regras aprovadas, evidencias verificadas, nenhuma pendencia (pacote em ~/workspace/fusion/ponte/auditoria-resultado-012.json, tentativa 2, 2026-12-19T13:30:00-03:00).",
   "testes": "Ran 112 tests OK (skipped=1) no juiz local, copia com historico completo; os testes novos quebram no codigo anterior com 3 falhas e 2 erros (1 pulado como root local)."
  },
- "redisparo": "2026-12-19T22:42:12-03:00",
+ "redisparo": "2026-12-19T22:59:02-03:00",
  "reparo_juiz_passo_0b": {
   "correcao_do_registro": "em 19/12/2026 o primeiro empurrao do reparo atualizou o gravado_em deste resultado e o teste de citacoes passou a tratar este resultado como o mais recente com base invertida, reprovando a suite no juiz do GitHub (execucao 50531701001) sem escape de construcao; o gravado_em volta ao instante original da entrega e o redisparo segue no campo redisparo, como no redisparo de 739f351",
   "data": "2026-12-19",
@@ -83,6 +83,17 @@
   "julgamento_vermelho": "execucao 50559442148 do GitHub (registro 7b016e2, redisparo da vigia apos a resolucao de conflitos com o ramo principal): suite com 112 testes aprovados; ataques 002 a 006 com zero falhas confirmadas; ataque 007 com uma falha confirmada, o item K6; ataques 008 a 016 nao rodaram; Gemini e Claude pulados porque o julgar ficou vermelho",
   "recalibragem": "o item K6 passa a conferir cada citacao na arvore da entrega (git show 739dc91:<arquivo>) e exige o trecho citado presente no arquivo atual; citacao falsa na entrega, ou trecho apagado do arquivo, continua confirmando; linha deslocada depois por mudanca legitima nao confirma sozinha; o invariante protegido (citacao da Muse tem que ser verdadeira e o trecho tem que continuar no arquivo) fica preservado",
   "redisparo": "este registro atualiza o campo redisparo e traz o reparo no mesmo empurrao, para a guarda reconhecer o resultado e o julgamento rodar inteiro; o gravado_em segue o instante original da entrega"
+ },
+ "reparo_juiz_passo_0b_noite2": {
+  "data": "2026-12-19",
+  "fundamento": "ordem do dono de 19/12/2026 (passo 0B da ponte): juiz vermelho so por calibragem velha de item de ataque, derivacao declarada neste resultado, propriedade real conferida com evidencia e nenhum escape de construcao confirmado; o ciclo recalibra preservando o invariante, registra o reparo aqui e redispara o julgamento; o Claude ataca o reparo na rodada seguinte e ratifica ou reabre com reproducao",
+  "julgamento_vermelho": "execucao 50566387456 do GitHub (registro 0b33938, o reparo do item K6): suite com 140 testes aprovados; ataques 002 e 005 sem falha confirmada; o trabalho julgar falhou porque o script do ataque 005 quebrou com SyntaxError ao avaliar a condicao do fluxo; o trabalho gemini-interpela falhou ao empurrar a interpelacao (src refspec semente-001 does not match any); Claude pulado",
+  "itens_recalibrados": [
+   "ataque 005, funcao avaliar do item O5 (prototipo/rodadas/rodada-005-claude-ataque.py:235): so traduzia always() e quebrava com SyntaxError na condicao atual do fluxo (.github/workflows/claude-ataca.yml:129), que usa a forma ${{ !cancelled() && ... }} vinda da sincronizacao com o ramo principal; a recalibragem retira a forma ${{ }}, traduz cancelled() para False nos cenarios (que modelam os resultados dos trabalhos com a execucao nao cancelada) e mantem always(); reproducao local em 19/12/2026: a funcao antiga levanta SyntaxError na condicao atual; a recalibrada fecha os 7 cenarios sem divergencia, segue divergindo em 2 cenarios quando a exigencia do julgamento aprovado e retirada da condicao, e fecha os cenarios tambem na forma antiga com always(); nenhum item do ataque confirmou falha de construcao antes da quebra",
+   "fluxo do Gemini (.github/workflows/claude-ataca.yml:125): o registro da interpelacao empurrava com git push origin semente-001 depois de um checkout pelo registro do pedido de fusao, sem ramo local, e o empurrao falhava com src refspec semente-001 does not match any; o empurrao passa a ser git push origin HEAD:semente-001, que publica o registro criado no cabecalho solto no ramo da rodada"
+  ],
+  "juiz_local": "a suite do GitHub na execucao 50566387456 aprovou 140 testes; localmente, o ambiente desta conferencia passou a recusar a criacao de diretorios temporarios pelos ataques (FileNotFoundError em tempfile.mkdtemp desde as 22:33), entao a bateria local completa nao roda aqui; pela excecao autorizada pelo dono em 19/12/2026 o juiz local e parcial: a propriedade do item O5 foi reproduzida localmente cenario a cenario como consta no item recalibrado, e os ataques ficam nomeados para o juiz do GitHub julgar com o historico completo, que e a palavra final; nenhum ataque rodado confirmou falha de construcao",
+  "redisparo": "este registro atualiza o campo redisparo e traz os reparos no mesmo empurrao, para a guarda reconhecer o resultado e o julgamento rodar inteiro; o gravado_em segue o instante original da entrega"
  },
  "tarefa": "rodada-012-corrigir-e23-a-e25"
 }

@@ -77,7 +77,7 @@ def base_da_janela(executar=None):
     base_declarada = estado.get("cabeca_base_zero_cartao")
     if base_declarada:
         declaracao = _git(
-            ["log", "-1", "--format=%H", "-S", "cabeca_base_zero_cartao",
+            ["log", "-1", "--format=%H", "-G", "cabeca_base_zero_cartao",
              "--", "prototipo/rodadas/estado.json"], executar=executar)
         base_efetiva = declaracao or base_declarada
         if base_resultado:
@@ -112,6 +112,15 @@ def execucoes_da_janela(inicio_iso, abrir=None, ambiente=None):
             for r in dados.get("workflow_runs", [])]
 
 
+def entradas_da_janela(entradas, base, commits):
+    """Só as entradas que cobrem gravações da janela: a entrada vale
+    para a gravação cujo pai é a cabeça base dela. Entrada de janela
+    anterior não entra na conta desta rodada."""
+    pais_validos = {base} | {c.get("sha") for c in commits}
+    return [e for e in entradas
+            if e.get("head_sha_base") in pais_validos]
+
+
 def main(executar=None, abrir=None):
     base = base_da_janela(executar=executar)
     if not base:
@@ -120,6 +129,7 @@ def main(executar=None, abrir=None):
         return 1
     entradas = porteiro.ler_registro(REGISTRO)
     commits = commits_da_janela(base, executar=executar)
+    entradas = entradas_da_janela(entradas, base, commits)
     inicio = _git(["show", "-s", "--format=%cI", base],
                   executar=executar)
     execucoes = execucoes_da_janela(inicio, abrir=abrir)

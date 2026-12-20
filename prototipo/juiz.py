@@ -1,23 +1,50 @@
-from typing import Dict, Any, List
-from kernel.evidence import verify_evidence
+# -*- coding: utf-8 -*-
+"""Juiz do FUSION - integração com Auditoria Sentinela."""
+import os
+import sys
+import json
+import subprocess
+from typing import Any, Dict, Optional
 
-class Juiz:
-    def __init__(self):
-        self.historico: List[Dict[str, Any]] = []
+
+def _sentinela() -> Any:
+    """Carrega a Sentinela via FUSION_SENTINELA ou pacote instalado."""
+    sentinela_path = os.environ.get('FUSION_SENTINELA')
+    if sentinela_path:
+        sentinela_path = os.path.abspath(sentinela_path)
+        if not os.path.isdir(sentinela_path):
+            raise RuntimeError(f'FUSION_SENTINELA não é diretório: {sentinela_path}')
+        sys.path.insert(0, sentinela_path)
     
-    def julgar(self, disputa: 'Disputa') -> Dict[str, Any]:
-        """Judge a dispute."""
-        return {
-            'decisao': 'pendente',
-            'evidencias_validadas': sum(1 for e in disputa.evidencias.values() for ev in e if verify_evidence(ev))
-        }
-    
-    def registrar(self, rodada: Dict[str, Any]) -> None:
-        """Register round result."""
-        self.historico.append(rodada)
-    
-    def consenso_alcancado(self) -> bool:
-        """Check if consensus reached."""
-        if len(self.historico) < 2:
-            return False
-        return self.historico[-1].get('status') == 'consenso' and self.historico[-2].get('status') == 'consenso'
+    try:
+        import sentinela
+        return sentinela
+    except ImportError as e:
+        raise RuntimeError(
+            'Auditoria Sentinela não encontrada. '
+            'Defina FUSION_SENTINELA para a pasta que contém sentinela.py '
+            'ou instale o pacote.'
+        ) from e
+
+
+def julgar(pacote: Dict[str, Any]) -> Dict[str, Any]:
+    """Julga um pacote usando a Sentinela."""
+    sentinela = _sentinela()
+    resultado = sentinela.auditar(pacote)
+    return resultado
+
+
+def julgar_arquivo(caminho_pacote: str) -> Dict[str, Any]:
+    """Julga um pacote a partir de arquivo JSON."""
+    with open(caminho_pacote, 'r', encoding='utf-8') as f:
+        pacote = json.load(f)
+    return julgar(pacote)
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('pacote', help='Arquivo JSON do pacote')
+    args = parser.parse_args()
+    resultado = julgar_arquivo(args.pacote)
+    print(json.dumps(resultado, ensure_ascii=False, indent=2))

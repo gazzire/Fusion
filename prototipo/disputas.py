@@ -7,13 +7,18 @@ estado aberto, fechado ou estacionado, evidencia obrigatoria
 citando arquivo e linha, e dissenso preservado com nome e motivo.
 
 Regras:
-- Disputa abre somente com evidencia no formato arquivo:linha.
+- Disputa abre somente com evidencia no formato arquivo::simbolo#impressao
+  (formato novo) ou arquivo:linha (formato antigo, aceito durante a
+  migracao). Nos dois formatos o arquivo citado tem que existir; no
+  formato novo o simbolo tem que existir e a impressao tem que conferir.
 - Disputa fecha somente com reproducao executavel citada.
 - Ideia fora do escopo da semente estaciona, nao entra na
   construcao.
 - Dissenso de quem perdeu fica gravado, nunca apagado.
 """
+import ast
 import copy
+import hashlib
 import json
 import os
 import re
@@ -25,8 +30,48 @@ try:
 except ImportError:  # ambiente sem fcntl: escrita falha fechada
     fcntl = None
 
+# Formato novo: arquivo::simbolo#impressao (impressao = sha256 hex de 64).
+# Formato antigo: arquivo:linha, aceito durante a migracao.
+EVIDENCIA_NOVA = re.compile(r"^([\w./-]+)::([\w.]+)#([0-9a-f]{64})$")
 EVIDENCIA = re.compile(r"^[\w./-]+:\d+$")
 ESTADOS = ("aberta", "fechada", "estacionada")
+
+
+def _simbolos(caminho):
+    """Mapa simbolo -> impressao, por caminhada recursiva na arvore.
+
+    Duplicado de proposito, sem depender de modulo irmao (escape E12):
+    funcoes de modulo, funcoes aninhadas, classes, metodos e constantes
+    de modulo entram; simbolo repetido devolve a lista de linhas.
+    """
+    fonte = open(caminho, encoding="utf-8").read()
+    arvore = ast.parse(fonte)
+    achados = {}
+
+    def registrar(nome, no):
+        impressao = hashlib.sha256(
+            ast.dump(no, include_attributes=False).encode("utf-8")
+        ).hexdigest()
+        achados.setdefault(nome, []).append((no.lineno, impressao))
+
+    def caminhar(no, prefixo=""):
+        for filho in ast.iter_child_nodes(no):
+            if isinstance(filho, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                nome = prefixo + filho.name
+                registrar(nome, filho)
+                caminhar(filho, nome + ".")
+            elif isinstance(filho, ast.Assign) and prefixo == "":
+                for alvo in filho.targets:
+                    if isinstance(alvo, ast.Name):
+                        registrar(alvo.id, filho)
+            elif isinstance(filho, ast.AnnAssign) and prefixo == "":
+                if isinstance(filho.target, ast.Name):
+                    registrar(filho.target.id, filho)
+            else:
+                caminhar(filho, prefixo)
+
+    caminhar(arvore)
+    return achados
 
 
 def _normalizar_texto(texto):
@@ -73,12 +118,55 @@ class ErroDisputa(Exception):
     pass
 
 
-def _validar_evidencia(evidencia):
-    if not evidencia or not EVIDENCIA.match(evidencia.strip()):
+def _raiz_do_repositorio():
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _validar_evidencia(evidencia, raiz=None):
+    if not evidencia or not isinstance(evidencia, str):
         raise ErroDisputa(
-            "evidencia obrigatoria no formato arquivo:linha; "
-            f"recebido: {evidencia!r}"
+            "evidencia obrigatoria no formato arquivo::simbolo#impressao "
+            f"ou arquivo:linha; recebido: {evidencia!r}"
         )
+    texto = evidencia.strip()
+    raiz = raiz or _raiz_do_repositorio()
+    nova = EVIDENCIA_NOVA.match(texto)
+    if nova:
+        nome, simbolo, impressao = nova.groups()
+        caminho = os.path.join(raiz, nome)
+        if not os.path.isfile(caminho):
+            raise ErroDisputa(f"evidencia aponta arquivo inexistente: {nome}")
+        try:
+            achados = _simbolos(caminho)
+        except (OSError, SyntaxError, UnicodeDecodeError) as erro:
+            raise ErroDisputa(
+                f"evidencia nao pode ser conferida em {nome}: {erro}"
+            ) from erro
+        if simbolo not in achados:
+            raise ErroDisputa(
+                f"evidencia aponta simbolo inexistente: {nome}::{simbolo}"
+            )
+        if len(achados[simbolo]) > 1:
+            linhas = [linha for linha, _ in achados[simbolo]]
+            raise ErroDisputa(
+                f"evidencia ambigua: simbolo {simbolo} repetido em "
+                f"{nome} nas linhas {linhas}"
+            )
+        if achados[simbolo][0][1] != impressao:
+            raise ErroDisputa(
+                f"impressao da evidencia nao confere: {nome}::{simbolo}"
+            )
+        return
+    if EVIDENCIA.match(texto):
+        nome = texto.rsplit(":", 1)[0]
+        caminho = os.path.join(raiz, nome)
+        if not os.path.isfile(caminho):
+            raise ErroDisputa(f"evidencia aponta arquivo inexistente: {nome}")
+        return
+    raise ErroDisputa(
+        "evidencia obrigatoria no formato arquivo::simbolo#impressao "
+        f"ou arquivo:linha; recebido: {evidencia!r}"
+    )
 
 
 class RegistroDisputas:
@@ -87,8 +175,9 @@ class RegistroDisputas:
     # antes de decidir, temporario de nome unico, todo OSError
     # virando ErroDisputa e leitura relendo o disco. Sem fcntl, a
     # escrita falha fechada.
-    def __init__(self, caminho, espera_trava=5.0):
+    def __init__(self, caminho, espera_trava=5.0, raiz=None):
         self.caminho = caminho
+        self.raiz = raiz or _raiz_do_repositorio()
         if isinstance(espera_trava, bool) or not isinstance(
             espera_trava, (int, float)
         ) or espera_trava < 0:
@@ -206,7 +295,7 @@ class RegistroDisputas:
         return self._achar_em(self.dados, numero)
 
     def abrir(self, titulo, autor, evidencia, descricao):
-        _validar_evidencia(evidencia)
+        _validar_evidencia(evidencia, raiz=self.raiz)
         return self._secao_critica(
             lambda: self._abrir_na_trava(titulo, autor, evidencia, descricao)
         )

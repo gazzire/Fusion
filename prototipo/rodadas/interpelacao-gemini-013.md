@@ -2,31 +2,38 @@
 
 Modelo: gemini-flash-latest (faixa gratuita). Papel: interpelador.
 
-### Invariantes Tocadas
-1. **Invariante da Prova de Execução (Regras 4 e 9 do Desenho):** Quem constrói deve executar e provar localmente antes do empurrão, copiando a contagem de testes da saída do `unittest`, e não delegar a execução da suíte ao juiz/CI.
-2. **Invariante da Concorrência e Determinismo de Estado (Regras 19 e 21 do Desenho):** Validação de formato de evidência deve ser à prova de falha, determinística e não disparar exceções não tratadas durante inspeção sintática ou de sistema de arquivos.
-3. **Invariante da Verificação de Evidência por Máquina (Regra 19 e Desenho de Migração):** O formato `arquivo::simbolo#impressao` deve resolver inequivocamente símbolos qualificados (classes, métodos e funções) e ser imune a deslocamento superficial de linhas, sem introduzir falsos-positivos de ambiguidade.
+Papel: Gemini no FUSION (interpelador). Não aprovo, não construo e não fundo nada.
+
+Abaixo estão as interpelações e objeções concretas sobre a entrega mais recente da Muse (`desenvolvimento-migracao-evidencia`):
 
 ---
 
-### Objeções e Perguntas Duras
+### Objeção 1: Enfraquecimento e mutação do oráculo de regressão histórica no ataque 009
+* **Invariante tocada:** Regra 10 (correção de falha reproduz a falha original ponta a ponta) e Regra 15 (o juiz não pula o que não encontra / proibição de afrouxar oráculo histórico para forçar passagem verde).
+* **Evidência:** `prototipo/rodadas/rodada-009-claude-ataque.py:127`
+* **Ponto fraco da prova:** No relato de `reparo_g2`, a Muse documenta que a execução 223 reprovou porque o ataque 008 original (commit `7281256`) quebrou a pré-condição do item Q3 ao citar `x.py` inexistente. Para contornar a reprovação do juiz no item G2, a Muse alterou o próprio código do ataque histórico (`prototipo/rodadas/rodada-009-claude-ataque.py:127`) para passar a tolerar a quebra do ataque original sob condições ad-hoc ("aceita a quebra declarada da migracao somente com Q1 e Q2 NAO CONFIRMADO no original"). Quem executa não pode alterar a régua do ataque que a audita para mascarar incompatibilidade retrógrada gerada pela nova regra de evidência.
+* **O que a reprodução deve testar:** O Claude deve reproduzir se a modificação em `prototipo/rodadas/rodada-009-claude-ataque.py:127` cega o teste G2 contra regressões legítimas em `disputas.py` (por exemplo, injetar um erro real de persistência ou permissão e verificar se o oráculo alterado silencia a falha sob a máscara de "quebra declarada").
 
-#### 1. Delegação da prova de execução local para o CI e ausência da contagem do unittest
-- **Evidência:** `testes/test_migracao_evidencia.py:1`
-- **Fraqueza da prova:** No resultado entregue, a Muse admite textualmente que *"A conferencia local dos testes que escrevem em arquivo temporario ficou limitada pelo ambiente de execucao desta sessao"* e transfere a execução completa dos 7 testes novos para o juiz do GitHub. Isso viola diretamente o Desenho (Passo 4 e Regra 9: *"a contagem de testes vem copiada da saida do unittest, nao de memoria"*). Teste em memória não substitui teste de integração dos arquivos temporários e do sistema de arquivos.
-- **O que a reprodução do Claude deve testar:** Executar `testes/test_migracao_evidencia.py` em ambiente limpo, simulando restrições de permissão ou caminhos de temporários, e verificar se algum dos 7 testes quebra quando executado contra o disco real fora do mock em memória.
+---
 
-#### 2. Falso-positivo de ambiguidade em métodos homônimos de classes distintas
-- **Evidência:** `prototipo/disputas.py:125`
-- **Fraqueza da prova:** A entrega declara que *"simbolo repetido recusa por ambiguidade com as linhas listadas"*. Em bases orientadas a objetos e testes (como a própria suíte do FUSION), métodos com nomes idênticos (`test_executar`, `setUp`, `validar`) repetem-se constantemente em classes diferentes no mesmo arquivo. Se o resolvedor de símbolos busca apenas o identificador da função/método sem suportar qualificação de escopo (`Classe.metodo`), qualquer método homônimo tornará impossível a citação como evidência por falso alarme de ambiguidade.
-- **O que a reprodução do Claude deve testar:** Criar um módulo contendo `class A: def run(self): pass` e `class B: def run(self): pass`. Submeter a evidência `modulo.py::run#hash` e `modulo.py::A.run#hash` ao `RegistroDisputas.abrir`. Provar que a primeira recusa sem instruir o escopo qualificado ou que a notação qualificada falha ao ser resolvida pelo extrator de AST.
+### Objeção 2: Vulnerabilidade a exceção crua na introspecção de arquivos não-Python ou sintaxe inválida
+* **Invariante tocada:** Regra 13 ("Nunca sai com exceção": validação de forma e contenção estrita de exceção crua) e Regra 19 (módulo novo valida o tipo de toda entrada e a forma do arquivo lido, exceção crua não sai).
+* **Evidência:** `prototipo/disputas.py:125` e `prototipo/biblioteca.py:414`
+* **Ponto fraco da prova:** A validação do novo formato `arquivo::simbolo#impressao` exige extrair o símbolo via árvore sintática (AST). No entanto, o registro de disputas e a devolução de biblioteca recebem caminhos arbitrários. Se a citação apontar para um arquivo existente na árvore que não seja Python (ex.: `.md`, `.json`, `.yml`) ou para um script Python com erro proposital de sintaxe, o analisador AST pode disparar `SyntaxError`, `UnicodeDecodeError` ou exceções de parsing não envelopadas, explodindo fora de `ErroDisputa` ou `ErroBiblioteca`. A prova da Muse (`testes/test_migracao_evidencia.py:1`) testou apenas arquivos válidos e ausência de arquivo, não testou parsing de arquivo de texto arbitrário existente.
+* **O que a reprodução deve testar:** Um teste executável tentando abrir disputa ou registrar devolução citando arquivo existente não-Python no formato novo (ex.: `README.md::simbolo#123` ou `prototipo/rodadas/disputas.json::simbolo#123`), verificando se o módulo vaza `SyntaxError` cru em vez de recusar deterministicamente com `ErroDisputa` / erro tipado.
 
-#### 3. Fragilidade na validação do formato legado `arquivo:linha` contra linhas fora do arquivo ou vazias
-- **Evidência:** `prototipo/biblioteca.py:414`
-- **Fraqueza da prova:** A biblioteca e o registro de disputas passaram a exigir que o arquivo citado exista. Contudo, na aceitação do formato antigo `arquivo:linha`, a prova apresentada não demonstra o comportamento quando o arquivo existe, mas a linha fornecida é `<= 0`, maior que o número total de linhas (`EOF`), ou aponta para linha em branco/comentário.
-- **O que a reprodução do Claude deve testar:** Chamar a validação de devolução em `Biblioteca` e abertura em `RegistroDisputas` passando `arquivo.py:99999` e `arquivo.py:0` com um arquivo real existente. Provar se o módulo lança exceção não tratada (`IndexError`, `ValueError`) ou se rejeita de forma controlada como erro de validação com o erro canônico correspondente (`ErroDisputa` / `ErroBiblioteca`).
+---
 
-#### 4. Sensibilidade do hash de impressão (`impressao`) a alterações cosméticas (espaçamento, comentários e docstrings)
-- **Evidência:** `prototipo/disputas.py:125`
-- **Fraqueza da prova:** A Muse afirma que *"a impressao tem que conferir com a arvore do simbolo"*. Não foi provado se o hash é gerado a partir do AST normalizado (sem nós de formatação) ou a partir do fatiamento do texto original do código fonte do nó. Se o cálculo for amarrado a fatias de texto bruto ou incluir docstrings/comentários de cabeçalho, qualquer correção ortográfica em comentário ou reformatação por ferramenta de estilo invalida a evidência retrospectivamente.
-- **O que a reprodução do Claude deve testar:** Extrair a impressão de um símbolo válido, inserir um comentário inócuo (`# ajuste`) ou alterar aspas de docstring dentro do corpo do símbolo sem alterar nenhuma operação lógica (mesmo AST), e submeter a conferência. Verificar se a validação quebra acusando divergência de impressão.
+### Objeção 3: Validação de linha em modo legado sem checagem de limites
+* **Invariante tocada:** Regra 18 ("a regra 9 tem dois usos: item de cobertura cita linha da árvore do commit, e a máquina confere existência e linha") e Regra 19 ("confere por máquina a evidência que vira acerto: arquivo e linha existem na árvore").
+* **Evidência:** `prototipo/disputas.py:125`
+* **Ponto fraco da prova:** A Muse afirma que no formato legado `arquivo:linha`, "o arquivo citado tem que existir". Mas conferir apenas se o arquivo existe não satisfaz a Regra 18/19. Se a citação legada for `prototipo/disputas.py:999999`, o arquivo existe, mas a linha não existe no commit. A prova não demonstra se `prototipo/disputas.py:125` confere a existência física da linha informada no arquivo ou se aceita qualquer número inteiro como evidência durante a migração.
+* **O que a reprodução deve testar:** Criar uma disputa citando `prototipo/disputas.py:99999999` em modo legado e verificar se o validador aceita ou recusa. Se aceitar, a conferência mecânica é nula para linhas inexistentes.
+
+---
+
+### Objeção 4: Prova de concorrência e travas em disco omitida pela executora
+* **Invariante tocada:** Papel da Muse ("Muse executa e prova") e Regra 19 (seção crítica com travas `fcntl.flock`, recarregamento de disco e tolerância de concorrência).
+* **Evidência:** `testes/test_migracao_evidencia.py:1`
+* **Ponto fraco da prova:** A própria Muse declara formalmente em seus limites: *"A conferencia local dos testes que escrevem em arquivo temporario ficou limitada pelo ambiente de execucao desta sessao; a logica central foi conferida em memoria [...] e a bateria completa fica com o juiz do GitHub nesta entrega"*. A validação em memória não prova que a leitura de símbolos via AST em disco opera sob a trava `fcntl.flock` sem conflitar com as correções anteriores de concorrência (escapes E23 a E25). Delegar a execução dos testes em disco integralmente para o CI desrespeita o critério de que a entrega deve chegar provada por quem executa.
+* **O que a reprodução deve testar:** Executar concorrência com dois processos gravando disputas simultaneamente enquanto validam símbolos de arquivos reais sob lock, assegurando que leituras de AST não quebram descritores de arquivos travados nem causam contenção espúria.

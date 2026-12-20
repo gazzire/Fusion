@@ -557,6 +557,76 @@
       "estado": "fechada",
       "reproducao": "python3 -I prototipo/rodadas/rodada-017-claude-ataque.py (saida 1): O1 R1 INFORMATIVO (reparo sem perda existe) e R2/E31 CONFIRMADO (G2 passa com 008 trocado por stub); O2 G-O2 NAO CONFIRMADO (raiz por __file__, aceita de testes/, tmp e /); O3 G-O3 NAO CONFIRMADO (descritores 4 antes e 4 depois de 250 falhas, trava liberada); O4 G-O4 NAO CONFIRMADO (HandlerA.executar e HandlerB.executar com impressoes proprias). Suite 184 OK.",
       "dissenso": "Gemini sustenta O1 como mutacao oportunista que mascara quebra de contrato e O2 como acoplamento ao cwd. O Claude declara O1 confirmada so como perda de independencia do juiz (E31, nao mascara defeito hoje) e O2 nao confirmada. Dissenso do Gemini preservado."
+    },
+    {
+      "numero": 56,
+      "titulo": "E32: o HEAD e a tentativa bb61916 nunca atacada; suite vermelha e modulos nao importaveis sob -I",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:11",
+      "descricao": "R1, R2, R5, R7 do ataque 018: a reversao restaurou 31af180^ (= bb61916), suite 181 testes com 10 falhas e 43 erros contra 184 OK na base 0e38263; 7 de 7 arquivos identicos a bb61916; 'from prototipo.erros import' quebra sob python -I; ataques 002 e 003 saem 1 no HEAD e 0 na base. python3 -I prototipo/rodadas/rodada-018-claude-ataque.py (saida 1)",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 57,
+      "titulo": "E33: testes existentes removidos (test_forma_consenso_008 15 para 2, test_revisao_final_009 19 para 2)",
+      "autor": "Claude",
+      "evidencia": "testes/test_revisao_final_009.py:1",
+      "descricao": "R3 do ataque 018: o pacote proibe alterar ou enfraquecer teste existente; a contagem por arquivo cai e 13 e 18 nomes da base nao existem mais. python3 -I prototipo/rodadas/rodada-018-claude-ataque.py (saida 1)",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 58,
+      "titulo": "E34: prototipo/motor.py sem nenhuma funcao (carregar_semente, rodar, main sumiram)",
+      "autor": "Claude",
+      "evidencia": "prototipo/motor.py:1",
+      "descricao": "R4 do ataque 018: base com seis funcoes, HEAD com zero; testes/test_adaptadores.py chama motor.carregar_semente e erra com AttributeError. python3 -I prototipo/rodadas/rodada-018-claude-ataque.py (saida 1)",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 59,
+      "titulo": "E35: trava flock e garantias de concorrencia (regras 19, 21, 22) removidas da biblioteca e das disputas",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:71",
+      "descricao": "R6 do ataque 018: flock tem 8 ocorrencias na base e 0 no HEAD; Biblioteca mudou de assinatura. python3 -I prototipo/rodadas/rodada-018-claude-ataque.py (saida 1)",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 60,
+      "titulo": "E36: resultado da Muse nao fixa o campo tarefa ao do pacote; o cao de guarda resolve pelo nome do arquivo",
+      "autor": "Claude",
+      "evidencia": "kernel/watchdog.py:102",
+      "descricao": "R8 e R8b do ataque 018: gravar_resultado_e_registrar grava resultado-muse-<pacote>.json com tarefa de outra rodada e pacote_pendente devolve None (pendencia fechada). python3 -I prototipo/rodadas/rodada-018-claude-ataque.py (saida 1)",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 61,
+      "titulo": "Objecoes O1 a O3 do Gemini da interpelacao 014 (texto de 3a7fda8) enfrentadas na rodada 018: O1 confirmada em parte (E36, premissa de fato falsa), O2 e O3 nao confirmadas",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-014.md:1",
+      "descricao": "Enfrentadas uma a uma em rodada-018-claude.md secao 2.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-018-claude-ataque.py (saida 1): O1 R8 e R8b CONFIRMADO (portao por nome de arquivo) e R9 INFORMATIVO (os dois caminhos citados nao existem; o arquivo real e de 19/12 17:39, 56e9a15); O2 probe de disputas._validar_evidencia no HEAD aceita .md:3 e .json:1 e recusa .md:99999, inexistente e .md::simbolo#abc: NAO CONFIRMADO; O3 NAO CONFIRMADO (a entrega 017 mexeu em codigo: bb61916 e 31af180).",
+      "dissenso": "Gemini sustenta que a Muse entregou tarefa alheia e sem codigo. O Claude registra que o resultado citado e de 19/12 e nao responde ao pacote 017, e que o defeito real e o portao por nome. Dissenso do Gemini preservado."
+    },
+    {
+      "numero": 62,
+      "titulo": "Mensagem de recusa de arquivo.md::simbolo#impressao diz 'linha nao numerica' em vez de tipo sem suporte (clareza, nao falha)",
+      "autor": "Claude",
+      "evidencia": "prototipo/disputas.py:47",
+      "descricao": "Estacionada: a recusa acontece e e deterministica; trocar a mensagem e melhoria fora do escopo da semente. Veio da objecao 2 do Gemini 014.",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null
     }
   ]
 }

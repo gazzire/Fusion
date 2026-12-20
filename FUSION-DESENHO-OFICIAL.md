@@ -323,3 +323,18 @@ pela mao do dono.
     exemplo apontar a raiz para uma pasta com o arquivo citado) e proibido
     trocar a prova por "quebra declarada" que dispensa o original (licao da
     rodada 017, escapes E26 a E31).
+26. Reversao devolve a ultima arvore atacada e julgada, nao "o commit anterior":
+    o revert da construcao 017 (`31af180`) restaurou `31af180^`, que era a
+    tentativa `bb61916`, nunca atacada nem revertida. Resultado: suite com 53
+    falhas contra 184 OK na base `0e38263`, `test_forma_consenso_008` de 15 para
+    2 testes e `test_revisao_final_009` de 19 para 2, `prototipo/motor.py` sem
+    nenhuma funcao, `flock` de 8 ocorrencias para 0 e `from prototipo.erros`
+    quebrando sob `python -I`. Reverter uma construcao reprovada confere por
+    maquina que cada arquivo volta ao hash da ultima base julgada e que a suite
+    dessa base roda verde antes de qualquer correcao nova; pacote cujo chao
+    mudou ganha nome novo (regra 24). Contagem de testes por arquivo e piso
+    (regra 18): nome de teste existente nao some. O campo `tarefa` do resultado
+    da Muse e o do pacote, conferido por quem grava
+    (`prototipo/executora_github.py::gravar_resultado_e_registrar`) e por quem
+    fecha a pendencia (`kernel/watchdog.py::pacote_pendente` hoje resolve so pelo
+    nome do arquivo) (licao da rodada 018, escapes E32 a E36).

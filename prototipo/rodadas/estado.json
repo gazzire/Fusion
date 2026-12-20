@@ -4,7 +4,7 @@
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
  "estado": "aguardando_correcao_muse",
- "motivo_parada": "rodada 13 (documentos numerados 017): ataque do Claude a correcao E23 a E25 (de pe) e a migracao de evidencia confirmou os escapes E26 a E31 (E26 UnicodeEncodeError crua em biblioteca, E27 disputas aceita evidencia fora da arvore e linha inexistente, E28 impressao de simbolo muda entre Python 3.12 e 3.14, E29 tres coletores divergentes, E30 testes da migracao nao prendem ambiguidade nem constante, E31 reparo do G2 sem cobertura, ja refeito pelo Claude). Pacote rodada-017-corrigir-e26-a-e30 gravado para a Muse; E23 a E25 fechadas.",
+ "motivo_parada": "rodada 14 (documentos numerados 018): ataque do Claude ao HEAD de semente-001 confirmou os escapes E32 a E36: a reversao da construcao 017 restaurou a tentativa bb61916 (nunca atacada) em vez da base 0e38263 (suite vermelha, testes removidos, motor sem funcoes, flock removido, modulos nao importaveis sob -I, resultado sem tarefa fixada). E26 a E30 seguem abertos sobre a base. Pacote rodada-019-restaurar-base-e-corrigir-e26-a-e30 gravado para a Muse (passo 0: restaurar a base).",
  "reapreciacoes": [
   {
    "escapes_confirmados": [
@@ -57,15 +57,15 @@
    "numero": 16
   }
  ],
- "rodadas": 13,
+ "rodadas": 14,
  "rodadas_limpas_seguidas": 0,
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
- "tarefa_muse": "rodada-017-corrigir-e26-a-e30",
+ "tarefa_muse": "rodada-019-restaurar-base-e-corrigir-e26-a-e30",
  "ultima_rodada": {
-  "conjunto_escondido": "limpo",
-  "escapes": 6,
-  "juiz": "OK",
+  "conjunto_escondido": "nao rodado: construcao reprovada",
+  "escapes": 5,
+  "juiz": "pendente (CI julga no push)",
   "limpa": false,
-  "numero": 13
+  "numero": 14
  }
 }

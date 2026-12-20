@@ -98,6 +98,11 @@ jobs:
           python -I prototipo/rodadas/rodada-014-claude-ataque.py
           python -I prototipo/rodadas/rodada-015-claude-ataque.py
           python -I prototipo/rodadas/rodada-016-claude-ataque.py
+      - name: Prova de zero cartao do Porteiro
+        if: needs.guarda.outputs.atacar == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python prototipo/prova_zero_cartao.py
 
   gemini-interpela:
     needs: [guarda]
@@ -118,10 +123,18 @@ jobs:
         run: python -I prototipo/interpelacao_gemini.py
       - name: Registra a interpelacao
         run: |
-          git config user.name "fusion-gemini"
-          git config user.email "fusion-gemini@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add prototipo/rodadas/interpelacao-gemini-*.md
           git commit -m "FUSION: interpelacao do Gemini registrada" || echo "sem interpelacao para registrar"
+          git push origin HEAD:semente-001
+      - name: Registra a escrita no Porteiro
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python prototipo/registrar_escrita_ciclo.py gemini-interpela
+          git add prototipo/rodadas/registro-escritas.jsonl
+          git commit -m "FUSION: registro de escrita do Porteiro (interpelacao)" || echo "sem registro novo"
           git push origin HEAD:semente-001
 
   claude-ataca:
@@ -200,3 +213,14 @@ jobs:
           claude_args: |
             --allowedTools Bash,Read,Write,Edit,Glob,Grep
             --max-turns 60
+      - name: Registra a escrita no Porteiro
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --ff-only origin semente-001
+          python prototipo/registrar_escrita_ciclo.py claude-ataca
+          git add prototipo/rodadas/registro-escritas.jsonl
+          git commit -m "FUSION: registro de escrita do Porteiro (ataque)" || echo "sem registro novo"
+          git push origin HEAD:semente-001

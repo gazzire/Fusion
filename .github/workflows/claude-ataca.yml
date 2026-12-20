@@ -122,7 +122,7 @@ jobs:
           git config user.email "fusion-gemini@users.noreply.github.com"
           git add prototipo/rodadas/interpelacao-gemini-*.md
           git commit -m "FUSION: interpelacao do Gemini registrada" || echo "sem interpelacao para registrar"
-          git push origin semente-001
+          git push origin HEAD:semente-001
 
   claude-ataca:
     needs: [guarda, julgar, gemini-interpela]

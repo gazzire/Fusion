@@ -292,8 +292,11 @@ registrar(
     f"entra no pacote como mesma classe, a varrer junto, sem contar como escape separado.",
     informativo=motor_levanta is not None)
 
-# K2: arquivos de ataque nao mudaram desde 6596a03; troca por sys.exit(0) passaria o juiz.
-mudou = subprocess.run(["git", "-C", str(RAIZ), "diff", "--name-only", "6596a03", "HEAD", "--",
+# K2: arquivos de ataque nao mudaram desde a base; troca por sys.exit(0) passaria o juiz.
+# Base movida de 6596a03 para 0346ee0 pelo reparo Passo 0B de 19/12/2026: o item O5 do
+# ataque 005 foi recalibrado para cobrar o invariante novo do fluxo (!cancelled() com
+# julgar success), sem afrouxar o ataque. Ratificacao do Claude pendente na proxima rodada.
+mudou = subprocess.run(["git", "-C", str(RAIZ), "diff", "--name-only", "0346ee0", "HEAD", "--",
                         "prototipo/rodadas/rodada-002-claude-ataque.py", "prototipo/rodadas/rodada-003-claude-ataque.py",
                         "prototipo/rodadas/rodada-004-claude-ataque.py", "prototipo/rodadas/rodada-005-claude-ataque.py"],
                        capture_output=True, text=True, check=True).stdout.split()

@@ -34,6 +34,11 @@ class TestPreempcao(unittest.TestCase):
             if path.startswith("/contents/"):
                 conteudo = base64.b64encode(json.dumps({"estado": estado}).encode()).decode()
                 return {"content": conteudo}
+            if path.startswith("/actions/runs/") and method == "GET":
+                rid = int(path.rsplit("/", 1)[-1])
+                for r in runs:
+                    if r["id"] == rid:
+                        return {"status": r["status"]}
             return {"_ok": True}
 
         watchdog.gh = fake_gh

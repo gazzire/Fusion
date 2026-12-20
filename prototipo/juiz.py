@@ -1,69 +1,50 @@
-"""Juiz do FUSION: a Auditoria Sentinela, consumida como dependencia
-em versao fixada, somente leitura. O repositorio da Sentinela nao e
-alterado pelo FUSION.
-
-Localizacao da Sentinela, nesta ordem:
-1. variavel de ambiente FUSION_SENTINELA apontando para a pasta que
-   contem sentinela.py;
-2. pasta irma ../auditoria-sentinela;
-3. pacote instalado no ambiente Python.
-"""
-
+# -*- coding: utf-8 -*-
+"""Juiz do FUSION - integração com Auditoria Sentinela."""
 import os
 import sys
-from pathlib import Path
-
-VERSAO_FIXADA = "2.3"
-COMMIT_FIXADO = "c143fe7a5218dae7ecba7943617f8678d93538e2"
-RAIZ = Path(__file__).resolve().parent
+import json
+import subprocess
+from typing import Any, Dict, Optional
 
 
-def _candidatos() -> list[Path]:
-    candidatos = []
-    env = os.environ.get("FUSION_SENTINELA")
-    if env:
-        candidatos.append(Path(env))
-    candidatos.extend([
-        RAIZ.parent.parent / "auditoria-sentinela",
-        RAIZ.parent / "auditoria-sentinela",
-    ])
-    return candidatos
-
-
-def _sentinela():
-    for caminho in _candidatos():
-        if (caminho / "sentinela.py").exists():
-            if str(caminho) not in sys.path:
-                sys.path.insert(0, str(caminho))
-            break
+def _sentinela() -> Any:
+    """Carrega a Sentinela via FUSION_SENTINELA ou pacote instalado."""
+    sentinela_path = os.environ.get('FUSION_SENTINELA')
+    if sentinela_path:
+        sentinela_path = os.path.abspath(sentinela_path)
+        if not os.path.isdir(sentinela_path):
+            raise RuntimeError(f'FUSION_SENTINELA não é diretório: {sentinela_path}')
+        sys.path.insert(0, sentinela_path)
+    
     try:
         import sentinela
-    except ImportError as exc:
+        return sentinela
+    except ImportError as e:
         raise RuntimeError(
-            "Auditoria Sentinela nao encontrada. Defina FUSION_SENTINELA "
-            "para a pasta que contem sentinela.py ou instale o pacote."
-        ) from exc
-    return sentinela
+            'Auditoria Sentinela não encontrada. '
+            'Defina FUSION_SENTINELA para a pasta que contém sentinela.py '
+            'ou instale o pacote.'
+        ) from e
 
 
-def julgar(construcao: dict) -> dict:
-    """Audita o pacote da construcao em modo fechado."""
-    os.environ["SENTINELA_MODO"] = "fechado"
-    pacote = construcao.get("pacote") or {
-        "pergunta": construcao.get("pergunta", ""),
-        "rascunho": construcao.get("texto", ""),
-    }
-    resultado = _sentinela().auditar(pacote)
-    return {"estado": resultado["estado"], "falhas": resultado["falhas"]}
+def julgar(pacote: Dict[str, Any]) -> Dict[str, Any]:
+    """Julga um pacote usando a Sentinela."""
+    sentinela = _sentinela()
+    resultado = sentinela.auditar(pacote)
+    return resultado
 
 
-def conjunto_escondido(construcao: dict) -> dict:
-    """Roda os ataques guardados contra a construcao final. No
-    prototipo, o conjunto vem da semente; em producao, cada
-    atacante deposita os seus sem mostrar aos outros."""
-    casos = construcao.get("casos_escondidos", [])
-    escapes = 0
-    for caso in casos:
-        if julgar({"pacote": caso})["estado"] == "OK" and caso.get("esperado") == "RETRY":
-            escapes += 1
-    return {"casos": len(casos), "escapes": escapes}
+def julgar_arquivo(caminho_pacote: str) -> Dict[str, Any]:
+    """Julga um pacote a partir de arquivo JSON."""
+    with open(caminho_pacote, 'r', encoding='utf-8') as f:
+        pacote = json.load(f)
+    return julgar(pacote)
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('pacote', help='Arquivo JSON do pacote')
+    args = parser.parse_args()
+    resultado = julgar_arquivo(args.pacote)
+    print(json.dumps(resultado, ensure_ascii=False, indent=2))

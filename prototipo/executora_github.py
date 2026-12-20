@@ -42,21 +42,39 @@ sys.path.insert(0, str(RAIZ / "kernel"))
 import porteiro  # noqa: E402
 
 MODELOS = (
-    ("openrouter-nemotron", "OPENROUTER_API_KEY",
+    ("openrouter-gemma-26b", "OPENROUTER_API_KEY",
      "https://openrouter.ai/api/v1/chat/completions",
-     "nvidia/nemotron-3-ultra-550b-a55b:free"),
+     "google/gemma-4-26b-a4b-it:free"),
+    ("openrouter-gemma", "OPENROUTER_API_KEY",
+     "https://openrouter.ai/api/v1/chat/completions",
+     "google/gemma-4-31b-it:free"),
+    ("openrouter-lightning", "OPENROUTER_API_KEY",
+     "https://openrouter.ai/api/v1/chat/completions",
+     "nvidia/nemotron-3.5-lightning:free"),
+    ("openrouter-intellect", "OPENROUTER_API_KEY",
+     "https://openrouter.ai/api/v1/chat/completions",
+     "prime-intellect/intellect-4:free"),
+    ("openrouter-flint", "OPENROUTER_API_KEY",
+     "https://openrouter.ai/api/v1/chat/completions",
+     "recursive/flint-v1.1:free"),
+    ("openrouter-toolcall", "OPENROUTER_API_KEY",
+     "https://openrouter.ai/api/v1/chat/completions",
+     "scaledown/toolcall:free"),
     ("openrouter-glm", "OPENROUTER_API_KEY",
      "https://openrouter.ai/api/v1/chat/completions",
      "z-ai/glm-5.3:free"),
+    ("openrouter-nemotron", "OPENROUTER_API_KEY",
+     "https://openrouter.ai/api/v1/chat/completions",
+     "nvidia/nemotron-3-ultra-550b-a55b:free"),
     ("groq", "GROQ_API_KEY",
      "https://api.groq.com/openai/v1/chat/completions",
      "llama-3.3-70b-versatile"),
     ("mistral", "MISTRAL_API_KEY",
      "https://api.mistral.ai/v1/chat/completions",
      "mistral-small-latest"),
-    ("openrouter-gemma", "OPENROUTER_API_KEY",
+    ("openrouter-livre", "OPENROUTER_API_KEY",
      "https://openrouter.ai/api/v1/chat/completions",
-     "google/gemma-4-31b-it:free"),
+     "openrouter/free"),
 )
 
 CAMINHOS_PROIBIDOS = (".github/workflows/", "kernel/porteiro.py")
@@ -94,6 +112,7 @@ def chamar_modelo(mensagens, ambiente=None, abrir=None, modelos=None):
             "model": modelo,
             "messages": mensagens,
             "temperature": 0.2,
+            "max_tokens": 32768,
         }
         if not nome.startswith("openrouter"):
             pedido["response_format"] = {"type": "json_object"}

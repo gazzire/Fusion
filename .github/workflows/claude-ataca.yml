@@ -13,6 +13,12 @@ on:
     types: [synchronize, reopened]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      forcar_ataque:
+        description: "Forçar ataque mesmo sem gravação nova (usado pela vigia)"
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: fusion-semente-001
@@ -25,7 +31,7 @@ permissions:
 
 jobs:
   guarda:
-    if: github.actor != 'github-actions[bot]'
+    if: github.actor != 'github-actions[bot]' || inputs.forcar_ataque == true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -33,12 +39,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
           fetch-depth: 2
       - name: Conferir se o registro traz resultado da Muse
         id: confere
+        env:
+          FORCAR_ATAQUE: ${{ inputs.forcar_ataque }}
         run: |
-          if git diff --name-only HEAD^ HEAD | grep -q '^prototipo/rodadas/resultado-muse-.*\.json$'; then
+          if [ "$FORCAR_ATAQUE" = "true" ]; then
+            echo "atacar=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only HEAD^ HEAD | grep -q '^prototipo/rodadas/resultado-muse-.*\.json$'; then
             echo "atacar=true" >> "$GITHUB_OUTPUT"
           else
             echo "atacar=false" >> "$GITHUB_OUTPUT"

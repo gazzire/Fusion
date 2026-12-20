@@ -98,7 +98,28 @@ def main() -> int:
     runs = runs_resp.get("workflow_runs", [])
     vivas = [r for r in runs if r.get("status") in ("in_progress", "queued", "waiting")]
 
+    # Preempção de fila: execução esperando cuja cabeça já foi substituída
+    # por gravação mais nova sai da fila na hora. Quem já está julgando termina.
+    cabeca_atual = None
+    ref_resp = gh("GET", f"/git/ref/heads/{TARGET_BRANCH}")
+    if "_error" not in ref_resp:
+        cabeca_atual = (ref_resp.get("object") or {}).get("sha")
+
     canceladas = 0
+    for r in vivas:
+        if cabeca_atual and r.get("status") in ("queued", "waiting") and r.get("head_sha") and r["head_sha"] != cabeca_atual:
+            print(
+                f"[PREEMPCAO] run={r['id']} ({r.get('name','')}) na fila com cabeca substituida "
+                f"({r['head_sha'][:7]} != {cabeca_atual[:7]}); cancelando."
+            )
+            atual = gh("GET", f"/actions/runs/{r['id']}")
+            if atual.get("status") in ("queued", "waiting"):
+                gh("POST", f"/actions/runs/{r['id']}/cancel")
+                canceladas += 1
+            else:
+                print(f"[PREEMPCAO] run={r['id']} ja comecou ({atual.get('status')}); nao cancelando.")
+    vivas = [r for r in vivas if not (cabeca_atual and r.get("status") in ("queued", "waiting") and r.get("head_sha") and r["head_sha"] != cabeca_atual)]
+
     for r in vivas:
         run_id = r["id"]
         run_name = r.get("name", "")
@@ -148,6 +169,8 @@ def main() -> int:
     alvo_runs = [r for r in runs if r.get("path", "").endswith(TARGET_WORKFLOW)]
     falhas_seguidas = 0
     for r in alvo_runs:
+        if cabeca_atual and r.get("conclusion") == "cancelled" and r.get("head_sha") and r["head_sha"] != cabeca_atual:
+            continue
         if r.get("conclusion") in ("failure", "cancelled", "timed_out"):
             falhas_seguidas += 1
         else:

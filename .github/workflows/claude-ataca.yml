@@ -1,40 +1,62 @@
-# Juiz Sentinela, camada 1 (determinística, sem IA).
-# O Muse é o advogado de defesa: apresenta o pacote da rodada.
-# Este juiz não acredita no advogado: baixa a Sentinela fixada,
-# roda os testes e as reproduções dele mesmo e publica o veredito.
-# Regras em AGENTS.md. A camada 2 (juiz por IA) virá depois, se couber.
-name: claude-ataca
+name: FUSION Claude ataca
+
+# Chama o Claude pelo evento do pedido de fusao, que a acao do
+# Claude Code aceita. O evento de empurrao nao e aceito pela acao
+# (erro confirmado em 18/12/2026: "Unsupported event type: push").
+# Trava contra repeticao: so ataca quando o registro mais recente
+# do ramo traz arquivo de resultado da Muse e quem empurrou nao
+# foi o robo da automacao. O empurrao do proprio Claude, com o
+# pacote, nao traz resultado e nao acorda este fluxo de novo.
 
 on:
   pull_request:
+    types: [synchronize, reopened]
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      forcar_ataque:
+        description: "Forçar ataque mesmo sem gravação nova (usado pela vigia)"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: fusion-semente-001
+  cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
+  issues: write
 
 jobs:
   guarda:
-    if: github.actor != 'github-actions[bot]'
+    if: github.actor != 'github-actions[bot]' || inputs.forcar_ataque == true
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
-      atacar: ${{ steps.guarda.outputs.atacar }}
+      atacar: ${{ steps.confere.outputs.atacar }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - id: guarda
-        name: Guarda do pacote
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
+          fetch-depth: 2
+      - name: Conferir se o registro traz resultado da Muse
+        id: confere
+        env:
+          FORCAR_ATAQUE: ${{ inputs.forcar_ataque }}
         run: |
-          if git diff --name-only origin/main...HEAD | grep -q '^prototipo/rodadas/resultado-muse-.*\.json$'; then
+          if [ "$FORCAR_ATAQUE" = "true" ]; then
             echo "atacar=true" >> "$GITHUB_OUTPUT"
-            echo "Pacote de rodada detectado: o juiz vai julgar."
+          elif git diff --name-only HEAD^ HEAD | grep -q '^prototipo/rodadas/resultado-muse-.*\.json$'; then
+            echo "atacar=true" >> "$GITHUB_OUTPUT"
           else
             echo "atacar=false" >> "$GITHUB_OUTPUT"
-            echo "Sem pacote de rodada neste pedido de fusao: nada a julgar."
           fi
   julgar:
     needs: guarda
     runs-on: ubuntu-latest
+    timeout-minutes: 150
     steps:
       - name: Sem pacote de rodada neste pedido de fusao
         if: needs.guarda.outputs.atacar != 'true'
@@ -42,14 +64,14 @@ jobs:
       - uses: actions/checkout@v4
         if: needs.guarda.outputs.atacar == 'true'
         with:
-          ref: semente-001
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - name: Baixar a Sentinela fixada, somente leitura
         if: needs.guarda.outputs.atacar == 'true'
         uses: actions/checkout@v4
         with:
-          repository: gazzire/sentinela
-          ref: 58b1a5a
+          repository: gazzire/auditoria-sentinela
+          ref: c143fe7a5218dae7ecba7943617f8678d93538e2
           path: sentinela
       - uses: actions/setup-python@v5
         if: needs.guarda.outputs.atacar == 'true'
@@ -58,8 +80,147 @@ jobs:
       - name: Testes e reproducoes
         if: needs.guarda.outputs.atacar == 'true'
         env:
-          PYTHONPATH: sentinela/src
+          FUSION_SENTINELA: ${{ github.workspace }}/sentinela
         run: |
-          python -m pip install -q pytest hypothesis
-          python -m pytest prototipo/testes -q
-          python -m prototipo.reproducoes.reproduzir_tudo
+          python -m unittest discover -s testes
+          python -I prototipo/rodadas/rodada-002-claude-ataque.py
+          python -I prototipo/rodadas/rodada-003-claude-ataque.py
+          python -I prototipo/rodadas/rodada-004-claude-ataque.py
+          python -I prototipo/rodadas/rodada-005-claude-ataque.py
+          python -I prototipo/rodadas/rodada-006-claude-ataque.py
+          python -I prototipo/rodadas/rodada-007-claude-ataque.py
+          python -I prototipo/rodadas/rodada-008-claude-ataque.py
+          python -I prototipo/rodadas/rodada-009-claude-ataque.py
+          python -I prototipo/rodadas/rodada-010-claude-ataque.py
+          python -I prototipo/rodadas/rodada-011-claude-ataque.py
+          python -I prototipo/rodadas/rodada-012-claude-ataque.py
+          python -I prototipo/rodadas/rodada-013-claude-ataque.py
+          python -I prototipo/rodadas/rodada-014-claude-ataque.py
+          python -I prototipo/rodadas/rodada-015-claude-ataque.py
+          python -I prototipo/rodadas/rodada-016-claude-ataque.py
+      - name: Prova de zero cartao do Porteiro
+        if: needs.guarda.outputs.atacar == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python prototipo/prova_zero_cartao.py
+
+  gemini-interpela:
+    needs: [guarda]
+    if: needs.guarda.outputs.atacar == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Gemini interpela pela chave do dono
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -I prototipo/interpelacao_gemini.py
+      - name: Registra a interpelacao
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prototipo/rodadas/interpelacao-gemini-*.md
+          git commit -m "FUSION: interpelacao do Gemini registrada" || echo "sem interpelacao para registrar"
+          git push origin HEAD:semente-001
+      - name: Registra a escrita no Porteiro
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python prototipo/registrar_escrita_ciclo.py gemini-interpela
+          git add prototipo/rodadas/registro-escritas.jsonl
+          git commit -m "FUSION: registro de escrita do Porteiro (interpelacao)" || echo "sem registro novo"
+          git push origin HEAD:semente-001
+
+  claude-ataca:
+    needs: [guarda, julgar, gemini-interpela]
+    if: ${{ !cancelled() && needs.guarda.outputs.atacar == 'true' && needs.julgar.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: semente-001
+          fetch-depth: 0
+      - name: Baixar a Sentinela fixada, somente leitura
+        uses: actions/checkout@v4
+        with:
+          repository: gazzire/auditoria-sentinela
+          ref: c143fe7a5218dae7ecba7943617f8678d93538e2
+          path: sentinela
+      - name: Claude ataca e grava o proximo pacote
+        uses: anthropics/claude-code-action@v1
+        env:
+          FUSION_SENTINELA: ${{ github.workspace }}/sentinela
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          allowed_bots: "github-actions"
+          prompt: |
+            Voce e o Claude no FUSION, papel de quem pensa, ataca com
+            raciocinio e faz a revisao final. Leia FUSION-DESENHO-OFICIAL.md,
+            a semente em prototipo/sementes/semente-001-fusion.json, o
+            estado em prototipo/rodadas/estado.json, o diario em
+            prototipo/rodadas/diario.jsonl, o resultado mais recente da
+            Muse em prototipo/rodadas/resultado-muse-*.json e a
+            interpelacao mais recente do Gemini em
+            prototipo/rodadas/interpelacao-gemini-*.md. Enfrente cada
+            objecao do Gemini no seu ataque: confirme com reproducao
+            ou declare por que ela nao se confirma.
+
+            Sua tarefa nesta rodada:
+            1. Invariantes primeiro: declare o respeito a cada invariante
+               tocada.
+            2. Analise independente: grave a sua leitura propria da
+               construcao em prototipo/rodadas/analise-independente-claude-<numero>.md
+               antes de enfrentar as objecoes do Gemini. Sem ancora.
+            3. Ataque a construcao da Muse com reproducao executavel:
+               grave o ataque em prototipo/rodadas/rodada-<numero>-claude-ataque.py
+               e rode. Reproducao que nao se confirma nao conta como falha.
+               Toda afirmacao cita evidencia no formato arquivo::simbolo#impressao (arquivo:linha aceito durante a migracao).
+               Enfrente cada objecao numerada do Gemini: confirmada com
+               reproducao, ou nao confirmada com o motivo.
+            4. Rode os testes e o ataque. Grave o resultado da rodada em
+               prototipo/rodadas/rodada-<numero>-claude.md, com escapes,
+               veredito e consenso. Atualize o registro de disputas em
+               prototipo/rodadas/disputas.json: abra disputa so com
+               evidencia arquivo::simbolo#impressao ou arquivo:linha, feche so com reproducao citada,
+               preserve o dissenso de quem perdeu, estacione ideia fora
+               do escopo da semente.
+            5. Sintese: grave prototipo/rodadas/sintese-<numero>.md com o
+               que a divergencia ensinou; aprendizado que vira regra
+               permanente entra no FUSION-DESENHO-OFICIAL.md.
+            6. Atualize prototipo/rodadas/estado.json: conte rodadas limpas
+               seguidas; rodada limpa e rodada sem escape confirmado, com
+               juiz OK e conjunto escondido limpo.
+            7. Se houver falha confirmada, grave prototipo/rodadas/pacote-muse.json
+               com a tarefa de correcao completa para a Muse executar de
+               uma vez. Se a rodada for limpa mas ainda faltar rodada limpa,
+               grave o pacote com a proxima tarefa. Se duas rodadas limpas
+               seguidas e o conjunto escondido limpo fecharem o ciclo,
+               grave o estado pronto_para_o_dono e comente no pedido de
+               fusao numero dois que esta pronto para o dono. Parada
+               proposta por qualquer papel so vale com confirmacao do
+               terceiro voto com evidencia.
+            8. Empurre tudo para o ramo semente-001. Nunca empurre no ramo
+               principal, nunca funde, nunca aprove o proprio trabalho,
+               nunca toque no repositorio da Auditoria Sentinela.
+          claude_args: |
+            --allowedTools Bash,Read,Write,Edit,Glob,Grep
+            --max-turns 60
+      - name: Registra a escrita no Porteiro
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --ff-only origin semente-001
+          python prototipo/registrar_escrita_ciclo.py claude-ataca
+          git add prototipo/rodadas/registro-escritas.jsonl
+          git commit -m "FUSION: registro de escrita do Porteiro (ataque)" || echo "sem registro novo"
+          git push origin HEAD:semente-001

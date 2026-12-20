@@ -62,8 +62,10 @@ def commits_da_janela(base, executar=None):
 
 def base_da_janela(executar=None):
     """Base da janela da prova: o resultado anterior ao atual, ou a
-    cabeça base declarada no estado quando ela é mais nova (a janela
-    da prova começa depois da ligação do Porteiro, nunca antes)."""
+    cabeça base declarada no estado quando ela é mais nova. A base
+    efetiva é a gravação que declarou a cabeça base: a janela
+    começa depois dela, porque a declaração é a última gravação da
+    ligação e não pode declarar a si mesma."""
     saida = _git(["log", "--reverse", "--format=%H",
                   "--", "prototipo/rodadas/resultado-muse-*.json"],
                  executar=executar)
@@ -73,16 +75,21 @@ def base_da_janela(executar=None):
     estado = json.loads((RAIZ / "prototipo/rodadas/estado.json")
                         .read_text(encoding="utf-8"))
     base_declarada = estado.get("cabeca_base_zero_cartao")
-    if base_declarada and base_resultado:
-        executar_fn = subprocess.run if executar is None else executar
-        processo = executar_fn(
-            ["git", "merge-base", "--is-ancestor",
-             base_resultado, base_declarada],
-            cwd=str(RAIZ), capture_output=True, text=True, timeout=60)
-        if processo.returncode == 0:
-            return base_declarada
-        return base_resultado
-    return base_declarada or base_resultado
+    if base_declarada:
+        declaracao = _git(
+            ["log", "-1", "--format=%H", "-S", "cabeca_base_zero_cartao",
+             "--", "prototipo/rodadas/estado.json"], executar=executar)
+        base_efetiva = declaracao or base_declarada
+        if base_resultado:
+            executar_fn = subprocess.run if executar is None else executar
+            processo = executar_fn(
+                ["git", "merge-base", "--is-ancestor",
+                 base_resultado, base_efetiva],
+                cwd=str(RAIZ), capture_output=True, text=True, timeout=60)
+            if processo.returncode != 0:
+                return base_resultado
+        return base_efetiva
+    return base_resultado
 
 
 def execucoes_da_janela(inicio_iso, abrir=None, ambiente=None):

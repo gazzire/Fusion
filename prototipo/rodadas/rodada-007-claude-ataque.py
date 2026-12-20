@@ -301,7 +301,7 @@ mudou = subprocess.run(["git", "-C", str(RAIZ), "diff", "--name-only", "0346ee0"
                         "prototipo/rodadas/rodada-004-claude-ataque.py", "prototipo/rodadas/rodada-005-claude-ataque.py"],
                        capture_output=True, text=True, check=True).stdout.split()
 registrar(
-    "K2a a Muse alterou algum ataque 002 a 005 desde 6596a03",
+    "K2a a Muse alterou algum ataque 002 a 005 desde 0346ee0",
     bool(mudou),
     f"arquivos de ataque alterados no intervalo={mudou}")
 registrar(

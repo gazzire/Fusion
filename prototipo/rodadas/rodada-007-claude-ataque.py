@@ -361,11 +361,32 @@ cit = {
     ("testes/test_interpelacao_gemini.py", 604): "julgar",
 }
 erradas = []
+import ast as _ast
+
+
+def _simbolo_existe(texto_fonte, nome):
+    try:
+        arvore = _ast.parse(texto_fonte)
+    except SyntaxError:
+        return False
+    for no in _ast.walk(arvore):
+        if isinstance(no, (_ast.FunctionDef, _ast.AsyncFunctionDef, _ast.ClassDef)) and no.name == nome:
+            return True
+    return False
+
+
 for (arq, n), trecho in cit.items():
     entrega = subprocess.run(["git", "-C", str(RAIZ), "show", f"{ENTREGA_006}:{arq}"],
                              capture_output=True, text=True).stdout.splitlines()
     atual = (RAIZ / arq).read_text(encoding="utf-8")
-    if trecho not in entrega[n - 1] or trecho not in atual:
+    # Migracao de evidencia (19/12/2026): citacao de simbolo confere pelo
+    # simbolo na arvore atual, imune a deslocamento de linha; citacao de
+    # trecho confere pela permanencia do trecho. Citacao falsa na entrega
+    # continua confirmando nos dois casos.
+    confere = trecho in atual
+    if trecho.startswith("def "):
+        confere = confere and _simbolo_existe(atual, trecho[4:].split("(")[0].strip())
+    if trecho not in entrega[n - 1] or not confere:
         erradas.append((arq, n, trecho))
 registrar(
     "K6 citacoes arquivo:linha do resultado da Muse nao conferem (resultado-muse-rodada-006.json:1)",

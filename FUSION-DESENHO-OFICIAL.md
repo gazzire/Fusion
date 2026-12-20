@@ -358,3 +358,25 @@ pela mao do dono.
     do pacote; (e) "executora sai 0" nao prova que construiu: arquivo de
     entrada sem `main` sai verde sem fazer nada, e o ataque roda o arquivo de
     entrada do fluxo (licao da rodada 019, escapes E37 a E44).
+28. Filtro de caminho decide pelo caminho normalizado e pelo escopo, nao pelo
+    texto cru: `prototipo/executora_github.py::validar_caminhos` recusava
+    `kernel/porteiro.py` e `.github/workflows/` por `startswith` e deixava
+    passar `./kernel/porteiro.py`, `kernel//porteiro.py` e
+    `.github//workflows/x.yml`; a executora regravou o Porteiro e o estado do
+    ciclo na prova. Lista de proibidos nao basta: a executora so escreve o que
+    o pacote lista em `dados.escopo_positivo.arquivos` (lista de permitidos,
+    caminho normalizado, recusa se a normalizacao mudar o texto). Campo que
+    identifica a tarefa e que o portao le (`tarefa`, `gravado_em`) e gravado por
+    quem grava a partir do pacote e do relogio, nunca copiado da resposta do
+    modelo, e a pendencia so fecha lendo o conteudo (tarefa igual e `testes_ok`
+    true), nao pelo nome do arquivo. Seletor de "mais recente" nao usa campo que
+    o proprio arquivo declara: `prototipo/interpelacao_gemini.py::resultado_mais_recente`
+    escolheu um documento do dono de 19/12 sobre outra semente e deixou de fora
+    a entrega nova sem `gravado_em`, e o interpelador fez tres objecoes sobre o
+    arquivo errado; a ordem vem do git (commit), e a objecao se confere pelo
+    arquivo que ela diz ter lido. Comando de pre-condicao do dono se verifica em
+    worktree contra o HEAD vigente antes de gravar o pacote, e quando o chao muda
+    o pacote ganha nome novo; reversao por `git revert` ou por PR devolve o pai,
+    nao a ultima base julgada (regra 26 repetida: o PR 22 devolveu `bb61916`), e
+    o comando do dono e `git checkout <base> -- <arquivos>` por hash (licao da
+    rodada 020, escapes E45 a E50).

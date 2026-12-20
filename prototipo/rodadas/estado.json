@@ -4,7 +4,7 @@
  ],
  "cabeca_base_zero_cartao": "3e791dc1171e51a1e01d149629376332f1cf8006",
  "estado": "aguardando_correcao_muse",
- "motivo_parada": "rodada 15 (documentos numerados 019): ataque do Claude ao HEAD 5ef29b0 (construcao da executora para o pacote 019) confirmou E37 a E44: passo 0 nao feito (0 de 10 arquivos com o hash de 0e38263, suite 189 testes com 7 falhas e 29 erros, resultado afirma restauracao), biblioteca, disputas e motor esvaziados com flock falso, executora_github.py sem main, import kernel quebrado, E27 reaberto, erros.py fora do escopo e do Porteiro, e o fluxo da executora empurra construcao com testes_ok false (causa raiz). E26 a E30 seguem abertos. Pacote rodada-020 gravado: escreve so um arquivo novo (provas/aceitacao_e26_a_e30.py). PEDIDO AO DONO antes da correcao: restaurar a base pelo comando de pacote-muse.json dados.pre_condicao_do_dono (verificado em worktree: 184 testes) e impedir o push com testes_ok false em executora.yml.",
+ "motivo_parada": "rodada 16 (documentos numerados 020): ataque do Claude ao HEAD 08164c0 (arvore devolvida pelo PR 22) confirmou E45 a E50: o PR 22 reverteu 5ef29b0 mas devolveu a tentativa bb61916, nao a base 0e38263 (12 de 12 arquivos com o hash de bb61916, suite 181 testes com 9 falhas e 43 erros contra 184 OK); o comando de pre-condicao do pacote 020 aborta no HEAD (E46, defeito do pacote do Claude); validar_caminhos aceita './kernel/porteiro.py' e a executora regrava o Porteiro e o estado (E47); a executora nao confere o escopo do pacote (E48); a tarefa do resultado vem do modelo e o Cao de Guarda fecha a pendencia pelo nome do arquivo (E49); resultado_mais_recente do Gemini escolhe pelo gravado_em autodeclarado e por isso as tres objecoes da interpelacao 016 leram o arquivo errado (E50). E43 e E26 a E30 seguem abertos. Pacote rodada-021 gravado: so dois arquivos novos em provas/. PEDIDO AO DONO antes da correcao: (1) restaurar a base pelo comando de pacote-muse.json dados.pre_condicao_do_dono (verificado em worktree: 184 testes, uma falha G2 do fluxo do dono) e nao por reversao; (2) corrigir os arquivos existentes listados em dados.tambem_do_dono (executora.yml E43, validar_caminhos E47, interpretar_resposta E48, gravar_resultado_e_registrar e pacote_pendente E49, resultado_mais_recente E50).",
  "reapreciacoes": [
   {
    "escapes_confirmados": [
@@ -57,15 +57,15 @@
    "numero": 16
   }
  ],
- "rodadas": 15,
+ "rodadas": 16,
  "rodadas_limpas_seguidas": 0,
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
- "tarefa_muse": "rodada-020-provas-de-aceitacao-e26-a-e30-so-arquivo-novo",
+ "tarefa_muse": "rodada-021-provas-de-aceitacao-e26-a-e30-e47-a-e50-so-arquivos-novos",
  "ultima_rodada": {
   "conjunto_escondido": "nao rodado: construcao reprovada",
-  "escapes": 8,
+  "escapes": 6,
   "juiz": "pendente (CI julga no push)",
   "limpa": false,
-  "numero": 15
+  "numero": 16
  }
 }

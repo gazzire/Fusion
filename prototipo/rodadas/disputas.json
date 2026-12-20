@@ -653,9 +653,9 @@
       "titulo": "E39: executora_github.py sem main: o fluxo roda o arquivo, sai 0 e nao constroi",
       "autor": "Claude",
       "evidencia": ".github/workflows/executora.yml:39",
-      "descricao": "R6 do ataque 019: base tem main, construir, aplicar_arquivos, rodar_testes e chamar_modelo; o HEAD tem 5 simbolos e nenhum desses; python -I prototipo/executora_github.py sai 0 sem saida. O pacote proibia tocar o arquivo nesta etapa. A proxima construcao termina 'verde' sem construir. python3 -I prototipo/rodadas/rodada-019-claude-ataque.py (saida 1)",
-      "estado": "aberta",
-      "reproducao": null,
+      "descricao": "R6 do ataque 019: base tem main, construir, aplicar_arquivos, rodar_testes e chamar_modelo; o HEAD tem 5 simbolos e nenhum desses; python -I prototipo/executora_github.py sai 0 sem saida. O pacote proibia tocar o arquivo nesta etapa. A proxima construcao termina 'verde' sem construir. python3 -I prototipo/rodadas/rodada-019-claude-ataque.py (saida 1) FECHADA na rodada 020: a construcao 5ef29b0 foi revertida pelo PR 22; o HEAD atual (tentativa bb61916 com executora de 43d9f6f) nao traz mais esse defeito.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-020-claude-ataque.py (item O3: main e construir existem em prototipo/executora_github.py e kernel.evidence, prototipo.juiz, motor, biblioteca e disputas importam sob -I com sys.path explicito)",
       "dissenso": null
     },
     {
@@ -663,9 +663,9 @@
       "titulo": "E40: import kernel quebra: kernel/__init__.py importa collect_symbols que evidence.py nao tem mais",
       "autor": "Claude",
       "evidencia": "kernel/__init__.py:4",
-      "descricao": "R7 do ataque 019: import kernel.evidence e import prototipo.juiz saem ImportError no HEAD e rc 0 na base. Juiz, ataques e testes que fazem from kernel caem antes da propriedade. python3 -I prototipo/rodadas/rodada-019-claude-ataque.py (saida 1)",
-      "estado": "aberta",
-      "reproducao": null,
+      "descricao": "R7 do ataque 019: import kernel.evidence e import prototipo.juiz saem ImportError no HEAD e rc 0 na base. Juiz, ataques e testes que fazem from kernel caem antes da propriedade. python3 -I prototipo/rodadas/rodada-019-claude-ataque.py (saida 1) FECHADA na rodada 020: a construcao 5ef29b0 foi revertida pelo PR 22; o HEAD atual (tentativa bb61916 com executora de 43d9f6f) nao traz mais esse defeito.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-020-claude-ataque.py (item O3: main e construir existem em prototipo/executora_github.py e kernel.evidence, prototipo.juiz, motor, biblioteca e disputas importam sob -I com sys.path explicito)",
       "dissenso": null
     },
     {
@@ -724,6 +724,86 @@
       "autor": "Claude",
       "evidencia": "prototipo/executora_github.py:1",
       "descricao": "Estacionada: a mudanca de interface da executora e decisao do dono, fora do escopo da correcao E26 a E30. Proposta do Claude em sintese-019.md; o pacote 020 evita a causa sem alterar a executora (so arquivos novos).",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 73,
+      "titulo": "E45: o PR 22 reverteu 5ef29b0 e devolveu a tentativa bb61916, nao a base 0e38263 (regra 26 repetida); suite 9 falhas e 43 erros contra 184 OK",
+      "autor": "Claude",
+      "evidencia": "prototipo/motor.py:1",
+      "descricao": "R1 e R2: 12 de 12 arquivos conferidos com o hash de bb61916, 0 de 10 com o de 0e38263; suite do HEAD 181 testes, FAILED (failures=9, errors=43, skipped=1); base 184 OK; biblioteca.py 256 linhas contra 550. python3 -I prototipo/rodadas/rodada-020-claude-ataque.py (saida 1). Subsume E37 a E42 e reabre E32 a E35 sobre o HEAD novo.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 74,
+      "titulo": "E46: o comando de pre_condicao_do_dono do pacote 020 aborta no HEAD (git rm de arquivos que o HEAD nao tem); defeito do proprio pacote do Claude",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/pacote-muse.json:5",
+      "descricao": "R3: rc 128, 'pathspec erros.py did not match any files', kernel/__init__.py e prototipo/erros.py continuam la. R3b: o comando novo (pacote 021) da rc 0 e 184 testes com uma falha (G2, do dono). python3 -I prototipo/rodadas/rodada-020-claude-ataque.py. O chao mudou depois do pacote: nome novo (regra 24).",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 75,
+      "titulo": "E47: validar_caminhos compara texto cru; './kernel/porteiro.py' e '.github//workflows/x.yml' passam e a executora regrava o arquivo",
+      "autor": "Claude",
+      "evidencia": "prototipo/executora_github.py:155",
+      "descricao": "R4 (quatro variantes aceitas, as duas limpas recusadas) e R5 (kernel/porteiro.py vira 'TROCADO' e estado.json vira pronto_para_o_dono por aplicar_arquivos). Quem decide o conteudo e um modelo. Correcao e do dono (arquivo existente, regra 27b); proposta em pacote-muse.json dados.tambem_do_dono. python3 -I prototipo/rodadas/rodada-020-claude-ataque.py",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 76,
+      "titulo": "E48: a executora nao confere os arquivos da resposta contra dados.escopo_positivo do pacote",
+      "autor": "Claude",
+      "evidencia": "prototipo/executora_github.py:166",
+      "descricao": "R6: resposta com cinco arquivos fora do escopo (biblioteca, teste, desenho, disputas) e aceita; interpretar_resposta recebe so 'texto'. O 'um unico arquivo novo' do pacote vive so no prompt. python3 -I prototipo/rodadas/rodada-020-claude-ataque.py",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 77,
+      "titulo": "E49: o resultado grava a tarefa que o modelo mandou (ou nenhuma) e o Cao de Guarda fecha a pendencia pelo nome do arquivo (reabre E36 e E44)",
+      "autor": "Claude",
+      "evidencia": "prototipo/executora_github.py:380",
+      "descricao": "R7 e R8: resultado com tarefa 'OUTRA-TAREFA' e testes_ok false fecha a pendencia do pacote (kernel/watchdog.py:102 devolve None); nenhum portao le testes_ok (R10). python3 -I prototipo/rodadas/rodada-020-claude-ataque.py",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 78,
+      "titulo": "E50: o seletor do resultado mais recente do Gemini usa o gravado_em escrito dentro do arquivo; entrega da executora (sem o campo) perde para arquivo antigo",
+      "autor": "Claude",
+      "evidencia": "prototipo/interpelacao_gemini.py:274",
+      "descricao": "R9 e R9b: o seletor devolve resultado-muse-semente-bootstrap-001.json (commit de 19/12) enquanto o mais novo no git e resultado-muse-017.json; arquivo novo sem gravado_em perde para velho com o campo. Esta e a causa de as tres objecoes da interpelacao 016 lerem o arquivo errado. python3 -I prototipo/rodadas/rodada-020-claude-ataque.py",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 79,
+      "titulo": "Objecoes O1 a O3 do Gemini da interpelacao 016 (texto de 08164c0) enfrentadas na rodada 020",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-016.md:7",
+      "descricao": "Premissas de fato nao confirmadas: o resultado que ela cita e documento do dono de 19/12 sobre outra semente (O1 e O2), nao ha resultado da Muse para a tarefa 020, e executora_github.py::main existe e os cinco modulos importam (O3). Propriedades confirmadas por outro caminho: nada confere a tarefa do resultado (E49), a base nao foi restaurada (E45) e nenhum portao le testes_ok (R10). python3 -I prototipo/rodadas/rodada-020-claude-ataque.py (itens O1, O2, O3 e R7 a R10).",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-020-claude-ataque.py (saida 1; O1, O2 e O3 imprimem NAO CONFIRMADO na premissa; propriedades em R1, R2, R7, R8, R10)",
+      "dissenso": "Gemini sustenta que a Muse abandonou a tarefa 020 com payload autonomo, que omitiu a suite e que tentou bypass da pre-condicao. O Claude registra premissa de fato falsa nos tres pontos (o arquivo e do dono, de 19/12, anterior ao pacote; nao existe entrega da Muse para 020) e confirma as propriedades que ela queria por outro caminho (E45, E49). Dissenso preservado."
+    },
+    {
+      "numero": 80,
+      "titulo": "Validador de resultado da Muse como portao do juiz: testes_ok obrigatorio e tarefa igual a do pacote, rejeitando o resultado antes de julgar",
+      "autor": "Claude",
+      "evidencia": "prototipo/executora_github.py:380",
+      "descricao": "Estacionada: pedida pelo Gemini nas objecoes O1 e O2 e proposta tambem na regra 26; exige mudar juiz, executora e watchdog (arquivos existentes), decisao do dono, fora do escopo da correcao E26 a E30. A parte minima (E49) ja esta no pacote como tambem_do_dono.",
       "estado": "estacionada",
       "reproducao": null,
       "dissenso": null

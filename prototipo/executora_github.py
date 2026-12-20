@@ -196,10 +196,16 @@ def rodar_testes(raiz=RAIZ, executar=None):
         [sys.executable, "-m", "unittest", "discover", "-s", "testes"],
         cwd=str(raiz), capture_output=True, text=True, timeout=900)
     saida = (processo.stdout or "") + (processo.stderr or "")
-    return processo.returncode == 0, saida[-4000:]
+    if processo.returncode == 0:
+        return True, saida[-4000:]
+    linhas_falha = [l for l in saida.splitlines()
+                    if l.startswith(("FAIL:", "ERROR:"))]
+    resumo = "\n".join(linhas_falha[:40])
+    return False, (resumo + "\n" + saida[-3000:])[-6000:]
 
 
-def montar_mensagens(pacote, estado, desenho, falha_anterior=None):
+def montar_mensagens(pacote, estado, desenho, falha_anterior=None,
+                     arquivos_anteriores=None):
     instrucao = (
         "Você é a executora do FUSION. Construa exatamente o que o "
         "pacote pede, sem sair do escopo. Responda somente JSON no "
@@ -219,11 +225,19 @@ def montar_mensagens(pacote, estado, desenho, falha_anterior=None):
     mensagens = [{"role": "system", "content": instrucao},
                  {"role": "user", "content": contexto}]
     if falha_anterior:
-        mensagens.append({"role": "user", "content":
-                          "A construção anterior falhou nos testes. "
-                          "Saída da falha:\n" + falha_anterior
-                          + "\nCorrija e responda o JSON completo "
-                            "de novo."})
+        conteudo = ("A construção anterior falhou nos testes. "
+                    "Saída da falha:\n" + falha_anterior)
+        if arquivos_anteriores:
+            trechos = []
+            for caminho, texto in arquivos_anteriores.items():
+                trechos.append("ARQUIVO ATUAL %s:\n%s"
+                               % (caminho, texto[:6000]))
+            conteudo += ("\n\nConteúdo atual dos arquivos que você "
+                         "gravou:\n" + "\n\n".join(trechos))
+        conteudo += ("\nCorrija somente o que as falhas apontam e "
+                     "responda o JSON completo de novo, com todos "
+                     "os arquivos inteiros.")
+        mensagens.append({"role": "user", "content": conteudo})
     return mensagens
 
 
@@ -304,10 +318,13 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
     if not saudaveis:
         raise ErroExecutora("nenhum modelo saudável no teste de saúde")
     tentativas_interpretacao = []
+    melhor_falha = None
     for entrada in saudaveis:
         falha = None
-        for tentativa in (1, 2):
-            mensagens = montar_mensagens(pacote, estado, desenho, falha)
+        arquivos_anteriores = None
+        for tentativa in (1, 2, 3):
+            mensagens = montar_mensagens(pacote, estado, desenho, falha,
+                                         arquivos_anteriores)
             try:
                 modelo, texto = chamar_modelo(mensagens, ambiente=ambiente,
                                               abrir=abrir, modelos=(entrada,))
@@ -341,8 +358,14 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
             if ok:
                 return arquivos, resultado, modelo, True, saida
             falha = saida
-            if tentativa == 2:
-                return arquivos, resultado, modelo, False, saida
+            arquivos_anteriores = arquivos
+            melhor_falha = (arquivos, resultado, modelo, False, saida)
+            if tentativa == 3:
+                tentativas_interpretacao.append(
+                    f"{modelo}: testes reprovados após três tentativas")
+                break
+    if melhor_falha is not None:
+        return melhor_falha
     raise ErroExecutora("nenhum modelo entregou construção interpretável: "
                         + " | ".join(tentativas_interpretacao))
 

@@ -252,7 +252,10 @@ for obj, item, onde in (("O2", "S2/E16", "prototipo/motor.py:298"), ("O3", "S1/E
                         ("O4", "G1/E14", "prototipo/adaptadores/muse_estado.py:68")):
     st = estado9(item)
     arq, lin = onde.rsplit(":", 1)
-    linha = (RAIZ / arq).read_text("utf-8").splitlines()[int(lin) - 1].strip()
+    # Migracao de evidencia: a linha citada e detalhe, nao veredito; linha
+    # deslocada nao derruba o ataque, o veredito vem da reproducao.
+    _linhas = (RAIZ / arq).read_text("utf-8").splitlines()
+    linha = _linhas[int(lin) - 1].strip() if 1 <= int(lin) <= len(_linhas) else "(linha deslocada)"
     registrar(f"{obj} = {item.split('/')[1]} ({onde})", st == "CONFIRMADO",
               f"reproducao {item} do ataque 009 reexecutada: {st}; linha={linha!r}")
 

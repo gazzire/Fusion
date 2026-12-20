@@ -207,7 +207,11 @@ def montar_mensagens(pacote, estado, desenho, falha_anterior=None):
         "\"resultado\": {\"construido\": [\"item com evidência "
         "arquivo::simbolo#impressão ou arquivo:linha\"], "
         "\"testes\": \"resumo\"}}. Caminhos relativos ao repositório. "
-        "Nunca altere fluxos nem kernel/porteiro.py.")
+        "Nunca altere fluxos nem kernel/porteiro.py. Você não tem "
+        "ferramentas, não pode explorar o repositório e não haverá "
+        "turno seguinte: esta é a sua única resposta, e ela precisa "
+        "trazer todos os arquivos completos agora, nunca um anúncio "
+        "de início nem arquivos vazios.")
     contexto = ("PACOTE:\n%s\n\nESTADO:\n%s\n\nDESENHO (trecho):\n%s"
                 % (json.dumps(pacote, ensure_ascii=False)[:8000],
                    json.dumps(estado, ensure_ascii=False)[:2000],
@@ -313,10 +317,25 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
             try:
                 arquivos, resultado = interpretar_resposta(texto)
             except ErroExecutora as exc:
-                trecho = " ".join(texto.split())[:200]
-                tentativas_interpretacao.append(
-                    f"{modelo}: {exc} inicio_da_resposta={trecho!r}")
-                break
+                reparo = mensagens + [
+                    {"role": "assistant", "content": texto},
+                    {"role": "user", "content":
+                     "Sua resposta não trouxe a construção: " + str(exc)
+                     + ". Não explore, não anuncie início e não devolva "
+                       "arquivos vazios. Devolva agora somente o JSON "
+                       "completo, com todos os arquivos da correção "
+                       "inteiros no campo arquivos e o resultado no "
+                       "campo resultado."}]
+                try:
+                    modelo, texto = chamar_modelo(
+                        reparo, ambiente=ambiente, abrir=abrir,
+                        modelos=(entrada,))
+                    arquivos, resultado = interpretar_resposta(texto)
+                except ErroExecutora as exc2:
+                    trecho = " ".join(texto.split())[:200]
+                    tentativas_interpretacao.append(
+                        f"{modelo}: {exc2} inicio_da_resposta={trecho!r}")
+                    break
             aplicar_arquivos(arquivos, raiz=raiz)
             ok, saida = rodar_testes(raiz=raiz, executar=executar)
             if ok:

@@ -105,6 +105,10 @@ def pacote_pendente(branch: str) -> str | None:
     pacote = ler_json_ramo(branch, "prototipo/rodadas/pacote-muse.json")
     if not pacote or not pacote.get("tarefa"):
         return None
+    if ler_estado_ciclo(branch, STATE_FILE_PATH) == "aguardando_ataque_claude":
+        # Construção entregue e julgada: quem anda agora é o ataque,
+        # não uma reconstrução do mesmo pacote.
+        return None
     tarefa = str(pacote["tarefa"])
     resultado = gh("GET", f"/contents/prototipo/rodadas/resultado-muse-{tarefa}.json?ref={branch}")
     if "_error" in resultado:

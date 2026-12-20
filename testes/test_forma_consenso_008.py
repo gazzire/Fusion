@@ -213,8 +213,11 @@ class TestMuseEstadoValidaAntesDeApagar(unittest.TestCase):
 class TestDisputasAtomicoENormalizado(unittest.TestCase):
     def test_substituto_isolado_nao_corrompe_registro(self):
         with tempfile.TemporaryDirectory() as pasta:
+            # Migracao de evidencia: a evidencia cita arquivo existente;
+            # o arquivo citado nasce na pasta do teste.
+            (Path(pasta) / "x.py").write_text("x = 1\n", encoding="utf-8")
             caminho = Path(pasta) / "disputas.json"
-            registro = disputas.RegistroDisputas(str(caminho))
+            registro = disputas.RegistroDisputas(str(caminho), raiz=pasta)
             registro.abrir("a", "Gemini", "x.py:1", "ok")
             numero = registro.abrir("b \ud800", "Gemini", "x.py:2", "texto \ud800 solto")
             registro.fechar(numero, "reproducao \ud800 citada", dissenso="dissenso \ud800")
@@ -229,8 +232,11 @@ class TestDisputasAtomicoENormalizado(unittest.TestCase):
 
     def test_falha_no_meio_da_gravacao_deixa_arquivo_antigo_intacto(self):
         with tempfile.TemporaryDirectory() as pasta:
+            # Migracao de evidencia: a evidencia cita arquivo existente;
+            # o arquivo citado nasce na pasta do teste.
+            (Path(pasta) / "x.py").write_text("x = 1\n", encoding="utf-8")
             caminho = Path(pasta) / "disputas.json"
-            registro = disputas.RegistroDisputas(str(caminho))
+            registro = disputas.RegistroDisputas(str(caminho), raiz=pasta)
             registro.abrir("a", "Gemini", "x.py:1", "ok")
             antes = caminho.read_text(encoding="utf-8")
 

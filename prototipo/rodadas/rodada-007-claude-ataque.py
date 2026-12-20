@@ -333,6 +333,14 @@ registrar(
     informativo=k5 is not None)
 
 # K6: conferencia das citacoes da Muse (melhoria 9 do desenho).
+# Recalibragem do passo 0B em 19/12/2026: a citacao e conferida na arvore
+# da entrega do resultado 006 (739dc91), onde ela foi escrita, e o trecho
+# citado tem que continuar existindo no arquivo de hoje. Citacao falsa na
+# entrega, ou trecho apagado do arquivo, continua confirmando; linha
+# deslocada depois por mudanca legitima nao confirma sozinha. Prova da
+# recalibragem: na entrega as 17 citacoes conferem; hoje so as duas do
+# fluxo deslocaram de linha, e os trechos seguem no arquivo.
+ENTREGA_006 = "739dc91"
 cit = {
     ("prototipo/interpelacao_gemini.py", 96): "def normalizar_texto",
     ("prototipo/interpelacao_gemini.py", 117): "def imprimir_seguro",
@@ -354,13 +362,15 @@ cit = {
 }
 erradas = []
 for (arq, n), trecho in cit.items():
-    linhas = (RAIZ / arq).read_text(encoding="utf-8").splitlines()
-    if trecho not in linhas[n - 1]:
+    entrega = subprocess.run(["git", "-C", str(RAIZ), "show", f"{ENTREGA_006}:{arq}"],
+                             capture_output=True, text=True).stdout.splitlines()
+    atual = (RAIZ / arq).read_text(encoding="utf-8")
+    if trecho not in entrega[n - 1] or trecho not in atual:
         erradas.append((arq, n, trecho))
 registrar(
     "K6 citacoes arquivo:linha do resultado da Muse nao conferem (resultado-muse-rodada-006.json:1)",
     bool(erradas),
-    f"{len(cit)} citacoes conferidas, divergentes={erradas}")
+    f"{len(cit)} citacoes conferidas na entrega {ENTREGA_006} e no arquivo atual, divergentes={erradas}")
 
 # Regressao: ataques 002 a 006.
 reg = {}

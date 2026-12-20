@@ -57,9 +57,6 @@ MODELOS = (
     ("openrouter-flint", "OPENROUTER_API_KEY",
      "https://openrouter.ai/api/v1/chat/completions",
      "recursive/flint-v1.1:free"),
-    ("openrouter-toolcall", "OPENROUTER_API_KEY",
-     "https://openrouter.ai/api/v1/chat/completions",
-     "scaledown/toolcall:free"),
     ("openrouter-glm", "OPENROUTER_API_KEY",
      "https://openrouter.ai/api/v1/chat/completions",
      "z-ai/glm-5.3:free"),
@@ -299,21 +296,36 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
               raiz=RAIZ, executar=None):
     """Constrói, testa, repara uma vez se preciso. Devolve
     (arquivos_aplicados, resultado, modelo, testes_ok, saida)."""
-    falha = None
     saudaveis = saude_modelos(ambiente=ambiente, abrir=abrir)
     if not saudaveis:
         raise ErroExecutora("nenhum modelo saudável no teste de saúde")
-    for tentativa in (1, 2):
-        mensagens = montar_mensagens(pacote, estado, desenho, falha)
-        modelo, texto = chamar_modelo(mensagens, ambiente=ambiente,
-                                      abrir=abrir, modelos=saudaveis)
-        arquivos, resultado = interpretar_resposta(texto)
-        aplicar_arquivos(arquivos, raiz=raiz)
-        ok, saida = rodar_testes(raiz=raiz, executar=executar)
-        if ok:
-            return arquivos, resultado, modelo, True, saida
-        falha = saida
-    return arquivos, resultado, modelo, False, saida
+    tentativas_interpretacao = []
+    for entrada in saudaveis:
+        falha = None
+        for tentativa in (1, 2):
+            mensagens = montar_mensagens(pacote, estado, desenho, falha)
+            try:
+                modelo, texto = chamar_modelo(mensagens, ambiente=ambiente,
+                                              abrir=abrir, modelos=(entrada,))
+            except ErroExecutora as exc:
+                tentativas_interpretacao.append(f"{entrada[0]}: {exc}")
+                break
+            try:
+                arquivos, resultado = interpretar_resposta(texto)
+            except ErroExecutora as exc:
+                trecho = " ".join(texto.split())[:200]
+                tentativas_interpretacao.append(
+                    f"{modelo}: {exc} inicio_da_resposta={trecho!r}")
+                break
+            aplicar_arquivos(arquivos, raiz=raiz)
+            ok, saida = rodar_testes(raiz=raiz, executar=executar)
+            if ok:
+                return arquivos, resultado, modelo, True, saida
+            falha = saida
+            if tentativa == 2:
+                return arquivos, resultado, modelo, False, saida
+    raise ErroExecutora("nenhum modelo entregou construção interpretável: "
+                        + " | ".join(tentativas_interpretacao))
 
 
 def cabeca_atual(raiz=RAIZ, executar=None):

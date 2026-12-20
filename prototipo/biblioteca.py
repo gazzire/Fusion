@@ -1,310 +1,256 @@
-#!/usr/bin/env python3
-# prototipo/biblioteca.py
-# FUSION | Biblioteca de empréstimos e fichas
-# Regras 14, 16, 19: nenhuma exceção crua, temporário não sobra, disco intacto
-
-import os
+# -*- coding: utf-8 -*-
+"""
+Biblioteca do FUSION - gerenciamento de fichas, empréstimos e evidências.
+"""
 import json
+import os
 import tempfile
 import shutil
-from pathlib import Path
-from typing import Dict, List, Optional, Any
-from dataclasses import dataclass, asdict
-from datetime import datetime
+from typing import Any, Dict, List, Optional, Tuple
+
+from prototipo.erros import ErroBiblioteca
 
 
-class ErroBiblioteca(Exception):
-    """Erro controlado da biblioteca."""
-    pass
-
-
-class ErroValidacao(ErroBiblioteca):
-    """Erro de validação de entrada."""
-    pass
-
-
-class ErroPersistencia(ErroBiblioteca):
-    """Erro de persistência encadeado."""
-    def __init__(self, mensagem: str, causa: Exception):
-        super().__init__(f"{mensagem}: {causa}")
-        self.causa = causa
-
-
-@dataclass
-class Ficha:
-    """Ficha de registro."""
-    id: str
-    titulo: str
-    categoria: str
-    origem: str
-    licenca: str
-    executora: str
-    aplicacao: str
-    evidencia: str
-    criado_em: str
-    atualizado_em: str
-
-    def para_dict(self) -> Dict[str, Any]:
-        return asdict(self)
-
-    @staticmethod
-    def de_dict(d: Dict[str, Any]) -> 'Ficha':
-        return Ficha(**d)
+def _normalizar_texto(texto: str) -> str:
+    """
+    Normaliza texto substituindo surrogates isolados por U+FFFD.
+    Pares de surrogates válidos (emojis, etc.) são preservados.
+    """
+    if not isinstance(texto, str):
+        return texto
+    resultado = []
+    i = 0
+    while i < len(texto):
+        cp = ord(texto[i])
+        # High surrogate
+        if 0xD800 <= cp <= 0xDBFF:
+            if i + 1 < len(texto):
+                next_cp = ord(texto[i + 1])
+                if 0xDC00 <= next_cp <= 0xDFFF:
+                    # Par válido - preserva ambos
+                    resultado.append(texto[i])
+                    resultado.append(texto[i + 1])
+                    i += 2
+                    continue
+            # High surrogate isolado
+            resultado.append('\ufffd')
+            i += 1
+        # Low surrogate isolado
+        elif 0xDC00 <= cp <= 0xDFFF:
+            resultado.append('\ufffd')
+            i += 1
+        else:
+            resultado.append(texto[i])
+            i += 1
+    return ''.join(resultado)
 
 
 class Biblioteca:
-    """Biblioteca de empréstimos e fichas."""
-    
+    """Biblioteca com persistência atômica e validação de evidências."""
+
     def __init__(self, raiz: str):
-        self.raiz = Path(raiz).resolve()
-        self.emprestimos_arquivo = self.raiz / "emprestimos.json"
-        self.fichas_arquivo = self.raiz / "fichas.json"
-        self._inicializar()
-    
-    def _inicializar(self):
-        """Cria arquivos se não existem."""
-        self.raiz.mkdir(parents=True, exist_ok=True)
-        for arquivo in [self.emprestimos_arquivo, self.fichas_arquivo]:
-            if not arquivo.exists():
-                arquivo.write_text("[]", encoding="utf-8")
-    
-    def _normalizar_texto(self, texto: str) -> str:
-        """Normaliza texto substituindo surrogates isolados por U+FFFD."""
-        if not isinstance(texto, str):
-            raise ErroValidacao(f"Texto deve ser string, recebeu {type(texto).__name__}")
-        # Substitui surrogates isolados (U+D800 a U+DFFF) por U+FFFD
-        resultado = []
-        i = 0
-        while i < len(texto):
-            char = texto[i]
-            code = ord(char)
-            if 0xD800 <= code <= 0xDBFF:  # High surrogate
-                if i + 1 < len(texto):
-                    next_char = texto[i + 1]
-                    next_code = ord(next_char)
-                    if 0xDC00 <= next_code <= 0xDFFF:  # Low surrogate - par válido
-                        resultado.append(char)
-                        resultado.append(next_char)
-                        i += 2
-                        continue
-                # High surrogate isolado
-                resultado.append('\ufffd')
-            elif 0xDC00 <= code <= 0xDFFF:  # Low surrogate isolado
-                resultado.append('\ufffd')
+        self.raiz = os.path.abspath(raiz)
+        self._arquivo_dados = os.path.join(self.raiz, 'biblioteca.json')
+        self._arquivo_evidencias = os.path.join(self.raiz, 'evidencias.json')
+        self._dados: Dict[str, Any] = {}
+        self._evidencias: Dict[str, Any] = {}
+        self._carregar()
+
+    def _carregar(self) -> None:
+        """Carrega dados e evidências do disco."""
+        for arquivo, alvo in [(self._arquivo_dados, '_dados'), (self._arquivo_evidencias, '_evidencias')]:
+            if os.path.exists(arquivo):
+                try:
+                    with open(arquivo, 'r', encoding='utf-8') as f:
+                        setattr(self, alvo, json.load(f))
+                except (json.JSONDecodeError, OSError):
+                    setattr(self, alvo, {})
             else:
-                resultado.append(char)
-            i += 1
-        return ''.join(resultado)
-    
-    def _validar_campos_obrigatorios(self, dados: Dict[str, Any], campos: List[str]):
-        """Valida campos obrigatórios."""
-        for campo in campos:
-            if campo not in dados or not dados[campo]:
-                raise ErroValidacao(f"Campo obrigatório ausente ou vazio: {campo}")
-    
-    def _carregar_json(self, arquivo: Path) -> List[Dict[str, Any]]:
-        """Carrega JSON com tratamento de erro."""
-        try:
-            conteudo = arquivo.read_text(encoding="utf-8")
-            return json.loads(conteudo) if conteudo.strip() else []
-        except (json.JSONDecodeError, OSError) as e:
-            raise ErroPersistencia(f"Falha ao ler {arquivo}", e)
-    
-    def _persistir(self, arquivo: Path, dados: List[Dict[str, Any]]):
-        """Persiste dados em JSON atômico com normalização."""
-        # Normaliza todos os valores string nos dados
-        dados_normalizados = []
-        for item in dados:
-            item_norm = {}
-            for k, v in item.items():
-                if isinstance(v, str):
-                    item_norm[k] = self._normalizar_texto(v)
-                else:
-                    item_norm[k] = v
-            dados_normalizados.append(item_norm)
-        
-        # Escrita atômica via arquivo temporário
-        temp_arquivo = None
+                setattr(self, alvo, {})
+
+    def _persistir(self, dados: Dict[str, Any], arquivo: str) -> None:
+        """
+        Persiste dados atomicamente.
+        Captura OSError, UnicodeError, TypeError, ValueError e converte para ErroBiblioteca.
+        Garante que nenhum temporário sobra e disco fica intacto em caso de erro.
+        """
+        dirname = os.path.dirname(arquivo)
+        tmp_path = None
         try:
             with tempfile.NamedTemporaryFile(
                 mode='w',
                 encoding='utf-8',
-                dir=arquivo.parent,
+                dir=dirname,
                 delete=False,
-                suffix='.tmp'
-            ) as f:
-                temp_arquivo = Path(f.name)
-                json.dump(dados_normalizados, f, ensure_ascii=False, indent=2)
-            # Atomic rename
-            temp_arquivo.replace(arquivo)
+                prefix='.tmp_',
+                suffix='.json'
+            ) as tmp:
+                tmp_path = tmp.name
+                json.dump(dados, tmp, ensure_ascii=False, separators=(',', ':'))
+                tmp.flush()
+                os.fsync(tmp.fileno())
+            os.replace(tmp_path, arquivo)
         except (OSError, UnicodeError, TypeError, ValueError) as e:
-            # Limpa temporário se sobrou
-            if temp_arquivo and temp_arquivo.exists():
+            if tmp_path and os.path.exists(tmp_path):
                 try:
-                    temp_arquivo.unlink()
+                    os.unlink(tmp_path)
                 except OSError:
                     pass
-            raise ErroPersistencia(f"Falha ao gravar {arquivo}", e)
-    
-    def emprestar(self, id_item: str, usuario: str, dias: int) -> Dict[str, Any]:
-        """Registra empréstimo."""
-        self._validar_campos_obrigatorios({"id_item": id_item, "usuario": usuario}, ["id_item", "usuario"])
-        if not isinstance(dias, int) or dias <= 0:
-            raise ErroValidacao("Dias deve ser inteiro positivo")
-        
-        usuario = self._normalizar_texto(usuario)
-        id_item = self._normalizar_texto(id_item)
-        
-        emprestimos = self._carregar_json(self.emprestimos_arquivo)
-        
-        # Verifica se já emprestado
-        for emp in emprestimos:
-            if emp["id_item"] == id_item and emp["ativo"]:
-                raise ErroBiblioteca(f"Item {id_item} já emprestado")
-        
-        emprestimo = {
-            "id_item": id_item,
-            "usuario": usuario,
-            "dias": dias,
-            "data_emprestimo": datetime.now().isoformat(),
-            "ativo": True
-        }
-        emprestimos.append(emprestimo)
-        self._persistir(self.emprestimos_arquivo, emprestimos)
-        return emprestimo
-    
-    def devolver(self, id_item: str) -> Dict[str, Any]:
-        """Registra devolução."""
-        id_item = self._normalizar_texto(id_item)
-        emprestimos = self._carregar_json(self.emprestimos_arquivo)
-        
-        for emp in emprestimos:
-            if emp["id_item"] == id_item and emp["ativo"]:
-                emp["ativo"] = False
-                emp["data_devolucao"] = datetime.now().isoformat()
-                self._persistir(self.emprestimos_arquivo, emprestimos)
-                return emp
-        
-        raise ErroBiblioteca(f"Empréstimo ativo não encontrado para {id_item}")
-    
-    def registrar_ficha(self, id_ficha: str, titulo: str, categoria: str,
-                        origem: str, licenca: str, executora: str,
-                        aplicacao: str, evidencia: str) -> Ficha:
-        """Registra nova ficha."""
-        campos = {
-            "id_ficha": id_ficha, "titulo": titulo, "categoria": categoria,
-            "origem": origem, "licenca": licenca, "executora": executora,
-            "aplicacao": aplicacao, "evidencia": evidencia
-        }
-        self._validar_campos_obrigatorios(campos, list(campos.keys()))
-        
-        # Normaliza todos os campos de texto
-        id_ficha = self._normalizar_texto(id_ficha)
-        titulo = self._normalizar_texto(titulo)
-        categoria = self._normalizar_texto(categoria)
-        origem = self._normalizar_texto(origem)
-        licenca = self._normalizar_texto(licenca)
-        executora = self._normalizar_texto(executora)
-        aplicacao = self._normalizar_texto(aplicacao)
-        evidencia = self._normalizar_texto(evidencia)
-        
-        fichas = self._carregar_json(self.fichas_arquivo)
-        
-        # Verifica duplicata
-        for f in fichas:
-            if f["id"] == id_ficha:
-                raise ErroBiblioteca(f"Ficha {id_ficha} já existe")
-        
-        agora = datetime.now().isoformat()
-        ficha = Ficha(
-            id=id_ficha,
-            titulo=titulo,
-            categoria=categoria,
-            origem=origem,
-            licenca=licenca,
-            executora=executora,
-            aplicacao=aplicacao,
-            evidencia=evidencia,
-            criado_em=agora,
-            atualizado_em=agora
-        )
-        fichas.append(ficha.para_dict())
-        self._persistir(self.fichas_arquivo, fichas)
-        return ficha
-    
-    def consultar_ficha(self, id_ficha: str) -> Optional[Ficha]:
-        """Consulta ficha por ID."""
-        id_ficha = self._normalizar_texto(id_ficha)
-        fichas = self._carregar_json(self.fichas_arquivo)
-        for f in fichas:
-            if f["id"] == id_ficha:
-                return Ficha.de_dict(f)
-        return None
-    
-    def listar_fichas(self) -> List[Ficha]:
-        """Lista todas as fichas."""
-        fichas = self._carregar_json(self.fichas_arquivo)
-        return [Ficha.de_dict(f) for f in fichas]
-    
-    def _conferir_evidencia(self, evidencia: str) -> bool:
-        """Confere se evidência aponta para arquivo e linha existentes na árvore."""
-        if not evidencia or ':' not in evidencia:
-            return False
-        
+            raise ErroBiblioteca(f'Falha ao persistir {arquivo}: {e}') from e
+
+    def _salvar_tudo(self) -> None:
+        """Salva dados e evidências."""
+        self._persistir(self._dados, self._arquivo_dados)
+        self._persistir(self._evidencias, self._arquivo_evidencias)
+
+    def _conferir_evidencia(self, evidencia: str) -> Tuple[str, int]:
+        """
+        Valida evidência no formato 'arquivo:linha'.
+        Retorna (caminho_absoluto, linha).
+        Levanta ErroBiblioteca se inválida.
+        """
+        if ':' not in evidencia:
+            raise ErroBiblioteca(f'Evidência inválida (formato): {evidencia}')
+        arquivo_rel, linha_str = evidencia.rsplit(':', 1)
         try:
-            caminho_str, linha_str = evidencia.rsplit(':', 1)
             linha = int(linha_str)
         except ValueError:
-            return False
+            raise ErroBiblioteca(f'Evidência inválida (linha não numérica): {evidencia}')
         
-        caminho = Path(caminho_str)
-        if not caminho.is_absolute():
-            caminho = (self.raiz / caminho).resolve()
-        else:
-            caminho = caminho.resolve()
+        arquivo_abs = os.path.join(self.raiz, arquivo_rel)
+        arquivo_real = os.path.realpath(arquivo_abs)
+        raiz_real = os.path.realpath(self.raiz)
         
-        # Verifica se está dentro da raiz
-        try:
-            caminho.relative_to(self.raiz)
-        except ValueError:
-            return False
+        if not arquivo_real.startswith(raiz_real + os.sep) and arquivo_real != raiz_real:
+            raise ErroBiblioteca(f'Evidência fora da raiz: {evidencia}')
         
-        if not caminho.exists() or not caminho.is_file():
-            return False
+        if not os.path.isfile(arquivo_real):
+            raise ErroBiblioteca(f'Arquivo de evidência não existe: {evidencia}')
         
-        # Verifica linha
-        try:
-            linhas = caminho.read_text(encoding='utf-8').splitlines()
-            if linha < 1 or linha > len(linhas):
-                return False
-        except (OSError, UnicodeError):
-            return False
+        with open(arquivo_real, 'r', encoding='utf-8') as f:
+            num_linhas = sum(1 for _ in f)
         
-        return True
+        if linha < 1 or linha > num_linhas:
+            raise ErroBiblioteca(f'Linha fora do intervalo (1-{num_linhas}): {evidencia}')
+        
+        return arquivo_real, linha
+
+    def registrar_ficha(self, vid: str, codigo: str, categoria: str = '',
+                         origem: str = '', licenca: str = '',
+                         executora: str = '', aplicacao: str = '',
+                         evidencia: str = '') -> None:
+        """Registra uma ficha com validação e normalização."""
+        # Normaliza todos os campos de texto
+        codigo = _normalizar_texto(codigo)
+        categoria = _normalizar_texto(categoria)
+        origem = _normalizar_texto(origem)
+        licenca = _normalizar_texto(licenca)
+        executora = _normalizar_texto(executora)
+        aplicacao = _normalizar_texto(aplicacao)
+        
+        if evidencia:
+            self._conferir_evidencia(evidencia)
+            evidencia = _normalizar_texto(evidencia)
+        
+        self._dados[vid] = {
+            'codigo': codigo,
+            'categoria': categoria,
+            'origem': origem,
+            'licenca': licenca,
+            'executora': executora,
+            'aplicacao': aplicacao,
+            'evidencia': evidencia
+        }
+        self._salvar_tudo()
+
+    def emprestar(self, vid: str, codigo: str, versao: int) -> Dict[str, Any]:
+        """Empresta uma ficha para edição."""
+        if vid not in self._dados:
+            raise ErroBiblioteca(f'Ficha não encontrada: {vid}')
+        
+        codigo = _normalizar_texto(codigo)
+        
+        ficha = self._dados[vid].copy()
+        ficha['codigo'] = codigo
+        ficha['versao'] = versao
+        return ficha
+
+    def devolver(self, vid: str, ficha: Dict[str, Any]) -> None:
+        """Devolve uma ficha editada."""
+        if vid not in self._dados:
+            raise ErroBiblioteca(f'Ficha não encontrada: {vid}')
+        
+        codigo = _normalizar_texto(ficha.get('codigo', ''))
+        ficha['codigo'] = codigo
+        
+        self._dados[vid] = ficha
+        self._salvar_tudo()
+
+    def registrar_evidencia(self, simbolo: str, evidencia: str) -> None:
+        """Registra evidência para um símbolo."""
+        arquivo_real, linha = self._conferir_evidencia(evidencia)
+        evidencia_norm = _normalizar_texto(evidencia)
+        self._evidencias[simbolo] = evidencia_norm
+        self._salvar_tudo()
+
+    def obter_evidencia(self, simbolo: str) -> Optional[str]:
+        """Obtém evidência registrada para um símbolo."""
+        return self._evidencias.get(simbolo)
+
+    def listar_fichas(self) -> List[str]:
+        """Lista IDs de todas as fichas."""
+        return list(self._dados.keys())
+
+    def obter_ficha(self, vid: str) -> Optional[Dict[str, Any]]:
+        """Obtém uma ficha pelo ID."""
+        return self._dados.get(vid)
 
 
-def criar_biblioteca(raiz: str) -> Biblioteca:
-    """Factory para criar biblioteca."""
-    return Biblioteca(raiz)
+def _simbolos(caminho: str) -> Dict[str, str]:
+    """
+    Coleta símbolos de um arquivo Python.
+    DEPRECADO: use kernel.evidence.collect_symbols via import dinâmico.
+    """
+    import sys
+    kernel_path = os.path.join(os.path.dirname(__file__), '..', 'kernel')
+    sys.path.insert(0, kernel_path)
+    try:
+        from evidence import collect_symbols
+        return collect_symbols(caminho)
+    finally:
+        sys.path.remove(kernel_path)
 
 
-if __name__ == "__main__":
-    # Teste rápido
-    import tempfile
-    with tempfile.TemporaryDirectory() as tmp:
-        bib = criar_biblioteca(tmp)
-        # Teste normal
-        bib.emprestar("LIV-1", "João", 7)
-        bib.registrar_ficha("FIC-1", "Título", "Cat", "Origem", "MIT", "Exec", "App", "arquivo.py:10")
-        print("OK")
-        # Teste surrogate
-        try:
-            bib.emprestar("VID-1", "muse\ud800", 1)
-            print("Surrogate aceito (normalizado)")
-        except ErroBiblioteca as e:
-            print(f"Surrogate recusado: {e}")
-        try:
-            bib.registrar_ficha("VID-2", "cat\udfff", "Cat", "Origem", "MIT", "Exec", "App", "arquivo.py:10")
-            print("Surrogate aceito (normalizado)")
-        except ErroBiblioteca as e:
-            print(f"Surrogate recusado: {e}")
+def format_evidence(simbolo: str, evidencia: str) -> str:
+    """
+    Formata evidência no novo formato.
+    DEPRECADO: use kernel.evidence.format_evidence via import dinâmico.
+    """
+    import sys
+    kernel_path = os.path.join(os.path.dirname(__file__), '..', 'kernel')
+    sys.path.insert(0, kernel_path)
+    try:
+        from evidence import format_evidence as kernel_format
+        return kernel_format(simbolo, evidencia)
+    finally:
+        sys.path.remove(kernel_path)
+
+
+def verify_evidence(simbolo: str, evidencia_formatada: str) -> bool:
+    """
+    Verifica evidência formatada.
+    DEPRECADO: use kernel.evidence.verify_evidence via import dinâmico.
+    """
+    import sys
+    kernel_path = os.path.join(os.path.dirname(__file__), '..', 'kernel')
+    sys.path.insert(0, kernel_path)
+    try:
+        from evidence import verify_evidence as kernel_verify
+        return kernel_verify(simbolo, evidencia_formatada)
+    finally:
+        sys.path.remove(kernel_path)
+
+
+# Aliases para compatibilidade
+normalizar_texto = _normalizar_texto
+simbolos = _simbolos

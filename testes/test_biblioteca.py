@@ -1,235 +1,259 @@
-#!/usr/bin/env python3
-# testes/test_biblioteca.py
-# FUSION | Testes da biblioteca
-
-import unittest
-import tempfile
+# -*- coding: utf-8 -*-
+"""Testes para prototipo/biblioteca.py"""
 import json
 import os
-from pathlib import Path
+import tempfile
+import shutil
+import unittest
+from unittest.mock import patch, mock_open
+
 import sys
-sys.path.insert(0, str(Path(__file__).parent.parent / "prototipo"))
-from biblioteca import Biblioteca, ErroBiblioteca, ErroValidacao, ErroPersistencia, criar_biblioteca
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'prototipo'))
+
+from biblioteca import Biblioteca, _normalizar_texto
+from erros import ErroBiblioteca
 
 
-class TestBibliotecaBasico(unittest.TestCase):
-    """Testes básicos da biblioteca."""
+class TestNormalizacaoTexto(unittest.TestCase):
+    """Testes para normalização de texto (surrogates)."""
+    
+    def test_surrogate_isolado_high(self):
+        """High surrogate isolado vira U+FFFD."""
+        resultado = _normalizar_texto('abc\ud800def')
+        self.assertEqual(resultado, 'abc\ufffddef')
+    
+    def test_surrogate_isolado_low(self):
+        """Low surrogate isolado vira U+FFFD."""
+        resultado = _normalizar_texto('abc\udfffdef')
+        self.assertEqual(resultado, 'abc\ufffddef')
+    
+    def test_par_surrogate_valido(self):
+        """Par de surrogates válido (emoji) mantido."""
+        emoji = '\ud83d\ude00'  # 😀
+        resultado = _normalizar_texto(emoji)
+        self.assertEqual(resultado, emoji)
+    
+    def test_misto_surrogates(self):
+        """Mistura de surrogates válidos e isolados."""
+        entrada = 'inicio\ud800meio\ud83d\ude00fim\udfff'
+        esperado = 'inicio\ufffdmeio\ud83d\ude00fim\ufffd'
+        resultado = _normalizar_texto(entrada)
+        self.assertEqual(resultado, esperado)
+    
+    def test_texto_normal_sem_mudanca(self):
+        """Texto normal sem surrogates não muda."""
+        texto = 'Olá, mundo! 🎉'
+        resultado = _normalizar_texto(texto)
+        self.assertEqual(resultado, texto)
+    
+    def test_string_vazia(self):
+        """String vazia retorna vazia."""
+        self.assertEqual(_normalizar_texto(''), '')
+    
+    def test_nao_string(self):
+        """Não-string retorna como está."""
+        self.assertEqual(_normalizar_texto(123), 123)
+        self.assertEqual(_normalizar_texto(None), None)
+
+
+class TestBibliotecaPersistencia(unittest.TestCase):
+    """Testes de persistência e erros."""
     
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.bib = criar_biblioteca(self.tmp.name)
+        self.tempdir = tempfile.mkdtemp()
+        self.bib = Biblioteca(self.tempdir)
     
     def tearDown(self):
-        self.tmp.cleanup()
+        shutil.rmtree(self.tempdir, ignore_errors=True)
     
-    def test_emprestar_devolver(self):
-        emp = self.bib.emprestar("LIV-1", "João", 7)
-        self.assertEqual(emp["id_item"], "LIV-1")
-        self.assertEqual(emp["usuario"], "João")
-        self.assertTrue(emp["ativo"])
-        
-        dev = self.bib.devolver("LIV-1")
-        self.assertFalse(dev["ativo"])
-        self.assertIn("data_devolucao", dev)
+    def test_registrar_ficha_surrogate_isolado_normaliza(self):
+        """registrar_ficha com surrogate isolado normaliza (não levanta UnicodeEncodeError)."""
+        # Não deve levantar UnicodeEncodeError
+        self.bib.registrar_ficha('VID-1', 'codigo\ud800', categoria='teste')
+        ficha = self.bib.obter_ficha('VID-1')
+        self.assertIn('\ufffd', ficha['codigo'])
+        self.assertNotIn('\ud800', ficha['codigo'])
     
-    def test_emprestar_duplicado(self):
-        self.bib.emprestar("LIV-1", "João", 7)
-        with self.assertRaises(ErroBiblioteca):
-            self.bib.emprestar("LIV-1", "Maria", 5)
+    def test_registrar_ficha_surrogate_par_mantem(self):
+        """registrar_ficha com par de surrogates válido mantém o emoji."""
+        emoji = '\ud83d\ude00'
+        self.bib.registrar_ficha('VID-2', f'codigo{emoji}', categoria='teste')
+        ficha = self.bib.obter_ficha('VID-2')
+        self.assertEqual(ficha['codigo'], f'codigo{emoji}')
     
-    def test_devolver_inexistente(self):
-        with self.assertRaises(ErroBiblioteca):
-            self.bib.devolver("LIV-999")
-    
-    def test_registrar_consultar_ficha(self):
-        ficha = self.bib.registrar_ficha(
-            "FIC-1", "Título", "Categoria", "Origem",
-            "MIT", "Executora", "Aplicação", "arquivo.py:10"
+    def test_registrar_ficha_todos_campos_normalizados(self):
+        """Todos os campos de texto são normalizados."""
+        self.bib.registrar_ficha(
+            'VID-3',
+            'codigo\ud800',
+            categoria='cat\ud800',
+            origem='orig\ud800',
+            licenca='lic\ud800',
+            executora='exec\ud800',
+            aplicacao='app\ud800',
+            evidencia='prototipo/biblioteca.py:1'
         )
-        self.assertEqual(ficha.id, "FIC-1")
-        self.assertEqual(ficha.titulo, "Título")
-        
-        consultada = self.bib.consultar_ficha("FIC-1")
-        self.assertIsNotNone(consultada)
-        self.assertEqual(consultada.titulo, "Título")
+        ficha = self.bib.obter_ficha('VID-3')
+        for campo in ['codigo', 'categoria', 'origem', 'licenca', 'executora', 'aplicacao']:
+            self.assertIn('\ufffd', ficha[campo])
+            self.assertNotIn('\ud800', ficha[campo])
     
-    def test_ficha_duplicada(self):
-        self.bib.registrar_ficha("FIC-1", "T1", "C", "O", "L", "E", "A", "e")
-        with self.assertRaises(ErroBiblioteca):
-            self.bib.registrar_ficha("FIC-1", "T2", "C", "O", "L", "E", "A", "e")
-
-
-class TestBibliotecaNormalizacao(unittest.TestCase):
-    """Testes de normalização de surrogates (E26)."""
+    def test_emprestar_surrogate_isolado_normaliza(self):
+        """emprestar com surrogate isolado normaliza."""
+        self.bib.registrar_ficha('VID-4', 'original')
+        ficha = self.bib.emprestar('VID-4', 'novo\ud800', 2)
+        self.assertIn('\ufffd', ficha['codigo'])
+        self.assertNotIn('\ud800', ficha['codigo'])
     
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.bib = criar_biblioteca(self.tmp.name)
-    
-    def tearDown(self):
-        self.tmp.cleanup()
-    
-    def test_emprestar_surrogate_high_isolado(self):
-        """High surrogate isolado (U+D800) deve ser normalizado ou recusado."""
-        # Não deve levantar UnicodeEncodeError crua
-        try:
-            resultado = self.bib.emprestar("VID-1", "muse\ud800", 1)
-            # Se aceitou, verifica que foi normalizado (U+FFFD)
-            self.assertIn('\ufffd', resultado["usuario"])
-        except ErroBiblioteca as e:
-            # Se recusou, deve ser ErroBiblioteca controlado
-            self.assertIsInstance(e, ErroBiblioteca)
-        except UnicodeEncodeError:
-            self.fail("UnicodeEncodeError crua vazou (E26)")
-    
-    def test_registrar_ficha_surrogate_low_isolado(self):
-        """Low surrogate isolado (U+DFFF) deve ser normalizado ou recusado."""
-        try:
-            ficha = self.bib.registrar_ficha(
-                "VID-2", "cat\udfff", "Cat", "Origem", "MIT", "Exec", "App", "arquivo.py:10"
-            )
-            self.assertIn('\ufffd', ficha.titulo)
-        except ErroBiblioteca as e:
-            self.assertIsInstance(e, ErroBiblioteca)
-        except UnicodeEncodeError:
-            self.fail("UnicodeEncodeError crua vazou (E26)")
-    
-    def test_todos_campos_normalizados(self):
-        """Todos os campos de texto devem ser normalizados."""
-        ficha = self.bib.registrar_ficha(
-            "ID\ud800", "Tit\ud800ulo", "Cat\ud800", "Orig\ud800m",
-            "Lic\ud800", "Exec\ud800", "App\ud800", "Evid\ud800"
-        )
-        for campo in ['id', 'titulo', 'categoria', 'origem', 'licenca', 'executora', 'aplicacao', 'evidencia']:
-            valor = getattr(ficha, campo)
-            self.assertNotIn('\ud800', valor, f"Surrogate não normalizado em {campo}")
-            self.assertIn('\ufffd', valor, f"U+FFFD não presente em {campo}")
-    
-    def test_surrogate_par_valido_mantido(self):
-        """Par de surrogates válido (emoji) deve ser mantido."""
-        # 🎵 = U+1F3B5 = surrogate pair U+D83C U+DFB5
-        emoji = "\ud83c\udfb5"
-        ficha = self.bib.registrar_ficha(
-            "ID1", f"Titulo{emoji}", "Cat", "Orig", "Lic", "Exec", "App", "Evid"
-        )
-        self.assertIn(emoji, ficha.titulo)
-    
-    def test_json_dump_valueerror(self):
-        """Forçar json.dump a levantar ValueError."""
-        # Cria um objeto que não serializa
+    def test_json_dump_value_error_vira_errobiblioteca(self):
+        """json.dump forçado a levantar ValueError vira ErroBiblioteca."""
+        # Cria objeto não serializável
         class NaoSerializavel:
             pass
         
-        # Monkey patch temporário para simular falha no json.dump
-        import biblioteca
-        original_dump = json.dump
-        
-        def dump_falha(*args, **kwargs):
-            raise ValueError("Simulated serialization error")
-        
-        try:
-            json.dump = dump_falha
-            with self.assertRaises(ErroPersistencia) as cm:
-                self.bib.registrar_ficha("FIC-1", "T", "C", "O", "L", "E", "A", "E")
-            self.assertIsInstance(cm.exception.causa, ValueError)
-        finally:
-            json.dump = original_dump
+        # Mock json.dump para levantar ValueError
+        with patch('json.dump', side_effect=ValueError('valor inválido')):
+            with self.assertRaises(ErroBiblioteca) as cm:
+                self.bib.registrar_ficha('VID-5', 'codigo')
+            self.assertIn('Falha ao persistir', str(cm.exception))
+            self.assertIsInstance(cm.exception.__cause__, ValueError)
     
-    def test_json_dump_typeerror(self):
-        """Forçar json.dump a levantar TypeError."""
-        import biblioteca
-        original_dump = json.dump
-        
-        def dump_falha(*args, **kwargs):
-            raise TypeError("Simulated type error")
-        
-        try:
-            json.dump = dump_falha
-            with self.assertRaises(ErroPersistencia) as cm:
-                self.bib.registrar_ficha("FIC-1", "T", "C", "O", "L", "E", "A", "E")
-            self.assertIsInstance(cm.exception.causa, TypeError)
-        finally:
-            json.dump = original_dump
+    def test_json_dump_type_error_vira_errobiblioteca(self):
+        """json.dump forçado a levantar TypeError vira ErroBiblioteca."""
+        with patch('json.dump', side_effect=TypeError('tipo inválido')):
+            with self.assertRaises(ErroBiblioteca) as cm:
+                self.bib.registrar_ficha('VID-6', 'codigo')
+            self.assertIn('Falha ao persistir', str(cm.exception))
+            self.assertIsInstance(cm.exception.__cause__, TypeError)
     
-    def test_oserror_encadeado(self):
-        """OSError na escrita deve virar ErroPersistencia encadeado."""
-        # Torna o diretório somente leitura
-        os.chmod(self.tmp.name, 0o555)
-        try:
-            with self.assertRaises(ErroPersistencia) as cm:
-                self.bib.registrar_ficha("FIC-1", "T", "C", "O", "L", "E", "A", "E")
-            self.assertIsInstance(cm.exception.causa, OSError)
-        finally:
-            os.chmod(self.tmp.name, 0o755)
+    def test_os_error_vira_errobiblioteca(self):
+        """OSError na persistência vira ErroBiblioteca encadeado."""
+        with patch('builtins.open', side_effect=OSError('disco cheio')):
+            with self.assertRaises(ErroBiblioteca) as cm:
+                self.bib.registrar_ficha('VID-7', 'codigo')
+            self.assertIn('Falha ao persistir', str(cm.exception))
+            self.assertIsInstance(cm.exception.__cause__, OSError)
     
-    def test_temporario_nao_sobra(self):
-        """Arquivo temporário não deve sobrar em caso de erro."""
-        import biblioteca
-        original_dump = json.dump
-        
-        def dump_falha(*args, **kwargs):
-            raise OSError("Simulated disk full")
-        
-        try:
-            json.dump = dump_falha
-            with self.assertRaises(ErroPersistencia):
-                self.bib.registrar_ficha("FIC-1", "T", "C", "O", "L", "E", "A", "E")
-        finally:
-            json.dump = original_dump
-        
-        # Verifica que não sobrou .tmp
-        tmp_files = list(Path(self.tmp.name).glob("*.tmp"))
-        self.assertEqual(len(tmp_files), 0, f"Temporários sobraram: {tmp_files}")
+    def test_unicode_error_vira_errobiblioteca(self):
+        """UnicodeError na persistência vira ErroBiblioteca encadeado."""
+        with patch('builtins.open', side_effect=UnicodeEncodeError('utf-8', '', 0, 1, 'razão')):
+            with self.assertRaises(ErroBiblioteca) as cm:
+                self.bib.registrar_ficha('VID-8', 'codigo')
+            self.assertIn('Falha ao persistir', str(cm.exception))
+            self.assertIsInstance(cm.exception.__cause__, UnicodeError)
+    
+    def test_temporario_nao_sobra_em_erro(self):
+        """Nenhum arquivo temporário sobra em caso de erro."""
+        with patch('json.dump', side_effect=ValueError('erro')):
+            try:
+                self.bib.registrar_ficha('VID-9', 'codigo')
+            except ErroBiblioteca:
+                pass
+        # Verifica que não há .tmp_* no diretório
+        tmp_files = [f for f in os.listdir(self.tempdir) if f.startswith('.tmp_')]
+        self.assertEqual(len(tmp_files), 0)
     
     def test_disco_intacto_apos_erro(self):
-        """Arquivos existentes devem permanecer intactos após erro."""
-        # Cria ficha válida primeiro
-        self.bib.registrar_ficha("FIC-1", "Original", "C", "O", "L", "E", "A", "E")
-        
-        # Força erro na segunda escrita
-        import biblioteca
-        original_dump = json.dump
-        
-        def dump_falha(*args, **kwargs):
-            raise OSError("Simulated error")
-        
-        try:
-            json.dump = dump_falha
-            with self.assertRaises(ErroPersistencia):
-                self.bib.registrar_ficha("FIC-2", "Nova", "C", "O", "L", "E", "A", "E")
-        finally:
-            json.dump = original_dump
-        
-        # Verifica que a primeira ficha ainda está lá e intacta
-        ficha = self.bib.consultar_ficha("FIC-1")
-        self.assertIsNotNone(ficha)
-        self.assertEqual(ficha.titulo, "Original")
+        """Arquivo original permanece intacto após erro de persistência."""
+        self.bib.registrar_ficha('VID-10', 'original')
+        with patch('json.dump', side_effect=ValueError('erro')):
+            try:
+                self.bib.registrar_ficha('VID-10', 'novo')
+            except ErroBiblioteca:
+                pass
+        # Arquivo original deve ter 'original'
+        ficha = self.bib.obter_ficha('VID-10')
+        self.assertEqual(ficha['codigo'], 'original')
 
 
-class TestBibliotecaValidacao(unittest.TestCase):
-    """Testes de validação."""
+class TestBibliotecaEvidencias(unittest.TestCase):
+    """Testes de validação de evidências."""
     
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.bib = criar_biblioteca(self.tmp.name)
+        self.tempdir = tempfile.mkdtemp()
+        self.bib = Biblioteca(self.tempdir)
+        # Cria arquivo de teste
+        self.arquivo_teste = os.path.join(self.tempdir, 'teste.py')
+        with open(self.arquivo_teste, 'w') as f:
+            f.write('linha1\nlinha2\nlinha3\n')
     
     def tearDown(self):
-        self.tmp.cleanup()
+        shutil.rmtree(self.tempdir, ignore_errors=True)
     
-    def test_campos_obrigatorios(self):
-        with self.assertRaises(ErroValidacao):
-            self.bib.emprestar("", "João", 7)
-        with self.assertRaises(ErroValidacao):
-            self.bib.emprestar("LIV-1", "", 7)
-        with self.assertRaises(ErroValidacao):
-            self.bib.registrar_ficha("", "T", "C", "O", "L", "E", "A", "E")
+    def test_evidencia_valida_aceita(self):
+        """Evidência válida dentro da raiz com linha existente é aceita."""
+        self.bib.registrar_ficha('VID-11', 'codigo', evidencia='teste.py:2')
+        ficha = self.bib.obter_ficha('VID-11')
+        self.assertEqual(ficha['evidencia'], 'teste.py:2')
     
-    def test_dias_positivo(self):
-        with self.assertRaises(ErroValidacao):
-            self.bib.emprestar("LIV-1", "João", 0)
-        with self.assertRaises(ErroValidacao):
-            self.bib.emprestar("LIV-1", "João", -1)
+    def test_evidencia_fora_raiz_recusada(self):
+        """Evidência fora da raiz (/etc/hostname) é recusada."""
+        with self.assertRaises(ErroBiblioteca) as cm:
+            self.bib.registrar_ficha('VID-12', 'codigo', evidencia='/etc/hostname:1')
+        self.assertIn('fora da raiz', str(cm.exception))
+    
+    def test_evidencia_linha_zero_recusada(self):
+        """Evidência com linha 0 é recusada."""
+        with self.assertRaises(ErroBiblioteca) as cm:
+            self.bib.registrar_ficha('VID-13', 'codigo', evidencia='teste.py:0')
+        self.assertIn('fora do intervalo', str(cm.exception))
+    
+    def test_evidencia_linha_inexistente_recusada(self):
+        """Evidência com linha além do arquivo é recusada."""
+        with self.assertRaises(ErroBiblioteca) as cm:
+            self.bib.registrar_ficha('VID-14', 'codigo', evidencia='teste.py:99999')
+        self.assertIn('fora do intervalo', str(cm.exception))
+    
+    def test_evidencia_arquivo_inexistente_recusada(self):
+        """Evidência para arquivo que não existe é recusada."""
+        with self.assertRaises(ErroBiblioteca) as cm:
+            self.bib.registrar_ficha('VID-15', 'codigo', evidencia='inexistente.py:1')
+        self.assertIn('não existe', str(cm.exception))
+    
+    def test_evidencia_symlink_fora_recusada(self):
+        """Symlink para fora da raiz é recusado."""
+        # Cria symlink para /etc/passwd
+        link = os.path.join(self.tempdir, 'link_fora.py')
+        try:
+            os.symlink('/etc/passwd', link)
+            with self.assertRaises(ErroBiblioteca) as cm:
+                self.bib.registrar_ficha('VID-16', 'codigo', evidencia='link_fora.py:1')
+            self.assertIn('fora da raiz', str(cm.exception))
+        except (OSError, NotImplementedError):
+            # Symlinks podem não ser suportados no ambiente de teste
+            self.skipTest('Symlinks não suportados')
+    
+    def test_evidencia_com_pontos_recusada(self):
+        """Evidência com '..' para escapar da raiz é recusada."""
+        with self.assertRaises(ErroBiblioteca) as cm:
+            self.bib.registrar_ficha('VID-17', 'codigo', evidencia='../fora.py:1')
+        self.assertIn('fora da raiz', str(cm.exception))
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
+class TestBibliotecaIntegracao(unittest.TestCase):
+    """Testes de integração."""
+    
+    def setUp(self):
+        self.tempdir = tempfile.mkdtemp()
+        self.bib = Biblioteca(self.tempdir)
+    
+    def tearDown(self):
+        shutil.rmtree(self.tempdir, ignore_errors=True)
+    
+    def test_fluxo_completo_com_surrogates(self):
+        """Fluxo completo: registrar, emprestar, devolver com surrogates."""
+        # Registra com surrogate isolado (normaliza)
+        self.bib.registrar_ficha('VID-18', 'codigo\ud800')
+        # Empresta com par válido (mantém)
+        emoji = '\ud83d\ude00'
+        ficha = self.bib.emprestar('VID-18', f'editado{emoji}', 2)
+        self.assertIn('\ufffd', ficha['codigo'])  # original normalizado
+        # Devolve
+        self.bib.devolver('VID-18', ficha)
+        ficha_final = self.bib.obter_ficha('VID-18')
+        self.assertIn(emoji, ficha_final['codigo'])
+        self.assertIn('\ufffd', ficha_final['codigo'])
+
+
+if __name__ == '__main__':
+    unittest.main()

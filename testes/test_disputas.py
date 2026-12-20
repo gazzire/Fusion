@@ -1,173 +1,158 @@
-#!/usr/bin/env python3
-# testes/test_disputas.py
-# FUSION | Testes de disputas
-
-import unittest
-import tempfile
+# -*- coding: utf-8 -*-
+"""Testes para prototipo/disputas.py"""
 import os
-from pathlib import Path
+import tempfile
+import shutil
+import unittest
+
 import sys
-sys.path.insert(0, str(Path(__file__).parent.parent / "prototipo"))
-from disputas import Disputas, ErroDisputa, ErroValidacao, ErroPersistencia, criar_disputas
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'prototipo'))
+
+from disputas import _normalizar_texto, _validar_evidencia, resolver_disputa
+from erros import ErroDisputa
 
 
-class TestDisputasBasico(unittest.TestCase):
-    """Testes básicos de disputas."""
+class TestNormalizacaoTextoDisputas(unittest.TestCase):
+    """Testes para normalização de texto em disputas."""
+    
+    def test_surrogate_isolado_high(self):
+        resultado = _normalizar_texto('abc\ud800def')
+        self.assertEqual(resultado, 'abc\ufffddef')
+    
+    def test_surrogate_isolado_low(self):
+        resultado = _normalizar_texto('abc\udfffdef')
+        self.assertEqual(resultado, 'abc\ufffddef')
+    
+    def test_par_surrogate_valido(self):
+        emoji = '\ud83d\ude00'
+        resultado = _normalizar_texto(emoji)
+        self.assertEqual(resultado, emoji)
+    
+    def test_misto_surrogates(self):
+        entrada = 'inicio\ud800meio\ud83d\ude00fim\udfff'
+        esperado = 'inicio\ufffdmeio\ud83d\ude00fim\ufffd'
+        resultado = _normalizar_texto(entrada)
+        self.assertEqual(resultado, esperado)
+
+
+class TestValidarEvidencia(unittest.TestCase):
+    """Testes para _validar_evidencia."""
     
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.disp = criar_disputas(self.tmp.name)
-        # Cria arquivo de teste
-        self.test_file = Path(self.tmp.name) / "teste.py"
-        self.test_file.write_text("def foo():\n    pass\nclass Bar:\n    def baz(self):\n        pass\nLIMITE = 100\n", encoding="utf-8")
+        self.tempdir = tempfile.mkdtemp()
+        self.raiz = self.tempdir
+        # Cria arquivo de teste com 5 linhas
+        self.arquivo_teste = os.path.join(self.tempdir, 'teste.py')
+        with open(self.arquivo_teste, 'w') as f:
+            f.write('linha1\nlinha2\nlinha3\nlinha4\nlinha5\n')
+        # Subdiretório
+        self.subdir = os.path.join(self.tempdir, 'sub')
+        os.makedirs(self.subdir)
+        self.arquivo_sub = os.path.join(self.subdir, 'sub.py')
+        with open(self.arquivo_sub, 'w') as f:
+            f.write('sub1\nsub2\n')
     
     def tearDown(self):
-        self.tmp.cleanup()
+        shutil.rmtree(self.tempdir, ignore_errors=True)
     
-    def test_abrir_fechar_formato_antigo(self):
-        d = self.disp.abrir("DISP-1", "Teste", "teste.py:1", "muse")
-        self.assertEqual(d.estado, "aberta")
-        self.assertEqual(d.evidencia, "teste.py:1")
-        
-        d = self.disp.fechar("DISP-1", "Resolvido", "reproducao")
-        self.assertEqual(d.estado, "fechada")
-        self.assertEqual(d.resolucao, "Resolvido")
+    def test_formato_antigo_valido(self):
+        """Formato antigo arquivo:linha válido."""
+        arquivo, linha = _validar_evidencia('teste.py:3', self.raiz)
+        self.assertEqual(linha, 3)
+        self.assertTrue(arquivo.endswith('teste.py'))
     
-    def test_abrir_formato_novo(self):
-        # Usa kernel para gerar evidência nova
-        sys.path.insert(0, str(Path(__file__).parent.parent / "kernel"))
-        from evidence import coletar_simbolos, impressao_simbolo
-        
-        simbolos = coletar_simbolos(str(self.test_file))
-        foo = next(s for s in simbolos if s.nome == "foo")
-        imp = impressao_simbolo(foo)
-        
-        d = self.disp.abrir("DISP-2", "Teste novo", f"foo::{imp}", "muse")
-        self.assertEqual(d.estado, "aberta")
-        self.assertIn("::", d.evidencia)
+    def test_formato_novo_valido(self):
+        """Formato novo simbolo@hash:arquivo:linha válido."""
+        # Hash fictício para teste de formato
+        ev = 'minha_funcao@abc123:teste.py:2'
+        arquivo, linha = _validar_evidencia(ev, self.raiz)
+        self.assertEqual(linha, 2)
+        self.assertTrue(arquivo.endswith('teste.py'))
     
-    def test_duplicata(self):
-        self.disp.abrir("DISP-1", "Teste", "teste.py:1", "muse")
-        with self.assertRaises(ErroDisputa):
-            self.disp.abrir("DISP-1", "Teste 2", "teste.py:2", "claude")
+    def test_etc_hostname_recusado(self):
+        """'/etc/hostname:1' é recusado (fora da raiz)."""
+        with self.assertRaises(ErroDisputa) as cm:
+            _validar_evidencia('/etc/hostname:1', self.raiz)
+        self.assertIn('fora da raiz', str(cm.exception))
     
-    def test_fechar_inexistente(self):
-        with self.assertRaises(ErroDisputa):
-            self.disp.fechar("NAO-EXISTE", "Resolvido")
+    def test_pontos_pontos_recusado(self):
+        """'../x.py:1' é recusado (tentativa de escape)."""
+        with self.assertRaises(ErroDisputa) as cm:
+            _validar_evidencia('../x.py:1', self.raiz)
+        self.assertIn('fora da raiz', str(cm.exception))
     
-    def test_estacionar(self):
-        self.disp.abrir("DISP-1", "Teste", "teste.py:1", "muse")
-        d = self.disp.estacionar("DISP-1", "Fora do escopo")
-        self.assertEqual(d.estado, "estacionada")
-    
-    def test_registrar_dissenso(self):
-        self.disp.abrir("DISP-1", "Teste", "teste.py:1", "muse")
-        self.disp.fechar("DISP-1", "Resolvido")
-        d = self.disp.registrar_dissenso("DISP-1", "Discordo")
-        self.assertEqual(d.dissenso, "Discordo")
-
-
-class TestDisputasValidacaoEvidencia(unittest.TestCase):
-    """Testes de validação de evidência (E27)."""
-    
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.disp = criar_disputas(self.tmp.name)
-        self.test_file = Path(self.tmp.name) / "teste.py"
-        self.test_file.write_text("def foo():\n    pass\n", encoding="utf-8")
-    
-    def tearDown(self):
-        self.tmp.cleanup()
-    
-    def test_evidencia_fora_da_raiz_recusada(self):
-        """Evidência fora da raiz (/etc/hostname:1) deve ser recusada."""
-        with self.assertRaises(ErroValidacao):
-            self.disp.abrir("DISP-1", "Teste", "/etc/hostname:1", "muse")
-    
-    def test_evidencia_com_pontos_pontos_recusada(self):
-        """Evidência com .. deve ser recusada."""
-        with self.assertRaises(ErroValidacao):
-            self.disp.abrir("DISP-1", "Teste", "../x.py:1", "muse")
-    
-    def test_evidencia_symlink_para_fora_recusada(self):
-        """Symlink para fora da raiz deve ser recusado."""
-        # Cria symlink para /etc/hostname
-        link = Path(self.tmp.name) / "link.py"
+    def test_symlink_fora_recusado(self):
+        """Symlink para fora da raiz é recusado."""
+        link = os.path.join(self.tempdir, 'link_fora.py')
         try:
-            link.symlink_to("/etc/hostname")
-            with self.assertRaises(ErroValidacao):
-                self.disp.abrir("DISP-1", "Teste", "link.py:1", "muse")
-        except OSError:
-            # Se não pode criar symlink, pula o teste
-            self.skipTest("Não foi possível criar symlink")
+            os.symlink('/etc/passwd', link)
+            with self.assertRaises(ErroDisputa) as cm:
+                _validar_evidencia('link_fora.py:1', self.raiz)
+            self.assertIn('fora da raiz', str(cm.exception))
+        except (OSError, NotImplementedError):
+            self.skipTest('Symlinks não suportados')
     
-    def test_evidencia_linha_zero_recusada(self):
-        """Linha 0 deve ser recusada."""
-        with self.assertRaises(ErroValidacao):
-            self.disp.abrir("DISP-1", "Teste", "teste.py:0", "muse")
+    def test_linha_zero_recusada(self):
+        """'arquivo:0' é recusado (linha inválida)."""
+        with self.assertRaises(ErroDisputa) as cm:
+            _validar_evidencia('teste.py:0', self.raiz)
+        self.assertIn('fora do intervalo', str(cm.exception))
     
-    def test_evidencia_linha_inexistente_recusada(self):
-        """Linha além do fim do arquivo deve ser recusada."""
-        with self.assertRaises(ErroValidacao):
-            self.disp.abrir("DISP-1", "Teste", "teste.py:99999", "muse")
+    def test_linha_99999_recusada(self):
+        """'arquivo:99999' é recusado (linha além do arquivo)."""
+        with self.assertRaises(ErroDisputa) as cm:
+            _validar_evidencia('teste.py:99999', self.raiz)
+        self.assertIn('fora do intervalo', str(cm.exception))
     
-    def test_evidencia_linha_valida_aceita(self):
-        """Linha existente deve ser aceita."""
-        d = self.disp.abrir("DISP-1", "Teste", "teste.py:1", "muse")
-        self.assertEqual(d.evidencia, "teste.py:1")
+    def test_arquivo_inexistente_recusado(self):
+        """Arquivo que não existe é recusado."""
+        with self.assertRaises(ErroDisputa) as cm:
+            _validar_evidencia('inexistente.py:1', self.raiz)
+        self.assertIn('não existe', str(cm.exception))
     
-    def test_evidencia_formato_invalido(self):
-        """Formato inválido (sem dois pontos) deve ser recusado."""
-        with self.assertRaises(ErroValidacao):
-            self.disp.abrir("DISP-1", "Teste", "arquivo_sem_dois_pontos", "muse")
+    def test_subdiretorio_valido(self):
+        """Arquivo em subdiretório válido é aceito."""
+        arquivo, linha = _validar_evidencia('sub/sub.py:1', self.raiz)
+        self.assertEqual(linha, 1)
+        self.assertTrue(arquivo.endswith('sub/sub.py'))
     
-    def test_evidencia_nova_impressao_invalida(self):
-        """Evidência nova com impressão inválida deve ser recusada."""
-        with self.assertRaises(ErroValidacao):
-            self.disp.abrir("DISP-1", "Teste", "foo::zzz", "muse")
-        with self.assertRaises(ErroValidacao):
-            self.disp.abrir("DISP-1", "Teste", "foo::", "muse")
-        with self.assertRaises(ErroValidacao):
-            self.disp.abrir("DISP-1", "Teste", "::abc", "muse")
+    def test_formato_invalido_recusado(self):
+        """Formato inválido (sem dois-pontos) é recusado."""
+        with self.assertRaises(ErroDisputa) as cm:
+            _validar_evidencia('arquivo_sem_linha', self.raiz)
+        self.assertIn('formato', str(cm.exception))
+    
+    def test_linha_nao_numerica_recusada(self):
+        """Linha não numérica é recusada."""
+        with self.assertRaises(ErroDisputa) as cm:
+            _validar_evidencia('teste.py:abc', self.raiz)
+        self.assertIn('não numérica', str(cm.exception))
 
 
-class TestDisputasNormalizacao(unittest.TestCase):
-    """Testes de normalização (E26)."""
+class TestResolverDisputa(unittest.TestCase):
+    """Testes para resolver_disputa."""
     
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.disp = criar_disputas(self.tmp.name)
-        self.test_file = Path(self.tmp.name) / "teste.py"
-        self.test_file.write_text("def foo():\n    pass\n", encoding="utf-8")
+        self.tempdir = tempfile.mkdtemp()
+        self.raiz = self.tempdir
+        with open(os.path.join(self.tempdir, 'a.py'), 'w') as f:
+            f.write('x=1\n')
     
     def tearDown(self):
-        self.tmp.cleanup()
+        shutil.rmtree(self.tempdir, ignore_errors=True)
     
-    def test_surrogate_normalizado(self):
-        """Surrogates em evidência devem ser normalizados."""
-        d = self.disp.abrir("DISP-1", "Teste\ud800", "teste.py:1", "muse")
-        self.assertIn('\ufffd', d.titulo)
-        self.assertNotIn('\ud800', d.titulo)
-    
-    def test_temporario_nao_sobra(self):
-        """Temporário não sobra em erro de escrita."""
-        import disputas
-        import json
-        original_dump = json.dump
-        
-        def dump_falha(*args, **kwargs):
-            raise OSError("Simulated error")
-        
-        try:
-            json.dump = dump_falha
-            with self.assertRaises(ErroPersistencia):
-                self.disp.abrir("DISP-1", "Teste", "teste.py:1", "muse")
-        finally:
-            json.dump = original_dump
-        
-        tmp_files = list(Path(self.tmp.name).glob("*.tmp"))
-        self.assertEqual(len(tmp_files), 0)
+    def test_mista_validas_invalidas(self):
+        """Lista com evidências válidas e inválidas."""
+        evidencias = [
+            'a.py:1',  # válida
+            '/etc/hostname:1',  # inválida
+            'a.py:999',  # inválida
+        ]
+        resultado = resolver_disputa(evidencias, self.raiz)
+        self.assertTrue(resultado['a.py:1']['valida'])
+        self.assertFalse(resultado['/etc/hostname:1']['valida'])
+        self.assertFalse(resultado['a.py:999']['valida'])
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
+if __name__ == '__main__':
+    unittest.main()

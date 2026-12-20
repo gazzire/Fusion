@@ -9,7 +9,7 @@ externo, nenhuma gera cartão de aprovação humana.
 Fluxo:
 1. Lê o pacote da rodada, o estado e o desenho oficial.
 2. Pede a construção a um modelo gratuito (cadeia de reserva:
-   Groq, Mistral, OpenRouter), com saída estrita em JSON.
+   OpenRouter, Groq, Mistral), com saída estrita em JSON.
 3. Valida os caminhos: dentro do repositório, fora dos fluxos e
    fora do próprio Porteiro. A porta não se reescreve.
 4. Aplica os arquivos, roda a suíte de testes; falha gera uma
@@ -42,15 +42,21 @@ sys.path.insert(0, str(RAIZ / "kernel"))
 import porteiro  # noqa: E402
 
 MODELOS = (
+    ("openrouter-glm", "OPENROUTER_API_KEY",
+     "https://openrouter.ai/api/v1/chat/completions",
+     "z-ai/glm-5.3:free"),
+    ("openrouter-nemotron", "OPENROUTER_API_KEY",
+     "https://openrouter.ai/api/v1/chat/completions",
+     "nvidia/nemotron-3-ultra-550b-a55b:free"),
     ("groq", "GROQ_API_KEY",
      "https://api.groq.com/openai/v1/chat/completions",
      "llama-3.3-70b-versatile"),
     ("mistral", "MISTRAL_API_KEY",
      "https://api.mistral.ai/v1/chat/completions",
      "mistral-small-latest"),
-    ("openrouter", "OPENROUTER_API_KEY",
+    ("openrouter-gemma", "OPENROUTER_API_KEY",
      "https://openrouter.ai/api/v1/chat/completions",
-     "meta-llama/llama-3.3-70b-instruct:free"),
+     "google/gemma-4-31b-it:free"),
 )
 
 CAMINHOS_PROIBIDOS = (".github/workflows/", "kernel/porteiro.py")
@@ -65,7 +71,7 @@ class ErroExecutora(Exception):
 def _abrir_padrao(url, dados, cabecalhos):
     pedido = urllib.request.Request(url, data=dados, headers=cabecalhos,
                                     method="POST")
-    with urllib.request.urlopen(pedido, timeout=120) as resposta:
+    with urllib.request.urlopen(pedido, timeout=600) as resposta:
         return resposta.status, resposta.read().decode("utf-8")
 
 
@@ -81,12 +87,14 @@ def chamar_modelo(mensagens, ambiente=None, abrir=None):
         if not chave:
             tentativas.append("%s: sem chave" % nome)
             continue
-        corpo = json.dumps({
+        pedido = {
             "model": modelo,
             "messages": mensagens,
             "temperature": 0.2,
-            "response_format": {"type": "json_object"},
-        }).encode("utf-8")
+        }
+        if not nome.startswith("openrouter"):
+            pedido["response_format"] = {"type": "json_object"}
+        corpo = json.dumps(pedido).encode("utf-8")
         cabecalhos = {"Authorization": "Bearer " + chave,
                       "Content-Type": "application/json"}
         try:

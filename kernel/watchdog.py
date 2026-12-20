@@ -22,7 +22,7 @@ ESTADOS_AGUARDANDO_ATAQUE = {
 
 # Tetos individuais por TRABALHO (job), em minutos
 LIMITES_JOB_MIN = {
-    "ataca": 35,       # casa com claude-ataca, ataque, atacar
+    "ataca": 65,       # casa com claude-ataca, ataque, atacar
     "interpela": 20,
     "guarda": 10,
     "juiz": 150,
@@ -87,6 +87,33 @@ def ler_estado_ciclo(branch: str, path: str) -> str | None:
     except Exception as e:
         print(f"[ERRO ESTADO] Falha ao decodificar {path}: {e}")
         return None
+
+
+def ler_json_ramo(branch: str, path: str) -> dict | None:
+    res = gh("GET", f"/contents/{path}?ref={branch}")
+    if "_error" in res or "content" not in res:
+        return None
+    try:
+        return json.loads(base64.b64decode(res["content"]).decode("utf-8"))
+    except Exception:
+        return None
+
+
+def pacote_pendente(branch: str) -> str | None:
+    """Tarefa do pacote sem resultado gravado, ou None. Pacote
+    pendente é trabalho da executora dentro do GitHub."""
+    pacote = ler_json_ramo(branch, "prototipo/rodadas/pacote-muse.json")
+    if not pacote or not pacote.get("tarefa"):
+        return None
+    if ler_estado_ciclo(branch, STATE_FILE_PATH) == "aguardando_ataque_claude":
+        # Construção entregue e julgada: quem anda agora é o ataque,
+        # não uma reconstrução do mesmo pacote.
+        return None
+    tarefa = str(pacote["tarefa"])
+    resultado = gh("GET", f"/contents/prototipo/rodadas/resultado-muse-{tarefa}.json?ref={branch}")
+    if "_error" in resultado:
+        return tarefa
+    return None
 
 
 def main() -> int:
@@ -161,6 +188,24 @@ def main() -> int:
 
     estado = ler_estado_ciclo(TARGET_BRANCH, STATE_FILE_PATH)
     print(f"[ESTADO] {TARGET_BRANCH}:{STATE_FILE_PATH} [{STATE_FIELD}] -> {estado!r}")
+
+    # Pacote pendente é construção: quem constrói é a executora
+    # dentro do GitHub, pela porta do Porteiro. Dispara o fluxo
+    # dela e encerra esta passagem.
+    tarefa = pacote_pendente(TARGET_BRANCH)
+    if tarefa:
+        exec_runs = [r for r in runs if r.get("path", "").endswith("executora.yml")]
+        if exec_runs and minutos_desde(exec_runs[0]["updated_at"]) < 10:
+            print(f"[AGUARDANDO] Pacote {tarefa} pendente, mas executora disparada há menos de 10m.")
+            return 0
+        print(f"[EXECUTORA] Pacote {tarefa} sem resultado; disparando executora.yml em '{TARGET_BRANCH}'.")
+        res = gh("POST", "/actions/workflows/executora.yml/dispatches",
+                 {"ref": TARGET_BRANCH, "inputs": {}})
+        if "_error" in res:
+            print("[FALHA] Disparo da executora recusado pela API.")
+            return 1
+        print("[OK] Executora disparada.")
+        return 0
 
     if estado not in ESTADOS_AGUARDANDO_ATAQUE:
         print("[OK] Ciclo não está aguardando ataque. Nada a redisparar.")

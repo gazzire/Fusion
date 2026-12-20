@@ -1,14 +1,11 @@
 name: FUSION Executora
 
-# A executora constroi o pacote da rodada dentro do GitHub, com a
-# credencial do proprio repositorio, escrevendo somente pela porta
-# do Porteiro. Nenhuma escrita nasce fora do GitHub: nenhum cartao
-# de aprovacao humana no caminho da construcao.
-#
-# Quem dispara: o Cao de Guarda, quando ha pacote sem resultado.
-# Ao terminar, a executora dispara o julgamento, porque gravacao
-# feita com a credencial do repositorio nao dispara fluxo de pedido
-# de fusao sozinha.
+# A executora constroi dentro do GitHub, escrevendo somente pela
+# porta do Porteiro com a credencial do proprio repositorio.
+# Disparada pelo Cao de Guarda quando ha pacote pendente, ou
+# manualmente. Depois de gravar, dispara o julgamento: gravacao
+# feita com a credencial do repositorio nao dispara fluxo de
+# pedido de fusao sozinha.
 
 on:
   workflow_dispatch:
@@ -58,5 +55,5 @@ jobs:
           curl -s -X POST \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
             -H "Accept: application/vnd.github+json" \
-            https://api.github.com/repos/gazzire/fusion/actions/workflows/claude-ataca.yml/dispatches \
+            https://api.github.com/repos/${{ github.repository }}/actions/workflows/claude-ataca.yml/dispatches \
             -d '{"ref":"semente-001","inputs":{"forcar_ataque":true}}'

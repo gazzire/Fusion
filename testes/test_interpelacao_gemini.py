@@ -247,9 +247,10 @@ class TestInterpelacaoGemini(unittest.TestCase):
             r"^  claude-ataca:\n(.*?)(?=^  \S|\Z)", fluxo, re.S | re.M
         ).group(1)
         condicao = re.search(r"^    if:\s*(.+)$", bloco, re.M).group(1)
-        self.assertIn("!cancelled()", condicao)
-        self.assertIn("needs.julgar.result == 'success'", condicao)
-        self.assertNotIn("gemini-interpela", condicao)
+        self.assertIn("always()", condicao)
+        self.assertIn("needs.julgar.result != 'cancelled'", condicao)
+        self.assertIn("needs.gemini-interpela.result != 'cancelled'", condicao)
+        self.assertNotIn("needs.julgar.result == 'success'", condicao)
 
 
     def servidor_por_acoes(self, lista_de_modelos, acoes_por_modelo, lista_bruta=None):
@@ -604,17 +605,26 @@ class TestInterpelacaoGemini(unittest.TestCase):
         self.assertEqual(temporarios, [])
 
     def test_ci_julgar_exige_ataques_sem_pular_ausente(self):
+        # Mecanismo novo (juiz paralelo): a matriz cobre 002 a 016 e o
+        # agregador reprova quando falta medicao de qualquer ataque.
+        # Invariante preservada: ataque ausente reprova, nunca pula.
         fluxo = (RAIZ / ".github/workflows/claude-ataca.yml").read_text(
             encoding="utf-8"
         )
-        bloco = re.search(
-            r"^  julgar:\n(.*?)(?=^  \S|\Z)", fluxo, re.S | re.M
+        bloco_ataques = re.search(
+            r"^  julgar_ataques:\n(.*?)(?=^  \S|\Z)", fluxo, re.S | re.M
         ).group(1)
         for numero in (
             "002", "003", "004", "005", "006", "007", "008", "009",
-            "010", "011", "012", "013", "014",
+            "010", "011", "012", "013", "014", "015", "016",
         ):
-            self.assertIn(f"rodada-{numero}-claude-ataque.py", bloco)
+            self.assertIn(f'"{numero}"', bloco_ataques)
+        bloco = re.search(
+            r"^  julgar:\n(.*?)(?=^  \S|\Z)", fluxo, re.S | re.M
+        ).group(1)
+        self.assertIn("esperados", bloco)
+        self.assertIn("falta", bloco)
+        self.assertIn("sys.exit(0 if ok else 1)", bloco)
         self.assertNotRegex(
             bloco,
             r"if\s+\[\s*-f[^\n]*\]\s*;\s*then\s*\n\s*python -I prototipo/rodadas/rodada-\d+-claude-ataque\.py",

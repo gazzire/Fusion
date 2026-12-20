@@ -1,10 +1,10 @@
 {
- "cabeca_base_zero_cartao": "3e791dc1171e51a1e01d149629376332f1cf8006",
  "avisos": [
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
+ "cabeca_base_zero_cartao": "3e791dc1171e51a1e01d149629376332f1cf8006",
  "estado": "aguardando_correcao_muse",
- "motivo_parada": "rodada 14 (documentos numerados 018): ataque do Claude ao HEAD de semente-001 confirmou os escapes E32 a E36: a reversao da construcao 017 restaurou a tentativa bb61916 (nunca atacada) em vez da base 0e38263 (suite vermelha, testes removidos, motor sem funcoes, flock removido, modulos nao importaveis sob -I, resultado sem tarefa fixada). E26 a E30 seguem abertos sobre a base. Pacote rodada-019-restaurar-base-e-corrigir-e26-a-e30 gravado para a Muse (passo 0: restaurar a base).",
+ "motivo_parada": "rodada 15 (documentos numerados 019): ataque do Claude ao HEAD 5ef29b0 (construcao da executora para o pacote 019) confirmou E37 a E44: passo 0 nao feito (0 de 10 arquivos com o hash de 0e38263, suite 189 testes com 7 falhas e 29 erros, resultado afirma restauracao), biblioteca, disputas e motor esvaziados com flock falso, executora_github.py sem main, import kernel quebrado, E27 reaberto, erros.py fora do escopo e do Porteiro, e o fluxo da executora empurra construcao com testes_ok false (causa raiz). E26 a E30 seguem abertos. Pacote rodada-020 gravado: escreve so um arquivo novo (provas/aceitacao_e26_a_e30.py). PEDIDO AO DONO antes da correcao: restaurar a base pelo comando de pacote-muse.json dados.pre_condicao_do_dono (verificado em worktree: 184 testes) e impedir o push com testes_ok false em executora.yml.",
  "reapreciacoes": [
   {
    "escapes_confirmados": [
@@ -57,15 +57,15 @@
    "numero": 16
   }
  ],
- "rodadas": 14,
+ "rodadas": 15,
  "rodadas_limpas_seguidas": 0,
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
- "tarefa_muse": "rodada-019-restaurar-base-e-corrigir-e26-a-e30",
+ "tarefa_muse": "rodada-020-provas-de-aceitacao-e26-a-e30-so-arquivo-novo",
  "ultima_rodada": {
   "conjunto_escondido": "nao rodado: construcao reprovada",
-  "escapes": 5,
+  "escapes": 8,
   "juiz": "pendente (CI julga no push)",
   "limpa": false,
-  "numero": 14
+  "numero": 15
  }
 }

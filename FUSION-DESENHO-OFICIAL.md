@@ -338,3 +338,23 @@ pela mao do dono.
     (`prototipo/executora_github.py::gravar_resultado_e_registrar`) e por quem
     fecha a pendencia (`kernel/watchdog.py::pacote_pendente` hoje resolve so pelo
     nome do arquivo) (licao da rodada 018, escapes E32 a E36).
+27. Tarefa so vale se quem executa consegue cumpri-la: a executora do GitHub
+    manda ao modelo um trecho do pacote e do desenho, nunca o conteudo dos
+    arquivos (`prototipo/executora_github.py::montar_mensagens`), e aplica o que
+    volta como arquivo inteiro. Ordem de "gravar o conteudo exato de <commit>"
+    ou de "mudar o minimo num arquivo existente" nao e cumprivel assim: o
+    pacote 019 pediu a restauracao de dez arquivos e o modelo devolveu
+    `biblioteca.py` com 66 linhas (base 550), `disputas.py` com 50 (363),
+    `executora_github.py` sem `main` (249 para 37), a suite com 7 falhas e 29
+    erros, e o resultado afirmou "restaurados". Regras: (a) restauracao de
+    arvore e mecanica e e do dono, por `git checkout <base> -- <arquivos>`;
+    o pacote a declara como pre-condicao e nao a pede ao modelo; (b) pacote para
+    a executora que nao envia o conteudo atual escreve so arquivo novo, ate a
+    executora enviar o arquivo ou aplicar patch; (c) construcao com `testes_ok`
+    falso nunca vai para o ramo da semente: o fluxo grava so o resultado e
+    descarta o resto antes do commit (o fluxo da executora empurrava com
+    `git add -A`, escape E43); (d) afirmacao de restauracao no resultado se
+    confere por maquina, hash a hash contra a base, e `tarefa` do resultado e a
+    do pacote; (e) "executora sai 0" nao prova que construiu: arquivo de
+    entrada sem `main` sai verde sem fazer nada, e o ataque roda o arquivo de
+    entrada do fluxo (licao da rodada 019, escapes E37 a E44).

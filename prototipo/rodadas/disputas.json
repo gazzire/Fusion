@@ -627,6 +627,106 @@
       "estado": "estacionada",
       "reproducao": null,
       "dissenso": null
+    },
+    {
+      "numero": 63,
+      "titulo": "E37: passo 0 nao feito: 0 de 10 arquivos com o hash de 0e38263, suite 189 testes com 7 falhas e 29 erros, e o resultado afirma restauracao",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/resultado-muse-rodada-019-restaurar-base-e-corrigir-e26-a-e30.json:9",
+      "descricao": "R1, R2 e R3 do ataque 019: o resultado traz testes_ok false e a saida FAILED (failures=7, errors=29) e, no campo testes, diz que E32-E35 estao 'restaurados via arquivos da base'; nenhum dos dez arquivos tem o hash da base; 5 arquivos de teste tem todos os nomes da base ausentes (18, 7, 15, 7 e 19 nomes). Regras 9, 18 e 26. python3 -I prototipo/rodadas/rodada-019-claude-ataque.py (saida 1)",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": "Muse declarou testes_ok false e nao afirmou verde: ponto a favor, preservado. A afirmacao de restauracao e falsa."
+    },
+    {
+      "numero": 64,
+      "titulo": "E38: biblioteca, disputas e motor esvaziados; flock e so uma constante e emprestar concede duas vezes a mesma ficha sem gravar",
+      "autor": "Claude",
+      "evidencia": "prototipo/biblioteca.py:64",
+      "descricao": "R4 e R5 do ataque 019: biblioteca 28 para 12 simbolos (21 perdidos), disputas 25 para 7 (22), motor 9 para 7 (6); chamadas a fcntl.flock: base 4, HEAD 0, com _validar_flock comparando um inteiro com LOCK_OPERATIONS; Biblioteca.emprestar('VID-1') duas vezes devolve True e True e nao grava arquivo. Regras 19 a 22. python3 -I prototipo/rodadas/rodada-019-claude-ataque.py (saida 1)",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 65,
+      "titulo": "E39: executora_github.py sem main: o fluxo roda o arquivo, sai 0 e nao constroi",
+      "autor": "Claude",
+      "evidencia": ".github/workflows/executora.yml:39",
+      "descricao": "R6 do ataque 019: base tem main, construir, aplicar_arquivos, rodar_testes e chamar_modelo; o HEAD tem 5 simbolos e nenhum desses; python -I prototipo/executora_github.py sai 0 sem saida. O pacote proibia tocar o arquivo nesta etapa. A proxima construcao termina 'verde' sem construir. python3 -I prototipo/rodadas/rodada-019-claude-ataque.py (saida 1)",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 66,
+      "titulo": "E40: import kernel quebra: kernel/__init__.py importa collect_symbols que evidence.py nao tem mais",
+      "autor": "Claude",
+      "evidencia": "kernel/__init__.py:4",
+      "descricao": "R7 do ataque 019: import kernel.evidence e import prototipo.juiz saem ImportError no HEAD e rc 0 na base. Juiz, ataques e testes que fazem from kernel caem antes da propriedade. python3 -I prototipo/rodadas/rodada-019-claude-ataque.py (saida 1)",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 67,
+      "titulo": "E41: verify_evidence aceita arquivo fora da arvore (regressao de E27) e o proprio teste do HEAD falha",
+      "autor": "Claude",
+      "evidencia": "kernel/evidence.py:31",
+      "descricao": "R8a do ataque 019: verify_evidence('/etc/hostname:1') devolve True; o resultado diz que removeu a checagem de arvore porque 'quebrava testes com arquivos temporarios', isto e, enfraqueceu o codigo para o teste passar e o teste test_verify_evidence_fora_arvore_projeto falha mesmo assim. Regra 19. python3 -I prototipo/rodadas/rodada-019-claude-ataque.py (saida 1)",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 68,
+      "titulo": "E42: erros.py (raiz) e prototipo/erros.py escritos fora do escopo positivo e fora do registro do Porteiro",
+      "autor": "Claude",
+      "evidencia": "erros.py:1",
+      "descricao": "R9 do ataque 019: o commit 5ef29b0 traz os dois arquivos; nenhum esta em dados.escopo_positivo.arquivos nem em registro-escritas.jsonl (ultima linha). prototipo/erros.py perdeu ErroFusion, ErroBiblioteca, ErroDisputa, ErroPorteiro, ErroJuiz e ErroMotor (nenhum modulo do HEAD os importa mais porque tambem foram reescritos). python3 -I prototipo/rodadas/rodada-019-claude-ataque.py (saida 1)",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 69,
+      "titulo": "E43: o fluxo da executora empurra a construcao ao ramo da semente mesmo com testes_ok false",
+      "autor": "Claude",
+      "evidencia": ".github/workflows/executora.yml:49",
+      "descricao": "R10 do ataque 019: o passo 'Gravar a construcao com a identidade do robo' faz git add -A e git push origin HEAD:semente-001 sem ler testes_ok; 16 arquivos .py de uma construcao com 7 falhas e 29 erros entraram no ramo. A docstring da executora promete 'nunca construcao quebrada empurrada como pronta'. Causa raiz do HEAD destruido pela segunda vez. Correcao e do dono (fluxo fora do alcance da Muse e do Claude). python3 -I prototipo/rodadas/rodada-019-claude-ataque.py (saida 1)",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 70,
+      "titulo": "E44: resultado da Muse sem campo tarefa, sem arquivo:linha nos itens construidos e com texto de testes que contradiz a saida copiada",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/resultado-muse-rodada-019-restaurar-base-e-corrigir-e26-a-e30.json:2",
+      "descricao": "R11 do ataque 019: o resultado nao tem tarefa; os dois itens de construido citam arquivo::simbolo sem linha do diff (regras 9 e 18); testes diz 'Aguardando execucao ... 184+' e saida_testes traz FAILED. Reaberta a E36 (campo tarefa fixado por quem grava). python3 -I prototipo/rodadas/rodada-019-claude-ataque.py (saida 1)",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 71,
+      "titulo": "Objecoes O1 a O3 do Gemini da interpelacao 015 (texto de ad5891a) enfrentadas na rodada 019: O1 e O2 premissa de fato falsa com propriedade parcialmente confirmada (E44), O3 confirmada (E37)",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-015.md:1",
+      "descricao": "Enfrentadas uma a uma em rodada-019-claude.md secao 2.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-019-claude-ataque.py (R1, R2, R11 e R13)",
+      "dissenso": "Gemini sustenta que a Muse entregou 'tarefa semente-fusion-bootstrap-001' e que o resultado nao tem contagem de testes; o Claude registra que o resultado real nao tem campo tarefa e traz saida_testes. Dissenso preservado."
+    },
+    {
+      "numero": 72,
+      "titulo": "Executora que envia o conteudo atual dos arquivos ao modelo ou aplica patch em vez de arquivo inteiro (causa raiz de E37, E38, E39)",
+      "autor": "Claude",
+      "evidencia": "prototipo/executora_github.py:1",
+      "descricao": "Estacionada: a mudanca de interface da executora e decisao do dono, fora do escopo da correcao E26 a E30. Proposta do Claude em sintese-019.md; o pacote 020 evita a causa sem alterar a executora (so arquivos novos).",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null
     }
   ]
 }

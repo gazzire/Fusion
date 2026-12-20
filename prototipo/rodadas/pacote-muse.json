@@ -1,69 +1,37 @@
 {
- "tarefa": "rodada-019-restaurar-base-e-corrigir-e26-a-e30",
+ "tarefa": "rodada-020-provas-de-aceitacao-e26-a-e30-so-arquivo-novo",
  "dados": {
-  "escapes": {
-   "E26": "prototipo/biblioteca.py:290 (_persistir) captura so OSError: emprestar('VID-1','muse\\ud800',1) e registrar_ficha('VID-2','cat\\udfff') saem UnicodeEncodeError crua (R6 de rodada-017-claude-ataque.py). Temporario nao sobra e disco fica intacto, mas 'nenhuma excecao crua' e falsa. Regras 14, 16 e 19.",
-   "E27": "prototipo/disputas.py:125 (_validar_evidencia): '/etc/hostname:1', 'prototipo/disputas.py:99999' e 'prototipo/disputas.py:0' sao aceitos; prototipo/biblioteca.py (_conferir_evidencia) recusa os tres (R5). Regra 19: arquivo e linha existem na arvore.",
-   "E28": "kernel/evidence.py:38 (_canonical_ast_sha256) e as copias em prototipo/disputas.py e prototipo/biblioteca.py: sha256(ast.dump(no)) do mesmo simbolo (_agora de biblioteca.py) e 49391374... em Python 3.12 e d33d8178... em 3.14 (R3). O CI roda 3.11 a 3.13 e o juiz 3.12; 'estavel entre versoes' e falso.",
-   "E29": "Tres coletores de simbolo: kernel/evidence.py:_collect_symbols, prototipo/disputas.py:_simbolos e prototipo/biblioteca.py:_simbolos. 15 de 878 simbolos unicos para o kernel em prototipo/ saem de format_evidence e sao recusados como ambiguos por disputas (R4). A ordem do dono (desenvolvimento-migracao-evidencia.md item 2) manda conferir com verify_evidence.",
-   "E30": "testes/test_migracao_evidencia.py:1: trocar 'if len(achados[simbolo]) > 1:' por 'if False:' em prototipo/disputas.py deixa os 7 testes verdes (R7). O criterio de aprovacao da ordem pede testes de duplicidade e constante de modulo; nenhum existe.",
-   "E32": "HEAD = bb61916: suite vermelha (181 testes, 10 falhas, 43 erros), sete arquivos identicos a bb61916, prototipo/biblioteca.py:11 'from prototipo.erros import' quebra sob python -I (R1, R2, R5, R7 de rodada-018-claude-ataque.py).",
-   "E33": "testes/test_revisao_final_009.py:1 e testes/test_forma_consenso_008.py:1: 19 para 2 e 15 para 2 testes (R3).",
-   "E34": "prototipo/motor.py:1: zero funcoes; antes carregar_semente, rodar, main e tres auxiliares (R4).",
-   "E35": "prototipo/biblioteca.py:71 (_persistir) e prototipo/disputas.py: flock 8 para 0; regras 19, 21 e 22 sem suporte (R6).",
-   "E36": "kernel/watchdog.py:102 (pacote_pendente) resolve por nome de arquivo; prototipo/executora_github.py:380 (gravar_resultado_e_registrar) grava resultado com tarefa de outro pacote (R8, R8b). Correcao fora do escopo desta tarefa para o watchdog: declare no resultado; no executora, so a conferencia de resultado['tarefa'] == tarefa, em rodada propria."
+  "por_que_mudou": "O pacote rodada-019 mandou a executora gravar dez arquivos 'com o conteudo exato de 0e38263'. A executora manda ao modelo so um trecho do pacote e do desenho, nunca os arquivos; o modelo reescreveu de memoria e entregou biblioteca.py com 66 linhas (base 550), disputas.py com 50 (363), executora_github.py com 37 (249) e a suite com 7 falhas e 29 erros (E37 a E44, rodada-019-claude.md). Pedir restauracao ou edicao de arquivo existente a esta executora repete a destruicao. Chao novo, nome novo (regra 24).",
+  "pre_condicao_do_dono": {
+   "o_que": "Restaurar a ultima base julgada (0e38263) no ramo semente-001 antes de qualquer correcao. A restauracao e mecanica e e do dono: a Muse nao a executa.",
+   "comando": "git checkout 0e38263 -- prototipo/biblioteca.py prototipo/disputas.py prototipo/motor.py prototipo/juiz.py kernel/evidence.py testes/test_biblioteca.py testes/test_disputas.py testes/test_forma_consenso_008.py testes/test_migracao_evidencia.py testes/test_revisao_final_009.py && git checkout 43d9f6f -- prototipo/executora_github.py prototipo/registrar_escrita_ciclo.py && git rm -f erros.py prototipo/erros.py kernel/__init__.py prototipo/escopo_positivo.py testes/test_escopo_positivo.py",
+   "conferir": "Simulado pelo Claude num worktree descartavel de HEAD: com este comando a suite roda 184 testes e uma falha, test_g2_claude_ataca_exige_always_no_if. Essa falha nao e da Muse: vem de 0301617 (dono), que trocou o if do trabalho claude-ataca por 'always() && ... gemini-interpela.result != cancelled', e o teste da rodada 004 exige '!cancelled()' e proibe 'gemini-interpela' na condicao. O dono decide: ratificar o fluxo e mudar o teste, ou voltar o fluxo. executora_github.py e registrar_escrita_ciclo.py voltam a 43d9f6f (estado do dono antes da construcao), nao a 0e38263, que e anterior a cadeia de modelos da executora. kernel/__init__.py, prototipo/erros.py e erros.py sao orfaos de bb61916/5ef29b0 (a base nao os tem). prototipo/escopo_positivo.py e seu teste da Muse saem porque a referencia do dono e outra (prototipo/rodadas/referencias-dono/escopo_positivo.py); a ligacao ao Porteiro e decisao do dono.",
+   "tambem_do_dono": ".github/workflows/executora.yml, passo 'Gravar a construcao com a identidade do robo': nao empurrar quando o resultado traz testes_ok false (gravar so o resultado e descartar o resto com git checkout -- . e git clean -fd antes do commit). Sem isso a proxima construcao vermelha destroi o ramo outra vez (E43)."
   },
   "escopo_positivo": {
    "arquivos": [
-    "kernel/evidence.py",
-    "prototipo/biblioteca.py",
-    "prototipo/disputas.py",
-    "prototipo/escopo_positivo.py",
-    "prototipo/executora_github.py",
-    "prototipo/juiz.py",
-    "prototipo/motor.py",
-    "prototipo/registrar_escrita_ciclo.py",
-    "testes/test_biblioteca.py",
-    "testes/test_disputas.py",
-    "testes/test_escopo_positivo.py",
-    "testes/test_forma_consenso_008.py",
-    "testes/test_migracao_evidencia.py",
-    "testes/test_revisao_final_009.py"
+    "provas/aceitacao_e26_a_e30.py"
    ],
-   "criterio_aceitacao": "os testes existentes passam sem alteracao nos arquivos de teste atuais, os testes novos do escopo positivo passam, e cada escape E26 a E30 tem teste de aceitacao nomeado no plano que passa",
-   "nota": "A lista inclui os dez arquivos da restauracao do passo 0 (E32 a E35); sem eles no escopo a restauracao e recusada e a tarefa para no passo 0 declarando o escape aberto. A ampliacao da lista do dono e do dono: o Claude apenas a propoe."
+   "criterio_aceitacao": "o arquivo e novo; nenhum outro arquivo e escrito; rodado com python3 -I contra a base restaurada ele sai 1 e imprime um CONFIRMADO por escape (E26 a E30) com a causa; contra a base corrigida sai 0",
+   "nota": "So arquivo novo. A correcao em si de E26 a E30 fica para a rodada 021, depois que o dono restaurar a base e este arquivo existir como juiz."
+  },
+  "escapes_a_provar": {
+   "E26": "prototipo/biblioteca.py::Biblioteca._persistir captura so OSError: emprestar('VID-1','muse\\ud800',1) e registrar_ficha('VID-2','cat\\udfff') saem UnicodeEncodeError crua (nenhuma excecao crua, regras 14, 16 e 19). A prova importa o modulo e chama as duas funcoes.",
+   "E27": "prototipo/disputas.py::_validar_evidencia aceita '/etc/hostname:1', 'prototipo/disputas.py:99999' e 'prototipo/disputas.py:0'; prototipo/biblioteca.py::_conferir_evidencia recusa os tres. A prova chama as duas e compara.",
+   "E28": "kernel/evidence.py::_canonical_ast_sha256 usa sha256(ast.dump(no)); o formato do ast.dump mudou na 3.13. A prova calcula a impressao de um simbolo fixo e compara com um valor gravado no proprio arquivo de prova, calculado a partir de serializacao propria (iter_fields), de modo a falhar se a impressao depender de ast.dump.",
+   "E29": "Tres coletores de simbolo (kernel/evidence.py::_collect_symbols, prototipo/disputas.py::_simbolos, prototipo/biblioteca.py::_simbolos). A prova compara os tres sobre prototipo/*.py e conta simbolos que o kernel aceita e disputas recusa como ambiguos.",
+   "E30": "testes/test_migracao_evidencia.py nao prende duplicidade nem constante de modulo. A prova aplica em copia temporaria de prototipo/disputas.py a mutacao 'if len(achados[simbolo]) > 1' para 'if False' e roda a suite da migracao: o juiz so passa se a mutacao fizer algum teste falhar."
   },
   "referencias": [
-   "prototipo/rodadas/referencias-dono/escopo-positivo-referencia.py",
-   "prototipo/rodadas/referencias-dono/ligacao-escopo-porteiro.md"
-  ],
-  "nota_e31": "E31 ja foi reparado pelo Claude no ataque da rodada 012; nao faz parte desta correcao.",
-  "restauracao_da_base": {
-   "commit_base": "0e38263",
-   "motivo": "O HEAD de semente-001 e a tentativa bb61916 (nunca atacada, nunca revertida): suite 181 testes, 10 falhas e 43 erros; test_forma_consenso_008 15 para 2 testes e test_revisao_final_009 19 para 2; motor.py sem funcoes; flock 8 para 0; from prototipo.erros quebra sob python -I. A base 0e38263 e a ultima arvore atacada: 184 testes OK.",
-   "arquivos": [
-    "prototipo/biblioteca.py",
-    "prototipo/disputas.py",
-    "prototipo/motor.py",
-    "prototipo/juiz.py",
-    "kernel/evidence.py",
-    "testes/test_biblioteca.py",
-    "testes/test_disputas.py",
-    "testes/test_forma_consenso_008.py",
-    "testes/test_migracao_evidencia.py",
-    "testes/test_revisao_final_009.py"
-   ],
-   "como": "git show 0e38263:<arquivo> para cada arquivo; grave o conteudo identico (hash igual); orfaos que a restauracao deixa sem uso (prototipo/erros.py, testes/fixtures/evidencia_fixture.py, testes/fixtures/golden.py e dados criados por bb61916) so se removem se nenhum teste restaurado os importa, e fora do escopo ficam declarados nos limites. Nao toque em .github/, kernel/watchdog.py, testes/test_vigia.py nem prototipo/executora_github.py nesta etapa.",
-   "prova_do_passo_0": "python3 -I -m unittest discover -s testes -t . (ou -s testes) deve dar 184 testes OK ou mais, copiado da saida; so entao comece o E26."
-  },
-  "nota_e26_a_e30": "Sobre a base restaurada E26 a E30 voltam a valer como descritos (biblioteca.py:290, disputas.py:125 etc.); no HEAD a tentativa bb61916 ja recusa fora da arvore e captura UnicodeError, mas pela reescrita que perdeu o resto. Nao reaproveite a reescrita."
+   "prototipo/rodadas/rodada-017-claude-ataque.py",
+   "prototipo/rodadas/rodada-019-claude-ataque.py"
+  ]
  },
  "instrucoes": [
-  "PASSO 0, RESTAURAR O CHAO: grave os dez arquivos de dados.restauracao_da_base.arquivos com o conteudo exato de 0e38263 e rode a suite. Sem 184 testes OK (ou mais) nao avance; declare E32 a E35 abertos no resultado.",
-  "PLANO ANTES DO CODIGO: depois do passo 0, declare para cada escape E26 a E30 arquivo, simbolo, invariante e teste de aceitacao nomeado, e a ordem. Sem plano declarado, nao construa.",
-  "ESCOPO POSITIVO: escreva somente nos arquivos de dados.escopo_positivo.arquivos. Nenhum teste existente pode ser alterado, enfraquecido, renomeado ou removido, e a contagem de testes por arquivo e piso (regra 18): em testes/test_migracao_evidencia.py so ACRESCENTE; os testes restaurados da base sao o juiz.",
-  "LIGUE O ESCOPO: prototipo/escopo_positivo.py entra como modulo (referencia do dono em prototipo/rodadas/referencias-dono/); a Governanta confere a propria escrita contra o escopo e o registro da escrita confere de novo.",
-  "CORRIJA E26 A E30 com mudanca minima por escape, sem reescrever arquivo inteiro: corrija o simbolo nomeado e pare. Cada correcao tem teste que quebra antes e passa depois, prendendo a recusa pela mutacao (regra 25).",
-  "RESULTADO: o campo tarefa do resultado e igual a tarefa deste pacote; cada item construido cita linha que o diff traz; testes_ok so verdadeiro com a suite inteira verde, contagem copiada da saida do unittest. Escape que nao fechar fica declarado aberto."
+  "ESCREVA UM UNICO ARQUIVO NOVO: provas/aceitacao_e26_a_e30.py. E proibido escrever, reescrever, renomear ou apagar qualquer outro arquivo, em especial os de prototipo/, kernel/, testes/ e .github/. Se o arquivo ja existir, nao o toque e declare no resultado.",
+  "O arquivo e um script independente (biblioteca padrao, roda com python3 -I, caminhos pela raiz do repositorio, nenhuma chamada de rede), que para cada escape de dados.escapes_a_provar imprime 'CONFIRMADO | E<n> | <causa>' ou 'NAO CONFIRMADO | E<n>' e sai 1 se algum se confirmar. Reproducao que nao se confirma nao conta como falha.",
+  "Cada prova reproduz a falha original ponta a ponta (regra 10) contra a arvore do repositorio, sem stub que dispense o codigo real (regra 25). Escape cuja prova nao puder rodar porque o modulo nao importa: imprima 'NAO RODOU | E<n> | motivo' e saia 1; nunca imprima NAO CONFIRMADO por falha de importacao.",
+  "NAO RODE NEM ALTERE a suite de testes: a tarefa nao muda comportamento. Se voce rodar a suite, copie a saida inteira do unittest em saida_testes.",
+  "RESULTADO: campo tarefa igual a tarefa deste pacote, sem excecao; construido cita 'provas/aceitacao_e26_a_e30.py:<linha>' para cada prova (arquivo:linha existente no arquivo gravado); testes_ok true so se a suite inteira estiver verde, com a contagem copiada da saida. Escape que nao puder provar fica declarado aberto."
  ]
 }

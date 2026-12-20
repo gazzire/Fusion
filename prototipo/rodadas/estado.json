@@ -3,8 +3,8 @@
  "avisos": [
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
- "estado": "aguardando_ataque_claude",
- "motivo_parada": "correcao dos escapes E23 a E25 entregue pela Muse: secao critica com trava fcntl.flock na biblioteca, disputas e diario, temporario de nome unico com OSError virando erro do modulo, leitura relendo o disco; aguarda o ataque do Claude. Deriva declarada: G4 do ataque 009 espera OSError cru de disputas._salvar e agora recebe ErroDisputa (regra 21); recalibragem e do Claude.",
+ "estado": "aguardando_correcao_muse",
+ "motivo_parada": "rodada 13 (documentos numerados 017): ataque do Claude a correcao E23 a E25 (de pe) e a migracao de evidencia confirmou os escapes E26 a E31 (E26 UnicodeEncodeError crua em biblioteca, E27 disputas aceita evidencia fora da arvore e linha inexistente, E28 impressao de simbolo muda entre Python 3.12 e 3.14, E29 tres coletores divergentes, E30 testes da migracao nao prendem ambiguidade nem constante, E31 reparo do G2 sem cobertura, ja refeito pelo Claude). Pacote rodada-017-corrigir-e26-a-e30 gravado para a Muse; E23 a E25 fechadas.",
  "reapreciacoes": [
   {
    "escapes_confirmados": [
@@ -57,15 +57,15 @@
    "numero": 16
   }
  ],
- "rodadas": 12,
+ "rodadas": 13,
  "rodadas_limpas_seguidas": 0,
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
- "tarefa_muse": null,
+ "tarefa_muse": "rodada-017-corrigir-e26-a-e30",
  "ultima_rodada": {
   "conjunto_escondido": "limpo",
-  "escapes": 3,
+  "escapes": 6,
   "juiz": "OK",
   "limpa": false,
-  "numero": 12
+  "numero": 13
  }
 }

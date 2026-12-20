@@ -120,35 +120,27 @@ atual = subprocess.run([sys.executable, "-I", str(RAIZ / "prototipo/rodadas/roda
                        capture_output=True, text=True)
 antigo_src = git("show", "7281256:prototipo/rodadas/rodada-008-claude-ataque.py").stdout
 alvo_008 = str(RAIZ / "prototipo/rodadas/rodada-008-claude-ataque.py")
+# Recalibragem do Claude na rodada 017 (reabre o reparo do passo 0B de aa23487, E31): a migracao de
+# evidencia recusa o arquivo imaginario x.py que a preparacao do Q3 do original cita. O original continua
+# rodando INTEIRO contra a arvore atual: antes de executa-lo, a raiz de prototipo/disputas.py aponta para
+# uma pasta temporaria com x.py (a preparacao que a regra nova exige), sem tocar no original nem na arvore.
+# Nao ha "quebra declarada": se o original quebrar, confirmados_antigo nao e ["Q8"] e o item confirma.
+_pasta_x = tempfile.mkdtemp()
+Path(_pasta_x, "x.py").write_text("x = 1\n", encoding="utf-8")
+_prelude = (f"import sys\nsys.path.insert(0, {str(RAIZ / 'prototipo')!r})\nimport disputas as _d\n"
+            f"_d._raiz_do_repositorio = lambda: {_pasta_x!r}\n")
 antigo = subprocess.run(
     [sys.executable, "-I", "-c",
      "import sys;s=sys.stdin.read();F=sys.argv[1];exec(compile(s,F,'exec'),{'__file__':F,'__name__':'__main__'})", alvo_008],
-    input=antigo_src, capture_output=True, text=True)
+    input=_prelude + antigo_src, capture_output=True, text=True)
 confirmados_antigo = [l.split("|")[1].strip()[:2] for l in antigo.stdout.splitlines() if l.startswith("CONFIRMADO")]
-nao_confirmados_antigo = [l.split("|")[1].strip()[:2] for l in antigo.stdout.splitlines() if l.startswith("NAO CONFIRMADO")]
-# Migracao de evidencia (19/12/2026): a preparacao do Q3 do ataque 008 original
-# cita x.py, que nao existe na raiz, e a regra nova recusa a evidencia antes da
-# prova (prototipo/disputas.py:138); o original quebra na preparacao do Q3, sem
-# confirmar item algum. A quebra declarada so vale com Q1 e Q2 NAO CONFIRMADO no
-# original e com o ataque 008 atual saindo 0, que prova Q3 a Q8 na arvore atual.
-quebra_declarada = (
-    antigo.returncode != 0
-    and confirmados_antigo == []
-    and "evidencia aponta arquivo inexistente: x.py" in antigo.stderr
-    and "Q1" in nao_confirmados_antigo
-    and "Q2" in nao_confirmados_antigo
-)
 registrar(
     "G2 ataque 008 adulterado ou CI quebrado (.github/workflows/claude-ataca.yml:76, resultado-muse-rodada-008.json reparo_q8)",
-    not (so_q8 and atual.returncode == 0 and (confirmados_antigo == ["Q8"] or quebra_declarada)),
+    not (so_q8 and atual.returncode == 0 and confirmados_antigo == ["Q8"]),
     f"reparo f82168f muda {len(mudadas)} linhas, todas no item Q8={so_q8}; ataque 008 atual sai {atual.returncode}; "
-    f"o ataque 008 original (7281256) rodado contra a arvore atual sai {antigo.returncode} e confirma so {confirmados_antigo}: "
-    "o unico item vermelho era a calibragem do Q8 (51 fixo contra 67), erro meu: o pacote da rodada 008 pedia testes novos "
-    "(item 6) e o Q8 reprovava crescimento. Q1 a Q4 do original continuam NAO CONFIRMADO. Nao mascarou escape. "
-    f"Reparo do passo 0B em 20/12/2026: quebra declarada da migracao de evidencia={quebra_declarada} (o Q3 do original cita "
-    "x.py inexistente e a regra nova recusa antes da prova, prototipo/disputas.py:138; Q3 a Q8 seguem provados pelo "
-    "ataque 008 atual com saida 0; qualquer outra quebra, item confirmado no original ou saida atual diferente de 0 "
-    "confirma este item de novo)")
+    f"o ataque 008 original (7281256) rodado INTEIRO contra a arvore atual (raiz de disputas em pasta com x.py, recalibragem da rodada 017) "
+    f"sai {antigo.returncode} e confirma so {confirmados_antigo}: o unico item vermelho e a calibragem do Q8 (51 fixo contra 67), erro meu: "
+    "o pacote da rodada 008 pedia testes novos (item 6) e o Q8 reprovava crescimento. Q1 a Q4 do original continuam NAO CONFIRMADO. Nao mascarou escape.")
 
 # ---------------------------------------------------------------- Gemini G3
 # O3: concorda True com divergencia textual.

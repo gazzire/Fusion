@@ -301,3 +301,25 @@ pela mao do dono.
     campo que a objecao cita se conferem pelo conteudo e pelo lugar onde
     estao (o campo `o_que_ainda_nao_foi_conferido` morava no `.json`, nao
     na linha do `.md` citada) (licao da reapreciacao 016).
+25. Evidencia por simbolo tem uma unica fonte e uma impressao que nao depende
+    da versao do Python: o coletor e a impressao moram em `kernel/evidence.py`
+    e os modulos do prototipo o chamam, nao o copiam (copia so com teste de
+    paridade que compara os dois sobre a arvore inteira: 15 de 878 simbolos
+    unicos para o kernel saiam recusados como ambiguos pela copia). A
+    impressao nao pode ser `sha256(ast.dump(no))` solto: o formato do
+    `ast.dump` mudou na 3.13 e o mesmo simbolo teve `49391374...` em 3.12 e
+    `d33d8178...` em 3.14. A prova cunha numa versao e confere em outra. O
+    contrato de evidencia e o mesmo em todo modulo que a recebe: arquivo
+    dentro da arvore e linha existente no formato antigo (`/etc/hostname:1` e
+    `arquivo:99999` entravam em disputa). Todo texto de fora que o modulo
+    grava e normalizado (substituto isolado) antes do `json.dump`, e a
+    captura da gravacao cobre `UnicodeEncodeError` junto de `OSError` (a frase
+    "nenhuma excecao crua" vale para o modulo inteiro). Teste novo prende cada
+    recusa pelo que ela faz: a prova e a mutacao (remover a recusa quebra o
+    teste); criterio de aprovacao da ordem do dono com tres casos pede tres
+    testes (duplicidade, constante de modulo, deslocamento). Reparo "passo 0B"
+    de ataque do Claude pela Muse so vale se o ataque continuar rodando contra
+    a arvore o mesmo conjunto de itens: preparar o caso que quebrou (por
+    exemplo apontar a raiz para uma pasta com o arquivo citado) e proibido
+    trocar a prova por "quebra declarada" que dispensa o original (licao da
+    rodada 017, escapes E26 a E31).

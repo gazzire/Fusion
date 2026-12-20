@@ -60,7 +60,7 @@
   "sentinela": "Auditoria da Sentinela 2.3 sobre o texto deste resultado: RESULTADO OK, regras aprovadas, evidencias verificadas, nenhuma pendencia (pacote em ~/workspace/fusion/ponte/auditoria-resultado-012.json, tentativa 2, 2026-12-19T13:30:00-03:00).",
   "testes": "Ran 112 tests OK (skipped=1) no juiz local, copia com historico completo; os testes novos quebram no codigo anterior com 3 falhas e 2 erros (1 pulado como root local)."
  },
- "redisparo": "2026-12-19T16:52:19-03:00",
+ "redisparo": "2026-12-19T21:06:01-03:00",
  "reparo_juiz_passo_0b": {
   "correcao_do_registro": "em 19/12/2026 o primeiro empurrao do reparo atualizou o gravado_em deste resultado e o teste de citacoes passou a tratar este resultado como o mais recente com base invertida, reprovando a suite no juiz do GitHub (execucao 50531701001) sem escape de construcao; o gravado_em volta ao instante original da entrega e o redisparo segue no campo redisparo, como no redisparo de 739f351",
   "data": "2026-12-19",

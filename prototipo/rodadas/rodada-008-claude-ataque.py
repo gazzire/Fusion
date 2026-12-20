@@ -93,7 +93,10 @@ registrar(
 # Q3 / E11: disputas.py trunca o registro permanente com texto de IA com substituto isolado.
 t = pasta()
 caminho = t / "disputas.json"
-reg = disputas.RegistroDisputas(str(caminho))
+# Migracao de evidencia (19/12/2026): a evidencia citada precisa existir;
+# a preparacao cria o arquivo citado e aponta a raiz para a pasta do ataque.
+(t / "x.py").write_text("x = 1\n", encoding="utf-8")
+reg = disputas.RegistroDisputas(str(caminho), raiz=str(t))
 reg.abrir("a", "Gemini", "x.py:1", "ok")
 exc = None
 try:

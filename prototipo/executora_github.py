@@ -71,18 +71,21 @@ class ErroExecutora(Exception):
 def _abrir_padrao(url, dados, cabecalhos):
     pedido = urllib.request.Request(url, data=dados, headers=cabecalhos,
                                     method="POST")
-    with urllib.request.urlopen(pedido, timeout=600) as resposta:
-        return resposta.status, resposta.read().decode("utf-8")
+    try:
+        with urllib.request.urlopen(pedido, timeout=600) as resposta:
+            return resposta.status, resposta.read().decode("utf-8")
+    except urllib.error.HTTPError as erro:
+        return erro.code, erro.read().decode("utf-8", "replace")
 
 
-def chamar_modelo(mensagens, ambiente=None, abrir=None):
+def chamar_modelo(mensagens, ambiente=None, abrir=None, modelos=None):
     """Chama o primeiro modelo gratuito que responder. Devolve
     (nome_do_modelo, texto). Sem chave ou sem resposta: ErroExecutora
     nomeando cada tentativa."""
     ambiente = os.environ if ambiente is None else ambiente
     abrir = _abrir_padrao if abrir is None else abrir
     tentativas = []
-    for nome, variavel, url, modelo in MODELOS:
+    for nome, variavel, url, modelo in (MODELOS if modelos is None else modelos):
         chave = ambiente.get(variavel, "")
         if not chave:
             tentativas.append("%s: sem chave" % nome)
@@ -99,11 +102,19 @@ def chamar_modelo(mensagens, ambiente=None, abrir=None):
                       "Content-Type": "application/json"}
         try:
             estado, texto = abrir(url, corpo, cabecalhos)
-        except (urllib.error.HTTPError, OSError) as erro:
+        except urllib.error.HTTPError as erro:
+            try:
+                corpo_erro = erro.read().decode("utf-8", "replace")[:300]
+            except Exception:
+                corpo_erro = ""
+            tentativas.append("%s: %s corpo=%s" % (nome, erro, corpo_erro))
+            continue
+        except OSError as erro:
             tentativas.append("%s: %s" % (nome, erro))
             continue
         if estado != 200:
-            tentativas.append("%s: resposta %s" % (nome, estado))
+            tentativas.append(
+                "%s: resposta %s corpo=%s" % (nome, estado, texto[:300]))
             continue
         try:
             dados = json.loads(texto)
@@ -190,15 +201,87 @@ def montar_mensagens(pacote, estado, desenho, falha_anterior=None):
     return mensagens
 
 
+def saude_modelos(ambiente=None, abrir=None):
+    """Testa cada modelo da cadeia. Devolve a tupla dos saudáveis."""
+    ambiente = os.environ if ambiente is None else ambiente
+    abrir = _abrir_padrao if abrir is None else abrir
+    relatorios = []
+    saudaveis = []
+    for nome, variavel, url, modelo in MODELOS:
+        chave = ambiente.get(variavel, "")
+        if not chave:
+            relatorios.append("%s: sem chave" % nome)
+            continue
+        if nome.startswith("openrouter"):
+            mensagens = [{"role": "user", "content": "ok"}]
+            pedido = {
+                "model": modelo,
+                "messages": mensagens,
+                "temperature": 0,
+                "max_tokens": 256,
+            }
+        else:
+            mensagens = [
+                {"role": "user",
+                 "content": "Responda somente com o JSON {\"ok\": true}."},
+            ]
+            pedido = {
+                "model": modelo,
+                "messages": mensagens,
+                "temperature": 0,
+                "max_tokens": 256,
+                "response_format": {"type": "json_object"},
+            }
+        corpo = json.dumps(pedido).encode("utf-8")
+        cabecalhos = {
+            "Authorization": "Bearer %s" % chave,
+            "Content-Type": "application/json",
+        }
+        try:
+            estado, texto = abrir(url, corpo, cabecalhos)
+        except urllib.error.HTTPError as erro:
+            try:
+                corpo_erro = erro.read().decode("utf-8", "replace")[:300]
+            except Exception:
+                corpo_erro = ""
+            relatorios.append(
+                "%s: %s corpo=%s" % (nome, erro, corpo_erro))
+            continue
+        except OSError as erro:
+            relatorios.append("%s: %s" % (nome, erro))
+            continue
+        if estado != 200:
+            relatorios.append(
+                "%s: resposta %s corpo=%s" % (nome, estado, texto[:300]))
+            continue
+        try:
+            dados = json.loads(texto)
+            conteudo = dados["choices"][0]["message"].get("content")
+        except (ValueError, KeyError, IndexError, TypeError,
+                AttributeError):
+            relatorios.append("%s: resposta ilegível" % nome)
+            continue
+        if not isinstance(conteudo, str) or not conteudo.strip():
+            relatorios.append("%s: conteúdo vazio" % nome)
+            continue
+        relatorios.append("%s: saudável" % nome)
+        saudaveis.append((nome, variavel, url, modelo))
+    print("SAUDE_MODELOS " + " | ".join(relatorios))
+    return tuple(saudaveis)
+
+
 def construir(pacote, estado, desenho, ambiente=None, abrir=None,
               raiz=RAIZ, executar=None):
     """Constrói, testa, repara uma vez se preciso. Devolve
     (arquivos_aplicados, resultado, modelo, testes_ok, saida)."""
     falha = None
+    saudaveis = saude_modelos(ambiente=ambiente, abrir=abrir)
+    if not saudaveis:
+        raise ErroExecutora("nenhum modelo saudável no teste de saúde")
     for tentativa in (1, 2):
         mensagens = montar_mensagens(pacote, estado, desenho, falha)
         modelo, texto = chamar_modelo(mensagens, ambiente=ambiente,
-                                      abrir=abrir)
+                                      abrir=abrir, modelos=saudaveis)
         arquivos, resultado = interpretar_resposta(texto)
         aplicar_arquivos(arquivos, raiz=raiz)
         ok, saida = rodar_testes(raiz=raiz, executar=executar)

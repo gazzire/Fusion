@@ -52,6 +52,10 @@ from pathlib import Path
 API_PADRAO = "https://api.github.com"
 ORIGEM_GITHUB = "github_actions"
 AUTOR_ROBO = "github-actions[bot]"
+# Autores que nascem dentro do GitHub com credencial do repositório:
+# o robô dos fluxos e o robô da ação do Claude. Os dois escrevem pela
+# porta única e registram a escrita.
+AUTORES_DO_REPOSITORIO = ("github-actions[bot]", "claude[bot]")
 ESTADOS_ESPERA_HUMANA = ("waiting", "action_required")
 
 
@@ -137,19 +141,23 @@ def validar_origem(repositorio, cabeca_esperada, ambiente=None,
 
 def registrar_escrita(caminho_registro, repositorio, ator, arquivos,
                       cabeca_base, ambiente=None, abrir=None,
-                      api=API_PADRAO):
+                      api=API_PADRAO, cabeca_validacao=None):
     """Valida a origem e grava a entrada do registro de escrita.
 
     A entrada nao contem a impressao do commit resultante: ela ainda
     nao existe. O juiz confere a impressao depois, no historico.
+    cabeca_validacao e a cabeca da execucao conferida na interface
+    de programacao; sem ela, vale a cabeca base. Trabalho que
+    registra escrita ja gravada por outro passo da mesma execucao
+    valida contra a cabeca da execucao e registra a base real.
     """
     ambiente = os.environ if ambiente is None else ambiente
     if not ator or not str(ator).strip():
         raise ErroPorteiro("registro recusado: ator vazio")
     if not arquivos:
         raise ErroPorteiro("registro recusado: lista de arquivos vazia")
-    validar_origem(repositorio, cabeca_base, ambiente=ambiente,
-                   abrir=abrir, api=api)
+    validar_origem(repositorio, cabeca_validacao or cabeca_base,
+                   ambiente=ambiente, abrir=abrir, api=api)
     entrada = {
         "ator": ator,
         "arquivos": sorted(arquivos),
@@ -188,7 +196,7 @@ def ler_registro(caminho_registro):
 
 
 def prova_zero_cartao(entradas, commits_da_janela, execucoes_da_janela,
-                      autor_esperado=AUTOR_ROBO):
+                      autores_esperados=AUTORES_DO_REPOSITORIO):
     """Fecha a prova de zero cartao da janela da rodada.
 
     commits_da_janela: lista de dicionarios com sha e autor, na ordem
@@ -213,7 +221,7 @@ def prova_zero_cartao(entradas, commits_da_janela, execucoes_da_janela,
             % (len(commits_da_janela), len(entradas)))
 
     for commit in commits_da_janela:
-        if commit.get("autor") != autor_esperado:
+        if commit.get("autor") not in autores_esperados:
             motivos.append(
                 "commit %s nasceu fora da porta unica: autor %s"
                 % (commit.get("sha", "?"), commit.get("autor", "?")))
@@ -243,7 +251,7 @@ def conferir_registro_no_historico(entradas, historico):
     # Correspondencia um a um: cada commit resultante cobre no
     # maximo uma entrada. Um filho so nao cobre duas entradas.
     disponiveis = {base: [c for c in lista
-                          if c.get("autor") == AUTOR_ROBO]
+                          if c.get("autor") in AUTORES_DO_REPOSITORIO]
                    for base, lista in filhos.items()}
     for entrada in entradas:
         base = entrada.get("head_sha_base")

@@ -64,7 +64,7 @@ jobs:
       - uses: actions/checkout@v4
         if: needs.guarda.outputs.atacar == 'true'
         with:
-          ref: semente-001
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - name: Baixar a Sentinela fixada, somente leitura
         if: needs.guarda.outputs.atacar == 'true'
@@ -100,14 +100,14 @@ jobs:
           python -I prototipo/rodadas/rodada-016-claude-ataque.py
 
   gemini-interpela:
-    needs: [guarda, julgar]
+    needs: [guarda]
     if: needs.guarda.outputs.atacar == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: semente-001
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
@@ -126,7 +126,7 @@ jobs:
 
   claude-ataca:
     needs: [guarda, julgar, gemini-interpela]
-    if: always() && needs.guarda.outputs.atacar == 'true' && needs.julgar.result == 'success'
+    if: ${{ !cancelled() && needs.guarda.outputs.atacar == 'true' && needs.julgar.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

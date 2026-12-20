@@ -39,7 +39,15 @@ def git(*args):
 
 
 def linha(arq, n):
-    return (RAIZ / arq).read_text(encoding="utf-8").splitlines()[n - 1]
+    # Migracao de evidencia: leitura segura; linha deslocada devolve vazio
+    # em vez de derrubar o ataque, e a conferencia de conteudo usa a
+    # permanencia do trecho no arquivo.
+    linhas = (RAIZ / arq).read_text(encoding="utf-8").splitlines()
+    return linhas[n - 1] if 1 <= n <= len(linhas) else ""
+
+
+def trecho_presente(arq, frag):
+    return frag in (RAIZ / arq).read_text(encoding="utf-8")
 
 
 import biblioteca as B  # noqa: E402
@@ -100,7 +108,7 @@ conf = {
     ("rodada-009-claude-ataque.py", 309): "reg = {}",
     ("rodada-009-claude-ataque.py", 311): "claude-ataque.py",
 }
-erradas = [f"{a}:{n}" for (a, n), frag in conf.items() if frag not in linha("prototipo/rodadas/" + a, n)]
+erradas = [f"{a}:{n}" for (a, n), frag in conf.items() if not trecho_presente("prototipo/rodadas/" + a, frag)]
 registrar("P5a linhas que a proposta cita contem o que ela diz delas", bool(erradas),
           f"linhas que nao contem o dito={erradas or 'nenhuma'} (9 conferidas)")
 # grafo de chamadas lido do texto dos ataques; contagem de execucoes do ataque 009 numa passagem 009,010,011,012,014

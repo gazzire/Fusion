@@ -33,7 +33,10 @@ def git(*a):
 
 
 def linha(arq, n):
-    return (RAIZ / arq).read_text(encoding="utf-8").splitlines()[n - 1]
+    # Migracao de evidencia: leitura segura; linha deslocada devolve vazio
+    # em vez de derrubar o ataque.
+    linhas = (RAIZ / arq).read_text(encoding="utf-8").splitlines()
+    return linhas[n - 1] if 1 <= n <= len(linhas) else ""
 
 
 import biblioteca as B  # noqa: E402

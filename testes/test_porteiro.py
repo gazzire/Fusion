@@ -170,6 +170,13 @@ class ProvaZeroCartao(unittest.TestCase):
         self.assertTrue(any("esperou aprovacao humana" in m
                             for m in motivos))
 
+    def test_autor_claude_robo_aprova(self):
+        aprovado, motivos = porteiro.prova_zero_cartao(
+            [self.entrada()],
+            [{"sha": "c" * 40, "autor": "claude[bot]"}],
+            [{"id": 1, "status": "completed"}])
+        self.assertTrue(aprovado, motivos)
+
     def test_gravacao_sem_registro_reprova(self):
         aprovado, motivos = porteiro.prova_zero_cartao(
             [],

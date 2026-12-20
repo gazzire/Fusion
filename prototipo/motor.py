@@ -1,94 +1,58 @@
-# -*- coding: utf-8 -*-
-"""Motor de rodadas do FUSION."""
-import os
 import json
-import sys
-import subprocess
-from typing import Any, Dict, List, Optional
-from dataclasses import dataclass, asdict
+from typing import Dict, Any, Optional
+from prototipo.biblioteca import Biblioteca
+from prototipo.disputas import Disputa
+from prototipo.juiz import Juiz
 
-from prototipo.juiz import julgar
+def carregar_semente(caminho: str) -> Dict[str, Any]:
+    """Load seed from file."""
+    with open(caminho, 'r') as f:
+        return json.load(f)
 
+def _validar_semente(semente: Dict[str, Any]) -> bool:
+    """Validate seed structure."""
+    required = ['ideia', 'invariantes', 'criterio_pronto']
+    return all(k in semente for k in required)
 
-@dataclass
-class Veredito:
-    """Resultado de uma rodada."""
-    limpa: bool
-    escapes: List[str]
-    detalhes: str
+def _preparar_ambiente(semente: Dict[str, Any]) -> Dict[str, Any]:
+    """Prepare environment for round."""
+    return {
+        'biblioteca': Biblioteca(semente.get('caminho_biblioteca', 'dados/biblioteca.json')),
+        'disputas': Disputa(),
+        'juiz': Juiz()
+    }
 
+def _executar_rodada(ambiente: Dict[str, Any], rodada: int) -> Dict[str, Any]:
+    """Execute a single round."""
+    return {'rodada': rodada, 'status': 'executada'}
 
-class Motor:
-    """Motor que executa rodadas do FUSION."""
-    
-    def __init__(self, raiz: str):
-        self.raiz = os.path.abspath(raiz)
-        self.diario_path = os.path.join(self.raiz, 'prototipo', 'rodadas', 'diario.json')
-        os.makedirs(os.path.dirname(self.diario_path), exist_ok=True)
-        if not os.path.exists(self.diario_path):
-            with open(self.diario_path, 'w') as f:
-                json.dump([], f)
-    
-    def _carregar_diario(self) -> List[Dict]:
-        with open(self.diario_path, 'r') as f:
-            return json.load(f)
-    
-    def _salvar_diario(self, diario: List[Dict]) -> None:
-        with open(self.diario_path, 'w') as f:
-            json.dump(diario, f, ensure_ascii=False, indent=2)
-    
-    def _registrar_passo(self, passo: str, dados: Dict) -> None:
-        diario = self._carregar_diario()
-        # Evita duplicação
-        for entry in diario:
-            if entry.get('passo') == passo:
-                return
-        diario.append({'passo': passo, 'dados': dados})
-        self._salvar_diario(diario)
-    
-    def rodar(self, pacote: Dict[str, Any]) -> Veredito:
-        """Executa uma rodada completa."""
-        tarefa = pacote.get('tarefa', 'desconhecida')
-        
-        # Registra início
-        self._registrar_passo(f'inicio_{tarefa}', {'pacote': pacote})
-        
-        try:
-            # Chama o juiz (Sentinela)
-            resultado = julgar(pacote)
-            
-            # Analisa resultado
-            escapes = resultado.get('escapes', [])
-            limpa = len(escapes) == 0
-            
-            veredito = Veredito(
-                limpa=limpa,
-                escapes=escapes,
-                detalhes=json.dumps(resultado, ensure_ascii=False)
-            )
-            
-            self._registrar_passo(f'fim_{tarefa}', {'veredito': asdict(veredito)})
-            return veredito
-            
-        except Exception as e:
-            veredito = Veredito(
-                limpa=False,
-                escapes=[f'ERRO: {type(e).__name__}: {e}'],
-                detalhes=str(e)
-            )
-            self._registrar_passo(f'erro_{tarefa}', {'erro': str(e)})
-            return veredito
+def rodar(semente: Dict[str, Any], max_rodadas: int = 100) -> Dict[str, Any]:
+    """Run the fusion process."""
+    if not _validar_semente(semente):
+        raise ValueError("Semente invalida: faltam campos obrigatorios (ideia, invariantes, criterio_pronto)")
+    ambiente = _preparar_ambiente(semente)
+    resultados = []
+    for i in range(max_rodadas):
+        resultado = _executar_rodada(ambiente, i + 1)
+        resultados.append(resultado)
+        if _verificar_parada(resultado, semente):
+            break
+    return {'resultados': resultados, 'rodadas': len(resultados)}
 
+def _verificar_parada(resultado: Dict[str, Any], semente: Dict[str, Any]) -> bool:
+    """Check stopping criteria."""
+    return resultado.get('status') == 'consenso'
+
+def main() -> int:
+    """Main entry point."""
+    import sys
+    if len(sys.argv) < 2:
+        print("Uso: motor.py <semente.json>")
+        return 1
+    semente = carregar_semente(sys.argv[1])
+    resultado = rodar(semente)
+    print(json.dumps(resultado, indent=2))
+    return 0
 
 if __name__ == '__main__':
-    import argparse
-    parser = argparse.ArgumentParser()
-    parser.add_argument('pacote', help='Arquivo JSON do pacote')
-    args = parser.parse_args()
-    
-    with open(args.pacote, 'r') as f:
-        pacote = json.load(f)
-    
-    motor = Motor('.')
-    veredito = motor.rodar(pacote)
-    print(json.dumps(asdict(veredito), ensure_ascii=False, indent=2))
+    exit(main())

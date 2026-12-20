@@ -141,7 +141,7 @@ jobs:
     needs: [guarda, julgar, gemini-interpela]
     if: ${{ !cancelled() && needs.guarda.outputs.atacar == 'true' && needs.julgar.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:

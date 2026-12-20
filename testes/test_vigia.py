@@ -21,7 +21,7 @@ def iso(minutos_atras: float) -> str:
 
 class TestTetos(unittest.TestCase):
     def test_tetos_por_trabalho(self):
-        self.assertEqual(watchdog.limite_para_job("claude-ataca"), 35)
+        self.assertEqual(watchdog.limite_para_job("claude-ataca"), 65)
         self.assertEqual(watchdog.limite_para_job("julgar"), 150)
         self.assertEqual(watchdog.limite_para_job("gemini-interpela"), 20)
         self.assertEqual(watchdog.limite_para_job("guarda"), 10)
@@ -87,10 +87,10 @@ class TestMain(unittest.TestCase):
         runs = [{
             "id": 201, "name": "FUSION Claude ataca", "status": "in_progress",
             "conclusion": None, "path": ".github/workflows/claude-ataca.yml",
-            "created_at": iso(40), "updated_at": iso(1),
+            "created_at": iso(70), "updated_at": iso(1),
             "html_url": "https://exemplo/201",
         }]
-        jobs = {201: [{"name": "claude-ataca", "status": "in_progress", "started_at": iso(40)}]}
+        jobs = {201: [{"name": "claude-ataca", "status": "in_progress", "started_at": iso(70)}]}
         chamadas = self.montar_gh(runs, jobs, "aguardando_ataque_claude")
         self.assertEqual(watchdog.main(), 0)
         cancelamentos = [c for c in chamadas if c[1].endswith("/cancel")]

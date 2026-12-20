@@ -22,7 +22,7 @@ ESTADOS_AGUARDANDO_ATAQUE = {
 
 # Tetos individuais por TRABALHO (job), em minutos
 LIMITES_JOB_MIN = {
-    "ataca": 35,       # casa com claude-ataca, ataque, atacar
+    "ataca": 65,       # casa com claude-ataca, ataque, atacar
     "interpela": 20,
     "guarda": 10,
     "juiz": 150,

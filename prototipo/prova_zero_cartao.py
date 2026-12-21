@@ -56,7 +56,7 @@ def commits_da_janela(base, executar=None):
         if arquivos == ["prototipo/rodadas/registro-escritas.jsonl"]:
             continue
         commits.append({"sha": sha, "pai": pais.split()[0] if pais else "",
-                        "autor": autor})
+                        "autor": autor, "arquivos": arquivos})
     return commits
 
 
@@ -67,7 +67,8 @@ def base_da_janela(executar=None):
     começa depois dela, porque a declaração é a última gravação da
     ligação e não pode declarar a si mesma."""
     saida = _git(["log", "--reverse", "--format=%H",
-                  "--", "prototipo/rodadas/resultado-muse-*.json"],
+                  "--", "prototipo/rodadas/resultado-muse-*.json",
+                  "prototipo/rodadas/resultado-governanta-*.json"],
                  executar=executar)
     commits_resultado = [l for l in saida.splitlines() if l.strip()]
     base_resultado = (commits_resultado[-2]
@@ -108,15 +109,30 @@ def execucoes_da_janela(inicio_iso, abrir=None, ambiente=None):
             dados = json.loads(resposta.read().decode("utf-8"))
     else:
         dados = abrir(url, cabecalhos)
-    return [{"id": r.get("id"), "status": r.get("status")}
+    return [{"id": r.get("id"), "status": r.get("status"),
+             "path": r.get("path"), "event": r.get("event"),
+             "actor": r.get("actor"),
+             "triggering_actor": r.get("triggering_actor")}
             for r in dados.get("workflow_runs", [])]
 
 
-def entradas_da_janela(entradas, base, commits):
+def shas_da_janela(base, executar=None):
+    """Todo commit da janela, inclusive os que só carregam o registro
+    (E44): a gravação do ciclo que vem depois de um commit de registro
+    tem esse commit como pai, e a entrada dela aponta para ele."""
+    saida = _git(["log", "--reverse", "--format=%H", "%s..HEAD" % base],
+                 executar=executar)
+    return [l.strip() for l in saida.splitlines() if l.strip()]
+
+
+def entradas_da_janela(entradas, base, commits, shas_extras=()):
     """Só as entradas que cobrem gravações da janela: a entrada vale
     para a gravação cujo pai é a cabeça base dela. Entrada de janela
-    anterior não entra na conta desta rodada."""
-    pais_validos = {base} | {c.get("sha") for c in commits}
+    anterior não entra na conta desta rodada. shas_extras são os
+    commits de registro da janela, que não contam como escrita mas
+    podem ser pai de uma escrita do ciclo."""
+    pais_validos = ({base} | {c.get("sha") for c in commits}
+                    | set(shas_extras))
     return [e for e in entradas
             if e.get("head_sha_base") in pais_validos]
 
@@ -127,9 +143,10 @@ def main(executar=None, abrir=None):
         print("prova de zero cartão reprovada: janela indefinida, "
               "sem resultado anterior e sem cabeça base declarada")
         return 1
-    entradas = porteiro.ler_registro(REGISTRO)
+    todas = porteiro.ler_registro(REGISTRO)
     commits = commits_da_janela(base, executar=executar)
-    entradas = entradas_da_janela(entradas, base, commits)
+    entradas = entradas_da_janela(todas, base, commits,
+                                  shas_extras=shas_da_janela(base, executar=executar))
     inicio = _git(["show", "-s", "--format=%cI", base],
                   executar=executar)
     execucoes = execucoes_da_janela(inicio, abrir=abrir)
@@ -137,8 +154,23 @@ def main(executar=None, abrir=None):
         entradas, commits, execucoes)
     historico_ok, motivos_hist = porteiro.conferir_registro_no_historico(
         entradas, commits)
-    motivos = motivos + motivos_hist
-    if aprovado and historico_ok:
+    estado = json.loads((RAIZ / "prototipo/rodadas/estado.json")
+                        .read_text(encoding="utf-8"))
+    desde = estado.get("papel_obrigatorio_desde")
+    motivos_papel, por_papel = porteiro.conferir_papeis(
+        entradas, execucoes, REPOSITORIO, obrigatorio_desde=desde)
+    motivos = motivos + motivos_hist + motivos_papel
+    fora = [e for e in todas if e.get("papel") == "reparo" and e not in entradas]
+    for entrada in por_papel["reparo"] + fora:
+        print("reparo%s, nao conta como escrita do ciclo: execucao %s, arquivos %s"
+              % (" fora da janela" if entrada in fora else "",
+                 entrada.get("run_id", "?"), ", ".join(entrada.get("arquivos", []))))
+    print("escritas por papel: ciclo %d, dono %d, reparo %d, sem papel (transicao) %d; %s"
+          % (len(por_papel["ciclo"]), len(por_papel["dono"]), len(por_papel["reparo"]),
+             len(por_papel["transicao"]),
+             "papel obrigatorio desde %s" % desde if desde
+             else "modo de transicao: papel ainda nao exigido"))
+    if aprovado and historico_ok and not motivos_papel:
         print("prova de zero cartão aprovada: %d escritas registradas, "
               "%d commits, %d execuções sem espera humana"
               % (len(entradas), len(commits), len(execucoes)))

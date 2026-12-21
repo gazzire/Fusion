@@ -36,13 +36,19 @@ def _git(argumentos, executar=None):
     return processo.stdout.strip()
 
 
-def gravação_mais_recente(executar=None):
+def gravacao_mais_recente(executar=None):
     cabeca = _git(["rev-parse", "HEAD"], executar=executar)
     pai = _git(["rev-parse", "HEAD^"], executar=executar)
     arquivos = [l for l in _git(
         ["show", "--name-only", "--format=", "HEAD"],
         executar=executar).splitlines() if l.strip()]
     return cabeca, pai, arquivos
+
+
+def papel_da_gravacao(assunto):
+    """Convencao declarada: gravacao cujo assunto comeca por "reparo" e
+    reparo; o resto do que este trabalho registra e escrita do ciclo."""
+    return "reparo" if assunto.strip().lower().startswith("reparo") else "ciclo"
 
 
 def ja_registrada(entradas, pai, arquivos):
@@ -87,7 +93,9 @@ def registrar(ator, ambiente=None, abrir=None, executar=None, raiz=RAIZ):
         entrada = porteiro.registrar_escrita(
             raiz / REGISTRO, REPOSITORIO, ator, arquivos, pai,
             ambiente=ambiente, abrir=abrir,
-            cabeca_validacao=ambiente.get("GITHUB_SHA") or pai)
+            cabeca_validacao=ambiente.get("GITHUB_SHA") or pai,
+            papel=papel_da_gravacao(_git(
+                ["show", "-s", "--format=%s", sha], executar=executar)))
         entradas.append(entrada)
         registradas += 1
         print("escrita registrada: ator %s, gravação %s, %d arquivos"

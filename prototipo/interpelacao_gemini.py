@@ -65,6 +65,7 @@ import http.client
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -237,20 +238,56 @@ def ler(caminho):
         return f.read()
 
 
+def _git_do_arquivo(caminho, *argumentos):
+    """Saida do git na pasta do arquivo, ou None quando o git nao responde."""
+    try:
+        processo = subprocess.run(
+            ["git", *argumentos], cwd=os.path.dirname(os.path.abspath(caminho)),
+            capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return processo.stdout.strip() if processo.returncode == 0 else None
+
+
+def instante_no_historico(caminho):
+    """Instante de um arquivo sem gravado_em.
+
+    No git e sem alteracao local: o do ultimo commit que o gravou. A data em
+    disco de uma copia recem-baixada e a hora do download, e faria resultado
+    velho vencer o mais novo. Fora do git (ou alterado e ainda nao gravado):
+    a data em disco. Clone raso nao tem historico que preste: menor instante.
+    """
+    minimo = datetime.min.replace(tzinfo=timezone.utc)
+    nome = os.path.basename(caminho)
+    if _git_do_arquivo(caminho, "status", "--porcelain", "--ignored", "--", nome) == "":
+        data = _git_do_arquivo(caminho, "log", "-1", "--format=%cI", "--", nome)
+        if data:
+            if _git_do_arquivo(caminho, "rev-parse", "--is-shallow-repository") != "false":
+                return minimo
+            return datetime.fromisoformat(data.replace("Z", "+00:00"))
+    try:
+        return datetime.fromtimestamp(os.path.getmtime(caminho), tz=timezone.utc)
+    except OSError:
+        return minimo
+
+
 def instante_gravado(caminho):
     """Instante de gravacao como data e hora com fuso.
 
-    Sem instante valido, devolve o menor instante possivel,
-    para o desempate cair no numero da rodada. Arquivo com
-    forma que nao e objeto conta como sem instante valido.
+    Sem instante valido, vale o historico (instante_no_historico):
+    resultado antigo sem o campo nao perde para instante
+    autodeclarado de arquivo mais velho (escape E50) nem vence o
+    mais novo so por ter sido baixado agora. O desempate final
+    continua no numero da rodada. Arquivo com forma que nao e
+    objeto conta como sem instante valido.
     """
-    menor = datetime.min.replace(tzinfo=timezone.utc)
+    invalido = datetime.min.replace(tzinfo=timezone.utc)
     try:
         dados = json.loads(ler(caminho))
     except (OSError, ValueError):
-        return menor
+        return invalido
     if not isinstance(dados, dict):
-        return menor
+        return invalido
     for campo in ("gravado_em", "registrado_em", "recorded_at"):
         valor = dados.get(campo)
         if isinstance(valor, str) and valor:
@@ -259,11 +296,11 @@ def instante_gravado(caminho):
                     valor.replace("Z", "+00:00")
                 )
             except ValueError:
-                return menor
+                return instante_no_historico(caminho)
             if instante.tzinfo is None:
                 instante = instante.replace(tzinfo=timezone.utc)
             return instante
-    return menor
+    return instante_no_historico(caminho)
 
 
 def numero_da_rodada(caminho):
@@ -271,13 +308,34 @@ def numero_da_rodada(caminho):
     return int(achado.group(1)) if achado else 0
 
 
+def numero_do_resultado(caminho):
+    """Numero da rodada para desempatar (E50): o do nome do arquivo; sem ele, o da
+    tarefa gravada no resultado (rodada-NNN). Sem numero nenhum, zero."""
+    numero = numero_da_rodada(caminho)
+    if numero:
+        return numero
+    try:
+        dados = json.loads(ler(caminho))
+    except (OSError, ValueError):
+        return 0
+    if isinstance(dados, dict):
+        achado = re.search(r"rodada-(\d+)", str(dados.get("tarefa", "")))
+        if achado:
+            return int(achado.group(1))
+    return 0
+
+
 def resultado_mais_recente():
-    resultados = sorted(glob.glob("prototipo/rodadas/resultado-muse-*.json"))
+    resultados = sorted(
+        caminho
+        for prefixo in ("resultado-governanta-", "resultado-muse-")
+        for caminho in glob.glob("prototipo/rodadas/" + prefixo + "*.json"))
     if not resultados:
         return None
     return max(
         resultados,
-        key=lambda caminho: (instante_gravado(caminho), numero_da_rodada(caminho)),
+        key=lambda caminho: (
+            instante_gravado(caminho), numero_do_resultado(caminho), caminho),
     )
 
 

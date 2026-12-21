@@ -12,6 +12,8 @@ on:
   pull_request:
     types: [synchronize, reopened]
     branches: [main]
+  repository_dispatch:
+    types: [fusion-construcao-gravada]
   workflow_dispatch:
     inputs:
       forcar_ataque:

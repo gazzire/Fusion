@@ -2,7 +2,7 @@
   "avisos": [
     "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
   ],
-  "cabeca_base_zero_cartao": "07144dc25f55899fd88d98708bdfa33d3bb5ce51",
+  "cabeca_base_zero_cartao": "7448338f2926258be26c0c528c3709ccfa631021",
   "estado": "aguardando_correcao_muse",
   "motivo_parada": "rodada 022 do Claude (contador 18): 3 escapes confirmados. E51 e E52 persistem em prototipo/governanta_github.py (correcao e do dono, regra 27). E53 e do pacote 022 do Claude: montar_mensagens nao envia o codigo do alvo e a Governanta entregou testes_ok falso com 0 linhas de veredito. Pacote 023 traz o contrato de API e grava so arquivos novos. Objecoes O1 a O3 do Gemini (018) nao confirmadas como defeito da arvore; dissenso preservado (disputa 86).",
   "papel_obrigatorio_desde": "2026-12-21T01:56:53.392024+00:00",

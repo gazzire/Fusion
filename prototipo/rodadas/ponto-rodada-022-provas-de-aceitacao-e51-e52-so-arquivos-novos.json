@@ -12,6 +12,12 @@
    "execucao": "50838666827",
    "inicio": "2026-12-21T15:50:41.150754+00:00",
    "etapas": []
+  },
+  {
+   "numero": 3,
+   "execucao": "50860193510",
+   "inicio": "2026-12-21T17:39:39.670158+00:00",
+   "etapas": []
   }
  ],
  "alertas": [],
@@ -68,6 +74,38 @@
    "passou": false,
    "diagnostico": "FF\n======================================================================\nFAIL: test_aceitacao_E51 (testes.test_aceitacao_e51_e52.TestAceitacaoE51E52.test_aceitacao_E51)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/runner/work/fusion/fusion/testes/test_aceitacao_e51_e52.py\", line 27, in test_aceitacao_E51\n    self.assertEqual(len(e51_lines), 1, 'Expected exactly one E51 verdict line, got ' + str(len(e51_lines)) + ': ' + str(e51_lines))\nAssertionError: 0 != 1 : Expected exactly one E51 verdict line, got 0: []\n\n======================================================================\nFAIL: test_aceitacao_E52 (testes.test_aceitacao_e51_e52.TestAceitacaoE51E52.test_aceitacao_E52)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/runner/work/fusion/fusion/testes/test_aceitacao_e51_e52.py\", line 35, in test_aceitacao_E52\n    self.assertEqual(len(e52_lines), 1, 'Expected exactly one E52 verdict line, got ' + str(len(e52_lines)) + ': ' + str(e52_lines))\nAssertionError: 0 != 1 : Expected exactly one E52 verdict line, got 0: []\n\n----------------------------------------------------------------------\nRan 2 tests in 0.019s\n\nFAILED (failures=2)\n",
    "elapsed_ms": 876932
+  },
+  {
+   "arquivo": "provas/aceitacao_e51_e52.py",
+   "modelo": "openrouter-lightning",
+   "tentativa": 1,
+   "passou": true,
+   "diagnostico": "",
+   "elapsed_ms": 317223
+  },
+  {
+   "arquivo": "testes/test_aceitacao_e51_e52.py",
+   "modelo": "openrouter-lightning",
+   "tentativa": 1,
+   "passou": false,
+   "diagnostico": "sintaxe invalida em testes/test_aceitacao_e51_e52.py: unexpected character after line continuation character (<unknown>, line 1)",
+   "elapsed_ms": 484710
+  },
+  {
+   "arquivo": "testes/test_aceitacao_e51_e52.py",
+   "modelo": "openrouter-lightning",
+   "tentativa": 2,
+   "passou": false,
+   "diagnostico": "sintaxe invalida em testes/test_aceitacao_e51_e52.py: unexpected character after line continuation character (<unknown>, line 1)",
+   "elapsed_ms": 211979
+  },
+  {
+   "arquivo": "testes/test_aceitacao_e51_e52.py",
+   "modelo": "openrouter-lightning",
+   "tentativa": 3,
+   "passou": false,
+   "diagnostico": "FF\n======================================================================\nFAIL: test_aceitacao_E51 (testes.test_aceitacao_e51_e52.TestAceitacaoE51E52.test_aceitacao_E51)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/runner/work/fusion/fusion/testes/test_aceitacao_e51_e52.py\", line 26, in test_aceitacao_E51\n    self.assertEqual(len(verdict_lines), 1,\nAssertionError: 0 != 1 : Esperava exatamente 1 linha de veredito CONFIRMADO ou NAO CONFIRMADO, got 0: []\n\n======================================================================\nFAIL: test_aceitacao_E52 (testes.test_aceitacao_e51_e52.TestAceitacaoE51E52.test_aceitacao_E52)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/runner/work/fusion/fusion/testes/test_aceitacao_e51_e52.py\", line 35, in test_aceitacao_E52\n    self.assertEqual(len(verdict_lines), 1,\nAssertionError: 0 != 1 : Esperava exatamente 1 linha de veredito CONFIRMADO ou NAO CONFIRMADO, got 0: []\n\n----------------------------------------------------------------------\nRan 2 tests in 0.018s\n\nFAILED (failures=2)\n",
+   "elapsed_ms": 254919
   }
  ]
 }

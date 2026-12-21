@@ -2,7 +2,7 @@
  "avisos": [
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
- "cabeca_base_zero_cartao": "78c4d64c30fa334c1fa43973b3d1b4f81a246a6f",
+ "cabeca_base_zero_cartao": "88b3ca3a79e085075c2a3c109be591311ed5a2f6",
  "estado": "aguardando_correcao_muse",
  "motivo_parada": "rodada 021 do Claude (contador 17): 2 escapes confirmados, E51 (pacote no formato do 021 nao vira plano na Governanta) e E52 (escopo do pacote nao e o escopo aplicado), em prototipo/governanta_github.py; correcao e do dono (arquivo existente, regra 27). Pacote rodada-022 grava so as provas, em arquivos novos. Objecoes O1 a O3 do Gemini (016) nao confirmadas na arvore nova.",
  "reapreciacoes": [
@@ -60,13 +60,3 @@
  "rodadas": 17,
  "rodadas_limpas_seguidas": 0,
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
- "tarefa_muse": "rodada-022-provas-de-aceitacao-e51-e52-so-arquivos-novos",
- "ultima_rodada": {
-  "conjunto_escondido": "nao rodado: construcao reprovada",
-  "escapes": 2,
-  "juiz": "pendente (CI julga no push)",
-  "limpa": false,
-  "numero": 17
- },
- "papel_obrigatorio_desde": "2026-12-21T01:56:53.392024+00:00"
-}

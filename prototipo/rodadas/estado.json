@@ -2,7 +2,7 @@
  "avisos": [
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
- "cabeca_base_zero_cartao": "d325e501259c0318b771cc947a1ab9e66d8458a2",
+ "cabeca_base_zero_cartao": "7679dd546ce62bc5052ff1ec2450d7106ec632b1",
  "estado": "aguardando_pacote_da_rodada_de_prova",
  "motivo_parada": "pacote rodada-021-provas-de-aceitacao-e26-a-e30-e47-a-e50-so-arquivos-novos encerrado por ordem do dono (resultado-governanta-rodada-021-provas-de-aceitacao-e26-a-e30-e47-a-e50-so-arquivos-novos.json); nada a corrigir nele. A rodada de prova comeca quando o dono gravar o pacote dela.",
  "reapreciacoes": [

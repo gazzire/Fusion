@@ -455,3 +455,85 @@ def aprovar_correcao_e_plantar(
         gravar_porteiro=gravar_porteiro,
     )
     return {"rodada_correcao": rodada, "plantio": plantio}
+
+
+def conduzir_ideia_com_motor(
+    *,
+    especificacao: Dict[str, Any],
+    aprovado_dono: bool,
+    escopo_positivo: Sequence[str],
+    conjunto_escondido: Sequence[Dict[str, Any]],
+    construir: Callable[[Dict[str, Any]], Dict[str, Any]],
+    atacar: Callable[[Dict[str, Any], Dict[str, Any]], List[str]],
+    interpelar: Callable[[Dict[str, Any], List[str]], Dict[str, Any]],
+    julgar: Callable[[Dict[str, Any], Dict[str, Any], List[str], Dict[str, Any]], Dict[str, Any]],
+    gravar_porteiro: Callable[[str, str], Any],
+    custo_medido: Optional[Dict[str, Any]] = None,
+    pendencias_sem_prova: Optional[Sequence[str]] = None,
+) -> Dict[str, Any]:
+    """
+    Condução completa da ideia pelo motor do Muse, a peça central:
+    descoberta -> especificacao -> aprovacao -> plantio -> acompanhamento
+    -> veredito -> entrega. O motor conduz os estados e emite só as duas
+    notificações ao dono (início e fim); o gerador planta a ideia aprovada
+    com plantar_ideia_app; o ciclo em ensaio constrói, ataca, interpela e
+    julga; a entrega sai do motor com o veredito e a prova, e só sai com
+    veredito PASSOU e prova não vazia. Sem aprovação do dono, o plantio é
+    recusado pelo motor antes de qualquer pacote ser gravado.
+    """
+    motor_mod = _carregar_irmao("motor_conducao_muse")
+    nome_app = str(especificacao.get("nome_app") or "Aplicativo")
+    slug = str(especificacao.get("slug") or _slug_app(nome_app))
+    motor = motor_mod.MotorConducaoMuse(
+        ideia_id=f"ideia-{slug}",
+        titulo_app=nome_app,
+        gravar_porteiro=gravar_porteiro,
+    )
+    motor.registrar_especificacao(especificacao)
+    motor.solicitar_aprovacao()
+    motor.registrar_aprovacao_dono(bool(aprovado_dono))
+    if not aprovado_dono:
+        # Recusa fechada do motor: nenhum pacote é plantado sem aprovação.
+        motor.plantar_no_ciclo({})
+
+    plantio = plantar_ideia_app(
+        especificacao=especificacao,
+        aprovado_dono=aprovado_dono,
+        escopo_positivo=escopo_positivo,
+        conjunto_escondido=conjunto_escondido,
+        gravar_porteiro=gravar_porteiro,
+    )
+    pacote = plantio["pacote"]
+    motor.plantar_no_ciclo(pacote)
+    motor.iniciar_acompanhamento()
+    motor.registrar_evento_ciclo("construcao_iniciada")
+    resultado = executar_ciclo_ideia_ensaio(
+        pacote=pacote,
+        construir=construir,
+        atacar=atacar,
+        interpelar=interpelar,
+        julgar=julgar,
+        gravar_porteiro=gravar_porteiro,
+        custo_medido=custo_medido,
+        pendencias_sem_prova=pendencias_sem_prova,
+    )
+    motor.registrar_evento_ciclo("julgamento_fechado")
+    motor.registrar_veredito(
+        veredito=resultado["veredito"],
+        prova=resultado["prova"],
+        custo_medido=dict(custo_medido or {}),
+        sem_prova=pendencias_sem_prova,
+    )
+    entrega_motor = None
+    if resultado["veredito"] == "PASSOU" and resultado["prova"]:
+        entrega_motor = motor.entregar_ao_dono(
+            instrucoes_uso=resultado["instrucoes_uso"]
+        )
+    return {
+        "motor": motor,
+        "estado_motor": motor.estado,
+        "plantio": plantio,
+        "resultado_ciclo": resultado,
+        "entrega_motor": entrega_motor,
+        "notificacoes_dono": list(motor.notificacoes_dono),
+    }

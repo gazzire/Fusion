@@ -20,8 +20,24 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Set
 
 try:
     from prototipo.custo_medido import MedidorCustoRodada, TetoExcedidoError
-except ImportError:  # execucao direta dentro de prototipo/
-    from custo_medido import MedidorCustoRodada, TetoExcedidoError
+except ImportError:
+    try:
+        from custo_medido import MedidorCustoRodada, TetoExcedidoError
+    except ImportError:
+        # Sob "python -I prototipo/governanta_github.py" nem o pacote nem a
+        # pasta do script estao no caminho: carrega o irmao pelo arquivo.
+        import importlib.util as _ilu
+        import sys as _sys
+        from pathlib import Path as _Path
+
+        _spec = _ilu.spec_from_file_location(
+            "custo_medido", _Path(__file__).resolve().parent / "custo_medido.py"
+        )
+        _mod = _ilu.module_from_spec(_spec)
+        _sys.modules.setdefault("custo_medido", _mod)
+        _spec.loader.exec_module(_mod)
+        MedidorCustoRodada = _mod.MedidorCustoRodada
+        TetoExcedidoError = _mod.TetoExcedidoError
 
 
 @dataclass(frozen=True)

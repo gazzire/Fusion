@@ -114,7 +114,13 @@ class TestProvaConfereOPapel(unittest.TestCase):
         entradas = porteiro.ler_registro(prova.REGISTRO)
         motivos, por = self.conferir(entradas)
         self.assertEqual(motivos, [])
-        self.assertEqual(len(por["transicao"]), len(entradas))
+        # O historico sem papel e transicao legivel; a entrada do ponto de
+        # salvamento da Governanta (172a90b) ja nasce com papel ciclo
+        # conferivel, entao a contagem fecha por classificacao, nao por
+        # exigir que toda entrada esteja em transicao.
+        sem_papel = [e for e in entradas if not e.get("papel")]
+        self.assertEqual(len(por["transicao"]), len(sem_papel))
+        self.assertEqual(sum(len(v) for v in por.values()), len(entradas))
 
 
 class TestProvaDeZeroCartaoNomeiaOReparo(unittest.TestCase):

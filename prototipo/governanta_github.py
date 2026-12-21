@@ -734,30 +734,73 @@ def construir_em_paralelo(pacote, estado, desenho, ambiente=None, abrir=None,
         gravar.saida = saida
 
     dados = pacote.get("dados") if isinstance(pacote.get("dados"), dict) else {}
+    # Fechamento do gargalo (Gemini): lotes por arquivo, teto de 50
+    # minutos com parada declarada, retomada real do ponto e disparo do
+    # julgamento por evento ao encerrar, sobre os mesmos portões.
+    fechamento = _carregar("_fechamento022", "fechamento_022.py")
+    modelos022 = [fechamento.Modelo022(
+        nome=c.nome, forca=c.forca, custo_estimado_usd=c.custo_estimado_usd,
+        saudavel=c.saudavel) for c in candidatos]
+    por_nome022 = {m.nome: c for m, c in zip(modelos022, candidatos)}
+
+    def chamar022(modelo, arquivo, tentativa, erro_anterior):
+        return chamar(por_nome022[modelo.nome], arquivo, tentativa,
+                      erro_anterior)
+
+    retomada = {}
+    if ponto is not None:
+        for registro in ponto.dados.get("paralelo", []):
+            if registro.get("passou") and registro.get("conteudo_aprovado"):
+                retomada[registro["arquivo"]] = registro["conteudo_aprovado"]
+
+    eventos_julgamento = []
+
+    def disparar_evento(evento):
+        eventos_julgamento.append(evento)
+        if ponto is not None:
+            with trava:
+                ponto.dados["evento_julgamento"] = evento
+                ponto.gravar()
+
+    dificuldades = {}
+    if isinstance(dados.get("dificuldades_por_arquivo"), dict):
+        dificuldades = {str(k): str(v) for k, v in
+                        dados["dificuldades_por_arquivo"].items()}
+    elif dados.get("dificuldade"):
+        dificuldades = {arq: str(dados["dificuldade"])
+                        for arq in arquivos_alvo}
     try:
-        res = paralela.executar_construcao_paralela(
+        res = fechamento.executar_construcao_022(
+            rodada_id=str(pacote.get("tarefa", "rodada")),
             arquivos_alvo=arquivos_alvo, arquivos_permitidos=permitidos,
-            modelos=candidatos, chamar_modelo=chamar, testar_arquivo=testar,
-            gravar_porteiro=gravar, salvar_ponto=salvar, medidor=medidor,
-            dificuldade=str(dados.get("dificuldade", "normal")),
+            modelos=modelos022, chamar_modelo=chamar022,
+            testar_arquivo=testar, gravar_porteiro=gravar,
+            salvar_ponto=salvar, disparar_julgamento_evento=disparar_evento,
+            dificuldades_por_arquivo=dificuldades, ponto_retomada=retomada,
             max_workers=4, tentativas_por_modelo=3)
     except medido.TetoExcedidoError as exc:
         raise ErroGovernanta("parada declarada no teto de custo: %s" % exc)
+    if res["estado"] == "PARADA_DECLARADA_TETO":
+        raise ErroGovernanta(
+            "parada declarada no teto da etapa: %s" % res["motivo_parada"])
     if not res["ok"]:
         falhas = "; ".join(
-            "%s: %s" % (arq, (r["tentativas"][-1]["diagnostico"]
-                               if r["tentativas"] else r.get("erro", "sem tentativa")))
-            for arq, r in res["arquivos"].items() if not r["ok"])
-        return {}, {"construido": [], "testes": "construção paralela reprovada"}, \
-            None, False, "construção paralela reprovada: " + falhas
-    arquivos = {arq: r["conteudo"] for arq, r in res["arquivos"].items()}
+            "%s: %s" % (arq, res["detalhes_arquivos"].get(arq, "sem detalhe"))
+            for arq in res["arquivos_faltando"])
+        return {}, {"construido": [], "testes": "construção reprovada"}, \
+            None, False, "construção reprovada: " + falhas
+    arquivos = dict(res["arquivos_aprovados"])
     construído = []
     for arq in arquivos:
         parcial = resultados_modelo.get(arq, {}).get("resultado", {})
         construído.extend(parcial.get("construido", []))
     resultado = {"construido": construído,
-                 "testes": "junção conferida, tempo total %d ms" % res["elapsed_ms_total"],
-                 "custo_medido": res["custo"]}
+                 "testes": "junção conferida, tempo total %d ms"
+                           % res["tempos_etapa_ms"]["total"],
+                 "tempos_etapa_ms": res["tempos_etapa_ms"],
+                 "custo_medido": res["custo"],
+                 "evento_julgamento": eventos_julgamento[-1]
+                 if eventos_julgamento else None}
     modelo = next(iter(resultados_modelo.values()), {}).get("modelo")
     return arquivos, resultado, modelo, True, getattr(gravar, "saida", "")
 

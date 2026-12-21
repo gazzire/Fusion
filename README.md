@@ -1,4 +1,4 @@
-![Gift FUSION](capa-fusion.png)
+![Gift FUSION](capa-fusion.gif)
 
 # Gift FUSION
 

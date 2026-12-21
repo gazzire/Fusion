@@ -1,3 +1,5 @@
+![Gift FUSION](capa-fusion.png)
+
 # Gift FUSION
 
 **From idea to delivery in one click.**

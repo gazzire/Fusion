@@ -1,0 +1,172 @@
+{
+  "construido": [],
+  "testes": "construcao rapida reprovada",
+  "custo_medido": {
+    "rodada_id": "rodada-023-provas-e51-e52-com-contrato-de-api-so-arquivos-novos",
+    "total_chamadas": 8,
+    "total_fichas": 83260,
+    "total_custo_usd": 0.0469629,
+    "teto_fichas": null,
+    "teto_custo_usd": null,
+    "medicao_completa": true,
+    "alertas": [],
+    "registros": [
+      {
+        "etapa": "construcao:provas/aceitacao_e51_e52.py",
+        "modelo": "openrouter-nemotron-pago",
+        "arquivo": "provas/aceitacao_e51_e52.py",
+        "fichas_entrada": 5522,
+        "fichas_saida": 3314,
+        "fichas_total": 8836,
+        "custo_usd": 0.0112668,
+        "status": "medido"
+      },
+      {
+        "etapa": "construcao:testes/test_aceitacao_e51_e52.py",
+        "modelo": "openrouter-nemotron-pago",
+        "arquivo": "testes/test_aceitacao_e51_e52.py",
+        "fichas_entrada": 5516,
+        "fichas_saida": 1229,
+        "fichas_total": 6745,
+        "custo_usd": 0.0062592,
+        "status": "medido"
+      },
+      {
+        "etapa": "construcao:testes/test_aceitacao_e51_e52.py",
+        "modelo": "openrouter-livre",
+        "arquivo": "testes/test_aceitacao_e51_e52.py",
+        "fichas_entrada": 5521,
+        "fichas_saida": 1870,
+        "fichas_total": 7391,
+        "custo_usd": 0.0,
+        "status": "medido"
+      },
+      {
+        "etapa": "construcao:testes/test_aceitacao_e51_e52.py",
+        "modelo": "openrouter-lightning",
+        "arquivo": "testes/test_aceitacao_e51_e52.py",
+        "fichas_entrada": 5521,
+        "fichas_saida": 3722,
+        "fichas_total": 9243,
+        "custo_usd": 0.0,
+        "status": "medido"
+      },
+      {
+        "etapa": "construcao:provas/aceitacao_e51_e52.py",
+        "modelo": "openrouter-livre",
+        "arquivo": "provas/aceitacao_e51_e52.py",
+        "fichas_entrada": 5521,
+        "fichas_saida": 5651,
+        "fichas_total": 11172,
+        "custo_usd": 0.0,
+        "status": "medido"
+      },
+      {
+        "etapa": "construcao:testes/test_aceitacao_e51_e52.py",
+        "modelo": "openrouter-nemotron-pago",
+        "arquivo": "testes/test_aceitacao_e51_e52.py",
+        "fichas_entrada": 7562,
+        "fichas_saida": 7036,
+        "fichas_total": 14598,
+        "custo_usd": 0.0214236,
+        "status": "medido"
+      },
+      {
+        "etapa": "construcao:provas/aceitacao_e51_e52.py",
+        "modelo": "openrouter-nemotron-pago",
+        "arquivo": "provas/aceitacao_e51_e52.py",
+        "fichas_entrada": 7551,
+        "fichas_saida": 4790,
+        "fichas_total": 12341,
+        "custo_usd": 0.0080133,
+        "status": "medido"
+      },
+      {
+        "etapa": "construcao:testes/test_aceitacao_e51_e52.py",
+        "modelo": "openrouter-lightning",
+        "arquivo": "testes/test_aceitacao_e51_e52.py",
+        "fichas_entrada": 7561,
+        "fichas_saida": 5373,
+        "fichas_total": 12934,
+        "custo_usd": 0.0,
+        "status": "medido"
+      }
+    ]
+  },
+  "plano": {
+    "aprovado": true,
+    "recusas": [],
+    "arquivos": [
+      "provas/aceitacao_e51_e52.py",
+      "testes/test_aceitacao_e51_e52.py"
+    ],
+    "fichas": [],
+    "lacunas": [
+      {
+        "problema": "Escreva SOMENTE dois arquivos novos: provas/aceitacao_e51_e52.py e testes/test_aceitacao_e51_e52.py. Proibido tocar qualquer arquivo existente (prototipo/, kernel/, testes/ existentes, .github/, prototipo/rodadas/). Voce NAO ve o codigo de prototipo/governanta_github.py; use SO o contrato abaixo, sem inventar assinatura. CONTRATO. Carregar o modulo (cwd e a raiz do repositorio, sem rede, sem token): import sys, importlib.util; s=importlib.util.spec_from_file_location('g','prototipo/governanta_github.py'); g=importlib.util.module_from_spec(s); sys.modules['g']=g; s.loader.exec_module(g). g.planejar(pacote: dict) devolve (plano, recusas): plano e None quando recusa; recusas e lista de dict {'recusa': str, 'detalhe': str}. g.interpretar_resposta(texto: str, escopo: dict|None) recebe JSON em texto {'arquivos': {caminho: conteudo}, 'resultado': {'construido': []}} e levanta g.ErroGovernanta se algum caminho estiver fora de escopo['arquivos']. Escopo do plano: importar prototipo/engenharia_plano.py do mesmo jeito (nome 'e') e chamar e.escopo_do_plano(plano), que devolve dict com a lista 'arquivos'. PROVA E51 (campo desconhecido): pacote P51 = {'tarefa':'rodada-x','instrucoes':'provar','dados':{'escapes_a_provar':{'E51':'x'},'escopo_positivo':{'arquivos':['provas/a.py'],'criterio_aceitacao':'c'}}}; plano,rec=g.planejar(P51). CONFIRMADO se plano e None e nenhuma recusa cita 'escapes_a_provar' nem 'escopo_positivo' no texto json.dumps(rec). PROVA E52 (escopo do pacote): pacote P52 = {'tarefa':'rodada-x','instrucoes':'provar','dados':{'escapes':{'E1':'x'},'escopo_positivo':{'arquivos':['provas/so_isto.py'],'criterio_aceitacao':'c'},'plano':{'tarefas':[{'id':'t1','descricao':'d','arquivos':['provas/so_isto.py','prototipo/juiz.py'],'simbolos':[]}]}}}; plano,rec=g.planejar(P52); se plano e None, NAO CONFIRMADO; senao esc=e.escopo_do_plano(plano) e chame g.interpretar_resposta(json.dumps({'arquivos':{'prototipo/juiz.py':'x = 1\\n'},'resultado':{'construido':[]}}), esc). CONFIRMADO se NAO levantar g.ErroGovernanta. A prova imprime exatamente uma linha por escape: 'CONFIRMADO | E51 | <causa>' ou 'NAO CONFIRMADO | E51' (idem E52), e sai 1 se algum se confirmar, 0 se nenhum. Se o import falhar, imprime 'NAO RODOU | E51' e 'NAO RODOU | E52' e sai 1. Rode a prova por 'python3 -I provas/aceitacao_e51_e52.py' a partir da raiz. O arquivo de testes (unittest) define test_aceitacao_E51 e test_aceitacao_E52: cada um roda a prova por subprocess.run([sys.executable,'-I','provas/aceitacao_e51_e52.py'], cwd=raiz, capture_output=True, text=True), pega as linhas de stdout que comecam por 'CONFIRMADO | E<n>' ou 'NAO CONFIRMADO | E<n>' e afirma que ha exatamente uma para o seu escape e que nenhuma linha comeca por 'NAO RODOU'; nao afirmam qual dos dois veredito (a correcao e do dono, regra 27, e os testes nao podem ficar vermelhos quando ela vier). A raiz no teste e Path(__file__).resolve().parents[1]. Resultado: tarefa igual a deste pacote; construido cita provas/aceitacao_e51_e52.py:<linha>; testes_ok so com a suite inteira verde.",
+        "motivo": "nenhuma_ficha_cobre"
+      }
+    ],
+    "testes_aceitacao": [
+      "test_aceitacao_E51",
+      "test_aceitacao_E52",
+      "test_aceitacao_E53"
+    ]
+  },
+  "orcamento": {
+    "estado_medicao": "ok",
+    "motivo": null,
+    "fichas_entrada": 50275,
+    "fichas_saida": 32985,
+    "fichas_total": 83260,
+    "chamadas": 8,
+    "tempo_segundos": 154.64617101,
+    "custo_usd": 0.0469629,
+    "fontes": [
+      "governanta"
+    ],
+    "declaracoes": 1,
+    "ausentes": 0
+  },
+  "tempo_por_etapa": [
+    [
+      {
+        "etapa": "saude",
+        "inicio": "2026-12-21T21:09:44.879560+00:00",
+        "fim": "2026-12-21T21:10:18.408376+00:00",
+        "duracao_s": 33.529
+      },
+      {
+        "etapa": "construcao_rapida",
+        "inicio": "2026-12-21T21:10:18.409369+00:00",
+        "fim": "2026-12-21T21:11:14.014972+00:00",
+        "duracao_s": 55.606
+      },
+      {
+        "etapa": "testes:juncao",
+        "inicio": "2026-12-21T21:11:14.018445+00:00",
+        "fim": "2026-12-21T21:11:15.151864+00:00",
+        "duracao_s": 1.133
+      },
+      {
+        "etapa": "construcao_rapida-reparo",
+        "inicio": "2026-12-21T21:11:15.156261+00:00",
+        "fim": "2026-12-21T21:11:39.473454+00:00",
+        "duracao_s": 24.317
+      },
+      {
+        "etapa": "testes:juncao",
+        "inicio": "2026-12-21T21:11:39.479273+00:00",
+        "fim": "2026-12-21T21:12:19.499169+00:00",
+        "duracao_s": 40.02
+      }
+    ]
+  ],
+  "alertas_de_medicao": [],
+  "tarefa": "rodada-023-provas-e51-e52-com-contrato-de-api-so-arquivos-novos",
+  "gravado_em": "2026-12-21T21:12:19.511952+00:00",
+  "governanta": "governanta-github",
+  "modelo": null,
+  "testes_ok": false,
+  "saida_testes": "ao_viva.py\", line 152, in test_item_fora_do_escopo_reprova_o_fechamento\n    self.assertEqual((r[\"estado\"], r[\"rodada_limpa\"]), (\"reprovado\", False))\nAssertionError: Tuples differ: ('sem_prova', False) != ('reprovado', False)\n\nFirst differing element 0:\n'sem_prova'\n'reprovado'\n\n- ('sem_prova', False)\n?   ^ --\n\n+ ('reprovado', False)\n?   ^      ++\n\n\n======================================================================\nFAIL: test_1_aplicativo_reunioes_ponta_a_ponta (test_primeira_ideia_e_guia.TestPrimeiraIdeiaEGuia.test_1_aplicativo_reunioes_ponta_a_ponta)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/runner/work/fusion/fusion/testes/test_primeira_ideia_e_guia.py\", line 19, in test_1_aplicativo_reunioes_ponta_a_ponta\n    self.assertTrue(rel[\"entregue\"])\nAssertionError: False is not true\n\n----------------------------------------------------------------------\nRan 776 tests in 38.328s\n\nFAILED (failures=11, errors=28)\n"
+}

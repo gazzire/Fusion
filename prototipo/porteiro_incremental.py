@@ -88,7 +88,11 @@ class PorteiroIncremental:
 
     def gravar_arquivo(self, nome_relativo: str, conteudo: str, modelo_usado: str, duracao_s: float) -> Dict[str, Any]:
         """Grava imediatamente um arquivo construído e atualiza o ponto de salvamento."""
-        dados = conteudo.encode("utf-8")
+        return self.gravar_binario(
+            nome_relativo, conteudo.encode("utf-8"), modelo_usado, duracao_s)
+
+    def gravar_binario(self, nome_relativo: str, dados: bytes, modelo_usado: str, duracao_s: float) -> Dict[str, Any]:
+        """Grava bytes com o mesmo registro de estado da escrita de texto."""
         digest = _sha256_bytes(dados)
         destino = self.dir_saida / nome_relativo
 

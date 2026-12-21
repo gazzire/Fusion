@@ -41,6 +41,7 @@ def _carregar_irmao(nome: str):
 
 
 PorteiroIncremental = _carregar_irmao("porteiro_incremental").PorteiroIncremental
+_exportacao = _carregar_irmao("exportacao_reunioes")
 
 
 def _codigo_app_reunioes() -> Dict[str, str]:
@@ -343,6 +344,46 @@ def _provar_app_reunioes(codigo: str) -> List[str]:
     return falhas
 
 
+def _exportar_ata_com_prova(codigo: str, porteiro: Any) -> Dict[str, Any]:
+    """Exporta a ata em PDF e Word pelo Porteiro e devolve a prova executada.
+
+    A ata sai do próprio aplicativo construído: reunião consentida,
+    trechos por falante e tempo e decisão ligada ao trecho de prova.
+    """
+    namespace: Dict[str, Any] = {}
+    exec(compile(codigo, "app_reunioes.py", "exec"), namespace)
+    reuniao_app = namespace["iniciar_reuniao"](
+        "Reunião semanal", consentimento_confirmado=True,
+        caminho_audio_local="audios/reuniao.wav")
+    namespace["adicionar_segmento"](
+        reuniao_app, falante="Falante 1", inicio_s=0, fim_s=5,
+        texto="Vamos aprovar o orçamento.")
+    namespace["adicionar_segmento"](
+        reuniao_app, falante="Falante 2", inicio_s=5, fim_s=9,
+        texto="Aprovado. Exportar a ata em PDF e Word.")
+    ata = namespace["gerar_ata"](
+        reuniao_app,
+        decisoes=[("Aprovar o orçamento", [1])],
+        tarefas=[("Exportar a ata em PDF e Word", [2])],
+    )
+    reuniao = {
+        "titulo": ata["titulo"],
+        "data_hora": "ensaio da primeira ideia",
+        "participantes": sorted({s["falante"] for s in ata["segmentos"]}),
+        "pauta": "Aprovar o orçamento e exportar a ata",
+    }
+    trechos = [
+        {
+            "falante": s["falante"],
+            "tempo": f"{int(s['inicio_s']) // 60:02d}:{int(s['inicio_s']) % 60:02d}",
+            "texto": s["texto"],
+            "prova": f"ATA-TRECHO-{s['id']:03d}",
+        }
+        for s in ata["segmentos"]
+    ]
+    return _exportacao.exportar_ata_via_porteiro(porteiro, reuniao, trechos)
+
+
 def executar_primeira_ideia_reunioes(
     raiz_pacote: Path,
     rodada_id: str = "ideia-reunioes-001",
@@ -361,6 +402,9 @@ def executar_primeira_ideia_reunioes(
     arquivos_esperados = [
         "app_reunioes.py",
         "test_app_reunioes.py",
+        "ATA_REUNIAO.pdf",
+        "ATA_REUNIAO.docx",
+        "PROVA_EXPORTACAO.json",
         "INSTRUCOES_DE_USO.md",
         "RELATORIO_FINAL.json",
     ]
@@ -370,11 +414,16 @@ def executar_primeira_ideia_reunioes(
     def gravar_porteiro(caminho: str, texto: str) -> Any:
         return porteiro.gravar_arquivo(caminho, texto, "motor-conducao-muse", 0.0)
 
+    prova_exportacao: Dict[str, Any] = {}
+
     def construir(pacote: Dict[str, Any]) -> Dict[str, Any]:
         inicio = time.monotonic()
         for nome, conteudo in arquivos_app.items():
             porteiro.gravar_arquivo(
                 nome, conteudo, "governanta-ensaio", time.monotonic() - inicio)
+        # Exportação em PDF e Word provada na construção, pelo Porteiro.
+        prova_exportacao.update(
+            _exportar_ata_com_prova(arquivos_app["app_reunioes.py"], porteiro))
         return {"arquivos": list(arquivos_app.keys())}
 
     def atacar(pacote: Dict[str, Any], artefato: Dict[str, Any]) -> List[str]:
@@ -408,9 +457,9 @@ def executar_primeira_ideia_reunioes(
         "total_custo_usd": custo_usd,
         "medicao_completa": True,
     }
-    sem_prova = [
-        "Exportação em PDF e Word: pendente para a próxima etapa, fora desta entrega."
-    ]
+    # A exportação em PDF e Word é provada na construção; sem prova
+    # executada, a pendência volta nomeada no relatório final.
+    sem_prova: List[str] = []
 
     saida = gerador.conduzir_ideia_com_motor(
         especificacao=especificacao,
@@ -466,9 +515,16 @@ def executar_primeira_ideia_reunioes(
         "3. Informe um caminho local para o áudio: o áudio fica só no aparelho.\n"
         "4. Registre cada trecho com falante, início, fim e texto.\n"
         "5. Gere a ata ligando cada decisão e tarefa ao trecho que a prova.\n"
-        "6. Rode os testes: `python -m unittest test_app_reunioes.py -v`.\n"
+        "6. Exporte a ata em PDF e Word: os arquivos ATA_REUNIAO.pdf e "
+        "ATA_REUNIAO.docx saem com a prova de releitura registrada.\n"
+        "7. Rode os testes: `python -m unittest test_app_reunioes.py -v`.\n"
     )
     porteiro.gravar_arquivo("INSTRUCOES_DE_USO.md", instrucoes, "motor-conducao-muse", 0.0)
+
+    if prova_exportacao.get("status") != "provado":
+        sem_prova = [
+            "Exportação em PDF e Word: sem prova executada nesta condução."
+        ]
 
     relatorio_final: Dict[str, Any] = {
         "produto": "Aplicativo de Reuniões",
@@ -480,6 +536,7 @@ def executar_primeira_ideia_reunioes(
         "veredito": veredito,
         "custo_usd": custo_usd,
         "custo_medido": custo_medido,
+        "exportacao": prova_exportacao,
         "sem_prova": sem_prova,
         "notificacoes_dono": saida["notificacoes_dono"],
         "linha_tempo_dono": list(saida["motor"].linha_tempo_dono),

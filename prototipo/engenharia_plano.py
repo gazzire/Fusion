@@ -156,6 +156,23 @@ def montar_plano(pacote: Any, fichas: Any, simbolos_reais: Any, desenho: Any = N
     fugas = _validar_fugas(pacote.get("fugas"))
     if tipo == "correcao" and not fugas:
         raise PacoteSemFugas("pacote de correção sem fugas declaradas")
+    # E52: o escopo positivo do pacote entra no plano como teto da escrita;
+    # campo desconhecido dentro dele recusa nomeando o campo (E51).
+    escopo_pacote = None
+    escopo_bruto = pacote.get("escopo_positivo")
+    if escopo_bruto is not None:
+        if not isinstance(escopo_bruto, dict):
+            raise PacoteInvalido("escopo_positivo deve ser objeto com arquivos e criterio_aceitacao")
+        desconhecidos = sorted(set(escopo_bruto) - {"arquivos", "criterio_aceitacao", "nota"})
+        if desconhecidos:
+            raise PacoteInvalido("campo desconhecido no pacote: escopo_positivo.%s"
+                                 % ", escopo_positivo.".join(desconhecidos))
+        try:
+            escopo_pacote = _escopo().validar_escopo(
+                {"arquivos": escopo_bruto.get("arquivos"),
+                 "criterio_aceitacao": escopo_bruto.get("criterio_aceitacao")})
+        except _escopo().EscopoErro as exc:
+            raise PacoteInvalido("escopo_positivo inválido: %s" % exc) from exc
     ids_fichas = _ids_de_fichas(fichas)
     reais = set(_lista_de_textos(simbolos_reais, "simbolos_reais"))
     simbolos = sorted({s for t in tarefas for s in t["simbolos"]})
@@ -183,7 +200,8 @@ def montar_plano(pacote: Any, fichas: Any, simbolos_reais: Any, desenho: Any = N
             "tarefas": tarefas, "dependencias": {t["id"]: list(t["depende_de"]) for t in tarefas},
             "ordem": ordem if ordem is not None else [t["id"] for t in tarefas],
             "arquivos": arquivos, "invariantes": _lista_de_textos(pacote.get("invariantes"), "invariantes"),
-            "limites": _lista_de_textos(pacote.get("limites"), "limites"), "retorno_rodadas": retorno, "lacunas": lacunas}
+            "limites": _lista_de_textos(pacote.get("limites"), "limites"), "retorno_rodadas": retorno, "lacunas": lacunas,
+            "escopo_positivo": escopo_pacote}
 
 
 def _validar_plano(plano: Any) -> dict:
@@ -197,6 +215,9 @@ def _validar_plano(plano: Any) -> dict:
     for c in ("arquivos", "invariantes", "fichas", "simbolos", "fugas", "testes_aceitacao", "lacunas"):
         if not isinstance(plano[c], list):
             raise PlanoInvalido(f"{c} do plano deve ser lista")
+    escopo_pacote = plano.get("escopo_positivo")
+    if escopo_pacote is not None and not isinstance(escopo_pacote, dict):
+        raise PlanoInvalido("escopo_positivo do plano deve ser objeto ou ausente")
     return plano
 
 
@@ -225,6 +246,16 @@ def escopo_do_plano(plano: Any) -> dict:
     criterio = ("os testes de aceitação do plano passam: " + ", ".join(ids)) if ids else \
                "as tarefas do plano estão construídas e conferidas contra o plano"
     return _escopo().validar_escopo({"arquivos": list(plano["arquivos"]), "criterio_aceitacao": criterio})
+
+
+def escopo_do_pacote(plano: Any) -> dict | None:
+    """E52: escopo positivo declarado pelo pacote e carregado no plano.
+    Devolve o escopo validado, ou None quando o pacote não declarou escopo."""
+    plano = _validar_plano(plano)
+    escopo_pacote = plano.get("escopo_positivo")
+    if not escopo_pacote:
+        return None
+    return _escopo().validar_escopo(escopo_pacote)
 
 
 def conferir_plano(plano: Any, fichas_disponiveis: Any, simbolos_reais: Any) -> list[dict]:
@@ -276,6 +307,26 @@ def conferir_plano(plano: Any, fichas_disponiveis: Any, simbolos_reais: Any) -> 
                 dentro = False
             if not dentro:
                 recusar("arquivo_fora_do_escopo", str(a))
+    # E52: o teto é o escopo do pacote, não o derivado do plano. Arquivo do
+    # plano fora do escopo do pacote recusa nomeando o arquivo, mesmo que o
+    # escopo derivado do plano o permitisse.
+    escopo_pacote = plano.get("escopo_positivo")
+    if escopo_pacote:
+        mod = _escopo()
+        try:
+            escopo_pacote = mod.validar_escopo(escopo_pacote)
+        except mod.EscopoErro as exc:
+            recusar("arquivo_fora_do_escopo_do_pacote", "escopo_positivo inválido: %s" % exc)
+        else:
+            arquivos_do_plano = [a for t in plano["tarefas"] for a in t.get("arquivos", [])] + \
+                                [t.get("arquivo") for t in plano["testes_aceitacao"] if isinstance(t, dict)]
+            for a in arquivos_do_plano:
+                try:
+                    dentro = mod.dentro_do_escopo(a, escopo_pacote)
+                except mod.EscopoErro:
+                    dentro = False
+                if not dentro:
+                    recusar("arquivo_fora_do_escopo_do_pacote", str(a))
     return recusas
 
 

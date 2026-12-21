@@ -8,6 +8,8 @@ name: FUSION Governanta
 # pedido de fusao sozinha.
 
 on:
+  repository_dispatch:
+    types: [fusion-pacote-entrou]
   workflow_dispatch:
     inputs:
       parada:

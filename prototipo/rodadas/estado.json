@@ -2,9 +2,9 @@
  "avisos": [
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
- "cabeca_base_zero_cartao": "3e791dc1171e51a1e01d149629376332f1cf8006",
- "estado": "aguardando_correcao_muse",
- "motivo_parada": "rodada 16 (documentos numerados 020): ataque do Claude ao HEAD 08164c0 (arvore devolvida pelo PR 22) confirmou E45 a E50: o PR 22 reverteu 5ef29b0 mas devolveu a tentativa bb61916, nao a base 0e38263 (12 de 12 arquivos com o hash de bb61916, suite 181 testes com 9 falhas e 43 erros contra 184 OK); o comando de pre-condicao do pacote 020 aborta no HEAD (E46, defeito do pacote do Claude); validar_caminhos aceita './kernel/porteiro.py' e a executora regrava o Porteiro e o estado (E47); a executora nao confere o escopo do pacote (E48); a tarefa do resultado vem do modelo e o Cao de Guarda fecha a pendencia pelo nome do arquivo (E49); resultado_mais_recente do Gemini escolhe pelo gravado_em autodeclarado e por isso as tres objecoes da interpelacao 016 leram o arquivo errado (E50). E43 e E26 a E30 seguem abertos. Pacote rodada-021 gravado: so dois arquivos novos em provas/. PEDIDO AO DONO antes da correcao: (1) restaurar a base pelo comando de pacote-muse.json dados.pre_condicao_do_dono (verificado em worktree: 184 testes, uma falha G2 do fluxo do dono) e nao por reversao; (2) corrigir os arquivos existentes listados em dados.tambem_do_dono (executora.yml E43, validar_caminhos E47, interpretar_resposta E48, gravar_resultado_e_registrar e pacote_pendente E49, resultado_mais_recente E50).",
+ "cabeca_base_zero_cartao": "d325e501259c0318b771cc947a1ab9e66d8458a2",
+ "estado": "aguardando_pacote_da_rodada_de_prova",
+ "motivo_parada": "pacote rodada-021-provas-de-aceitacao-e26-a-e30-e47-a-e50-so-arquivos-novos encerrado por ordem do dono (resultado-governanta-rodada-021-provas-de-aceitacao-e26-a-e30-e47-a-e50-so-arquivos-novos.json); nada a corrigir nele. A rodada de prova comeca quando o dono gravar o pacote dela.",
  "reapreciacoes": [
   {
    "escapes_confirmados": [
@@ -67,5 +67,6 @@
   "juiz": "pendente (CI julga no push)",
   "limpa": false,
   "numero": 16
- }
+ },
+ "papel_obrigatorio_desde": "2026-12-21T01:56:53.392024+00:00"
 }

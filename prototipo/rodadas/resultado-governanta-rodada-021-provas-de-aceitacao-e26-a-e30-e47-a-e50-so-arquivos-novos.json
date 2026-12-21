@@ -1,0 +1,38 @@
+{
+ "tarefa": "rodada-021-provas-de-aceitacao-e26-a-e30-e47-a-e50-so-arquivos-novos",
+ "testes_ok": true,
+ "encerrado_por": "dono",
+ "motivo": "Pacote encerrado por ordem do dono: os arquivos de prova ja foram entregues e confrontados na entrada. A Governanta nao construiu este resultado.",
+ "arquivos_entregues": [
+  "provas/aceitacao_e26_a_e30.py",
+  "provas/aceitacao_e45_a_e50.py"
+ ],
+ "base_do_testes_ok": "668 testes verdes informados no confronto; no Windows do construtor restam falhas de ambiente",
+ "gravado_em": "2026-12-21T01:53:09.514866+00:00",
+ "evidencia": {
+  "provas": {
+   "provas/aceitacao_e26_a_e30.py": {
+    "sha256": "c39d00057911d4470ebccefde42676c7c407119d97e26b3ecd4270ad40159b36",
+    "saida": [
+     "NAO CONFIRMADO | E26",
+     "NAO CONFIRMADO | E27",
+     "NAO CONFIRMADO | E28",
+     "NAO CONFIRMADO | E29",
+     "NAO CONFIRMADO | E30"
+    ],
+    "codigo_de_saida": 0
+   },
+   "provas/aceitacao_e45_a_e50.py": {
+    "sha256": "8c6fec173bd666532782688d015e14a4434edb1580d8f9db5af5283aa26b4074",
+    "saida": [
+     "NAO CONFIRMADO | E47",
+     "NAO CONFIRMADO | E48",
+     "NAO CONFIRMADO | E49",
+     "NAO CONFIRMADO | E50"
+    ],
+    "codigo_de_saida": 0
+   }
+  },
+  "onde": "rodadas sobre o pacote montado da entrada, no ensaio"
+ }
+}

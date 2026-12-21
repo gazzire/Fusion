@@ -1,0 +1,17 @@
+{
+  "fechamento": {
+    "ausentes": 0,
+    "chamadas": 2,
+    "custo_usd": 0.0,
+    "declaracoes": 1,
+    "estado_medicao": "ok",
+    "fichas_entrada": 13272,
+    "fichas_saida": 23624,
+    "fichas_total": 36896,
+    "fontes": [
+      "governanta"
+    ],
+    "motivo": null,
+    "tempo_segundos": 645.2247572839999
+  }
+}

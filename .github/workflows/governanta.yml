@@ -9,6 +9,11 @@ name: FUSION Governanta
 
 on:
   workflow_dispatch:
+    inputs:
+      parada:
+        description: "Motivo da parada declarada pelo Cao de Guarda (nao constroi)"
+        required: false
+        default: ""
 
 concurrency:
   group: fusion-governanta
@@ -31,15 +36,35 @@ jobs:
         with:
           python-version: "3.12"
       - name: Construir o pacote pela porta do Porteiro
+        id: construir
+        if: inputs.parada == ''
+        # abaixo dos 60 do trabalho: sobra tempo para salvar o ponto
+        timeout-minutes: 50
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python -I prototipo/governanta_github.py
+      - name: Salvar o ponto da tentativa interrompida ou a parada
+        if: always() && (inputs.parada != '' || steps.construir.outcome != 'success')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FUSION_PARADA: ${{ inputs.parada }}
+        run: |
+          python -I prototipo/governanta_github.py --salvar-ponto
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ls prototipo/rodadas/ponto-*.json >/dev/null 2>&1; then
+            git add prototipo/rodadas/ponto-*.json prototipo/rodadas/registro-escritas.jsonl
+            git diff --cached --quiet || git commit -m "FUSION: ponto de salvamento da governanta"
+            git push origin HEAD:semente-001
+          fi
       - name: Segunda barreira, testes reprovados nao empurram codigo
+        if: inputs.parada == ''
         run: python -I prototipo/governanta_github.py --barreira
       - name: Gravar a construcao com a identidade do robo
+        if: inputs.parada == ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -51,6 +76,7 @@ jobs:
             git push origin HEAD:semente-001
           fi
       - name: Disparar o julgamento
+        if: inputs.parada == ''
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

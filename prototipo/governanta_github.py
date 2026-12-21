@@ -214,6 +214,8 @@ def validar_caminhos(arquivos):
             if baixo == pasta or baixo.startswith(pasta + "/"):
                 raise ErroGovernanta(
                     "caminho proibido para a governanta: %s" % caminho)
+        if baixo.startswith("prototipo/rodadas/ponto-"):
+            raise ErroGovernanta("caminho proibido para a governanta: %s" % caminho)
         for arquivo in ARQUIVOS_PROIBIDOS:
             if baixo == arquivo.casefold():
                 raise ErroGovernanta(
@@ -460,28 +462,58 @@ def _conferir_construcao(plano, raiz, executar):
 
 
 def construir(pacote, estado, desenho, ambiente=None, abrir=None,
-              raiz=RAIZ, executar=None, plano=None, medicao=None):
+              raiz=RAIZ, executar=None, plano=None, medicao=None, ponto=None):
     """Constrói, testa, repara uma vez se preciso. Devolve
     (arquivos_aplicados, resultado, modelo, testes_ok, saida)."""
     escopo = None
     if plano:
         escopo = _carregar("_plano", "engenharia_plano.py").escopo_do_plano(plano)
-    saudaveis = saude_modelos(ambiente=ambiente, abrir=abrir)
+    def medir(nome, funcao):
+        return funcao() if ponto is None else ponto.medir(nome, funcao)
+
+    saudaveis = medir("saude", lambda: saude_modelos(ambiente=ambiente, abrir=abrir))
     if not saudaveis:
         raise ErroGovernanta("nenhum modelo saudável no teste de saúde")
     tentativas_interpretacao = []
     melhor_falha = None
+    if ponto is not None and all(e[0] in ponto.dados["esgotados"] for e in saudaveis):
+        ponto.dados["esgotados"] = []  # cadeia inteira percorrida: recomeca a volta
     for entrada in saudaveis:
         falha = None
         arquivos_anteriores = None
-        for tentativa in (1, 2, 3):
+        primeira = 1
+        if ponto is not None:
+            if entrada[0] in ponto.dados["esgotados"]:
+                continue
+            salvo = ponto.dados["pendente"]
+            if salvo and ponto.dados["modelo"] == entrada[0]:
+                # retomada: a resposta ja paga e testada sem chamar o modelo de novo
+                arquivos, resultado = salvo["arquivos"], salvo["resultado"]
+                modelo, primeira = salvo["modelo"], salvo["tentativa"]
+                validar_caminhos(arquivos)
+                aplicar_arquivos(arquivos, raiz=raiz)
+                ok, saida = medir("testes:%s:%d" % (entrada[0], primeira),
+                                  lambda: _conferir_construcao(plano, raiz, executar))
+                if ok:
+                    return arquivos, resultado, modelo, True, saida
+                falha, arquivos_anteriores = saida, arquivos
+                melhor_falha = (arquivos, resultado, modelo, False, saida)
+                ponto.dados["pendente"] = None
+                primeira += 1
+                if primeira > 3:
+                    ponto.dados["esgotados"].append(entrada[0])
+                ponto.gravar()
+        for tentativa in range(primeira, 4):
             mensagens = montar_mensagens(pacote, estado, desenho, falha,
                                          arquivos_anteriores, plano=plano)
             try:
-                modelo, texto = chamar_modelo(mensagens, ambiente=ambiente,
-                                              abrir=abrir, modelos=(entrada,))
+                modelo, texto = medir(
+                    "modelo:%s:%d" % (entrada[0], tentativa),
+                    lambda: chamar_modelo(mensagens, ambiente=ambiente,
+                                          abrir=abrir, modelos=(entrada,)))
                 _medir(medicao, mensagens, texto)
             except ErroGovernanta as exc:
+                # erro de chamada pode ser passageiro: nao esgota o modelo
                 tentativas_interpretacao.append(f"{entrada[0]}: {exc}")
                 break
             try:
@@ -497,18 +529,28 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
                        "inteiros no campo arquivos e o resultado no "
                        "campo resultado."}]
                 try:
-                    modelo, texto = chamar_modelo(
-                        reparo, ambiente=ambiente, abrir=abrir,
-                        modelos=(entrada,))
+                    modelo, texto = medir(
+                        "reparo:%s:%d" % (entrada[0], tentativa),
+                        lambda: chamar_modelo(reparo, ambiente=ambiente,
+                                              abrir=abrir, modelos=(entrada,)))
                     _medir(medicao, reparo, texto)
                     arquivos, resultado = interpretar_resposta(texto, escopo)
                 except ErroGovernanta as exc2:
                     trecho = " ".join(texto.split())[:200]
                     tentativas_interpretacao.append(
                         f"{modelo}: {exc2} inicio_da_resposta={trecho!r}")
+                    _esgotar(ponto, entrada[0])
                     break
+            if ponto is not None:
+                # o ponto vai para o ramo: passa pela Seguranca antes de ser gravado
+                _conferir_segredos(dict(arquivos, resultado=json.dumps(resultado, ensure_ascii=False)))
+                ponto.dados.update(modelo=entrada[0], pendente={
+                    "arquivos": arquivos, "resultado": resultado,
+                    "modelo": modelo, "tentativa": tentativa})
+                ponto.gravar()
             aplicar_arquivos(arquivos, raiz=raiz)
-            ok, saida = _conferir_construcao(plano, raiz, executar)
+            ok, saida = medir("testes:%s:%d" % (entrada[0], tentativa),
+                              lambda: _conferir_construcao(plano, raiz, executar))
             if ok:
                 return arquivos, resultado, modelo, True, saida
             falha = saida
@@ -517,11 +559,40 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
             if tentativa == 3:
                 tentativas_interpretacao.append(
                     f"{modelo}: testes reprovados após três tentativas")
+                _esgotar(ponto, entrada[0])
                 break
     if melhor_falha is not None:
         return melhor_falha
     raise ErroGovernanta("nenhum modelo entregou construção interpretável: "
                         + " | ".join(tentativas_interpretacao))
+
+
+def _esgotar(ponto, nome):
+    if ponto is not None:
+        ponto.dados["esgotados"].append(nome)
+        ponto.dados["pendente"] = None
+        ponto.gravar()
+
+
+def salvar_ponto(motivo_parada=None, raiz=RAIZ, executar=None, ambiente=None,
+                 abrir_porteiro=None):
+    """Grava no Porteiro a escrita do ponto (tentativa interrompida ou parada
+    declarada). Devolve os caminhos a gravar, ou lista vazia sem ponto."""
+    pacote = json.loads((raiz / "prototipo/rodadas/pacote-muse.json").read_text(encoding="utf-8"))
+    ponto = _carregar("_ponto", "ponto_de_salvamento.py").Ponto(raiz, pacote["tarefa"])
+    if motivo_parada:
+        ponto.dados["parada"] = {"motivo": motivo_parada,
+                                 "instante": datetime.now(timezone.utc).isoformat()}
+        ponto.gravar()
+    if not ponto.caminho.is_file():
+        print("sem ponto de salvamento para %s" % pacote["tarefa"])
+        return []
+    escritos = [ponto.caminho.relative_to(raiz).as_posix(), REGISTRO]
+    porteiro.registrar_escrita(
+        raiz / REGISTRO, REPOSITORIO, ATOR, escritos,
+        cabeca_atual(raiz=raiz, executar=executar),
+        ambiente=ambiente, abrir=abrir_porteiro, papel="ciclo")
+    return escritos
 
 
 NOMES_RECUSA = {"SimboloInexistente": "simbolo_inexistente",
@@ -744,6 +815,7 @@ def barreira_de_gravacao(raiz=RAIZ, executar=None):
     if dados is not None and dados.get("testes_ok") is True:
         return {"decisao": "gravar_tudo", "descartados": [], "resultado": recente}
     manter = {recente, REGISTRO}
+    manter.update(c.relative_to(raiz).as_posix() for c in pasta.glob("ponto-*.json"))
     saida = executar(["git", "status", "--porcelain", "--untracked-files=all"],
                      cwd=str(raiz), capture_output=True, text=True, timeout=60).stdout or ""
     descartados = []
@@ -774,6 +846,9 @@ def main():
         for caminho in decisao["descartados"]:
             print("descartado: %s" % caminho)
         return 0
+    if "--salvar-ponto" in sys.argv[1:]:
+        salvar_ponto(os.environ.get("FUSION_PARADA") or None)
+        return 0
     pacote = json.loads((RAIZ / "prototipo/rodadas/pacote-muse.json")
                         .read_text(encoding="utf-8"))
     estado = json.loads((RAIZ / "prototipo/rodadas/estado.json")
@@ -800,8 +875,10 @@ def main():
     registro = emprestar_do_plano(plano, tarefa)
     medicao = {}
     inicio = time.monotonic()
+    ponto = _carregar("_ponto", "ponto_de_salvamento.py").Ponto(RAIZ, tarefa)
+    ponto.abrir_tentativa(os.environ.get("GITHUB_RUN_ID", ""))
     arquivos, resultado, modelo, ok, saida = construir(
-        pacote, estado, desenho, plano=plano, medicao=medicao)
+        pacote, estado, desenho, plano=plano, medicao=medicao, ponto=ponto)
     resultado = dict(resultado)
     resultado["plano"] = resumo_do_plano(plano, [])
     resultado["orcamento"] = declarar_orcamento(medicao, time.monotonic() - inicio)
@@ -810,8 +887,12 @@ def main():
         # impedimento: testes reprovados gravam só o registro da falha
         desfazer_arquivos(arquivos)
         arquivos = {}
-    gravar_resultado_e_registrar(tarefa, arquivos, resultado, modelo,
-                                 ok, saida)
+    ponto.concluir()
+    resultado["tempo_por_etapa"] = [t["etapas"] for t in ponto.dados["tentativas"]]
+    resultado["alertas_de_medicao"] = ponto.dados["alertas"]
+    gravar_resultado_e_registrar(tarefa, dict(arquivos, **{
+        ponto.caminho.relative_to(RAIZ).as_posix(): ""}), resultado, modelo,
+        ok, saida)
     escrever_orcamento(resultado["orcamento"])
     print("construção gravada; testes_ok=%s modelo=%s" % (ok, modelo))
     return 0

@@ -29,6 +29,10 @@ LIMITES_JOB_MIN = {
     "juiz": 150,
     "julgar": 150,
     "sentinela": 20,
+    # Fluxo da Governanta: 60 min. Medido: construcoes bem sucedidas de 1561, 2441 e
+    # 2717 s (a maior passa dos 45 do padrao) e duas estouraram os 60 em 21/12. O Cao
+    # fica 15 min acima do fluxo, para quem corta ser sempre o proprio fluxo.
+    "governanta": 75,
 }
 DEFAULT_JOB_LIMITE_MIN = 45
 
@@ -288,6 +292,23 @@ def pacote_pendente(branch: str) -> str | None:
     return None
 
 
+def redisparo_da_governanta(runs: list, cabeca: str | None) -> dict:
+    """Disjuntor: ate MAX_REDISPAROS redisparos seguidos, esperando 10, 30 e 60 min."""
+    nossas = [r for r in runs if r.get("path", "").endswith(WORKFLOWS_GOVERNANTA)]
+    falhas = 0
+    for r in nossas:
+        if r.get("conclusion") in ("failure", "cancelled", "timed_out"):
+            falhas += 1
+        else:
+            break
+    if falhas > MAX_REDISPAROS:
+        return {"decisao": "parar", "falhas": falhas}
+    espera = BACKOFF_MIN[min(falhas, len(BACKOFF_MIN)) - 1] if falhas else 10
+    if nossas and minutos_desde(nossas[0]["updated_at"]) < espera:
+        return {"decisao": "esperar", "falhas": falhas, "espera": espera}
+    return {"decisao": "disparar", "falhas": falhas, "espera": espera}
+
+
 def main() -> int:
     runs_resp = gh("GET", f"/actions/runs?branch={TARGET_BRANCH}&per_page=30")
     if "_error" in runs_resp:
@@ -372,10 +393,22 @@ def main() -> int:
         return 1
     tarefa = situacao["tarefa"] if situacao and situacao["estado"] == "ausente" else None
     if tarefa:
-        exec_runs = [r for r in runs if r.get("path", "").endswith(WORKFLOWS_GOVERNANTA)]
-        if exec_runs and minutos_desde(exec_runs[0]["updated_at"]) < 10:
-            print(f"[AGUARDANDO] Pacote {tarefa} pendente, mas governanta disparada há menos de 10m.")
+        ponto = ler_json_ramo(TARGET_BRANCH, f"{PASTA_RODADAS}/ponto-{tarefa}.json")
+        if isinstance(ponto, dict) and ponto.get("parada"):
+            print(f"[PARADA DECLARADA] Pacote {tarefa}: {ponto['parada'].get('motivo')}")
             return 0
+        disjuntor = redisparo_da_governanta(runs, cabeca_atual)
+        if disjuntor["decisao"] == "esperar":
+            print(f"[AGUARDANDO] Pacote {tarefa} pendente, {disjuntor['falhas']} falha(s) seguida(s): "
+                  f"espera de {disjuntor['espera']}m.")
+            return 0
+        if disjuntor["decisao"] == "parar":
+            motivo = (f"{disjuntor['falhas']} execucoes seguidas da Governanta sem construcao, "
+                      f"{MAX_REDISPAROS} redisparos esgotados")
+            print(f"[PARADA DECLARADA] Pacote {tarefa}: {motivo}.")
+            res = gh("POST", "/actions/workflows/governanta.yml/dispatches",
+                     {"ref": TARGET_BRANCH, "inputs": {"parada": motivo}})
+            return 1 if "_error" in res else 0
         print(f"[GOVERNANTA] Pacote {tarefa} sem resultado; disparando governanta.yml em '{TARGET_BRANCH}'.")
         res = gh("POST", "/actions/workflows/governanta.yml/dispatches",
                  {"ref": TARGET_BRANCH, "inputs": {}})

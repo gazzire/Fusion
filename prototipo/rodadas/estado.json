@@ -34,3 +34,39 @@
       ],
       "limpa": false,
       "natureza": "interpelacao do Gemini (texto reescrito em 85a15e4) sobre construcao inalterada desde a rodada 012; nao conta como rodada",
+      "numero": 14
+    },
+    {
+      "escapes_confirmados": [
+        "E23",
+        "E24",
+        "E25"
+      ],
+      "limpa": false,
+      "natureza": "interpelacao do Gemini (texto de 152345d, tres objecoes sobre a proposta do juiz sem repeticao) sobre construcao inalterada desde a rodada 012; nao conta como rodada",
+      "numero": 15
+    },
+    {
+      "escapes_confirmados": [
+        "E23",
+        "E24",
+        "E25"
+      ],
+      "limpa": false,
+      "natureza": "interpelacao do Gemini (texto de 9077397, duas objecoes sobre a analise das dez) sobre construcao inalterada desde a rodada 012; nao conta como rodada",
+      "numero": 16
+    }
+  ],
+  "rodadas": 17,
+  "rodadas_limpas_seguidas": 0,
+  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
+  "tarefa_muse": "rodada-022-provas-de-aceitacao-e51-e52-so-arquivos-novos",
+  "ultima_rodada": {
+    "conjunto_escondido": "nao rodado: construcao reprovada",
+    "escapes": 2,
+    "juiz": "pendente (CI julga no push)",
+    "limpa": false,
+    "numero": 17
+  },
+  "papel_obrigatorio_desde": "2026-12-21T01:56:53.392024+00:00"
+}

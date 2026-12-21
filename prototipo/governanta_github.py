@@ -110,6 +110,9 @@ def _carregar(nome, arquivo):
     spec = importlib.util.spec_from_file_location(
         nome, Path(__file__).resolve().parent / arquivo)
     modulo = importlib.util.module_from_spec(spec)
+    # registrado antes de executar: dataclass com anotacoes futuras
+    # resolve tipos pelo modulo em sys.modules (item 7, custo_medido)
+    sys.modules[nome] = modulo
     spec.loader.exec_module(modulo)
     return modulo
 
@@ -128,10 +131,15 @@ def _abrir_padrao(url, dados, cabecalhos):
         return erro.code, erro.read().decode("utf-8", "replace")
 
 
-def chamar_modelo(mensagens, ambiente=None, abrir=None, modelos=None):
+def chamar_modelo_com_uso(mensagens, ambiente=None, abrir=None, modelos=None,
+                          medidor=None, livro=None, etapa="construcao",
+                          arquivo=""):
     """Chama o primeiro modelo gratuito que responder. Devolve
-    (nome_do_modelo, texto). Sem chave ou sem resposta: ErroGovernanta
-    nomeando cada tentativa."""
+    (nome_do_modelo, texto, uso). Uso traz fichas e custo reais da
+    resposta do provedor (campo usage); campo ausente fica None e o
+    medidor o declara como medicao_ausente, nunca zero assumido.
+    Com medidor, cada chamada real entra no MedidorCustoRodada (item 7);
+    com livro, o consumo entra no LivroDeCota (item 3)."""
     ambiente = os.environ if ambiente is None else ambiente
     abrir = _abrir_padrao if abrir is None else abrir
     tentativas = []
@@ -176,9 +184,33 @@ def chamar_modelo(mensagens, ambiente=None, abrir=None, modelos=None):
         if not isinstance(conteudo, str) or not conteudo.strip():
             tentativas.append("%s: conteúdo vazio" % nome)
             continue
-        return nome, conteudo
+        uso_bruto = dados.get("usage") if isinstance(dados, dict) else None
+        uso_bruto = uso_bruto if isinstance(uso_bruto, dict) else {}
+        uso = {"fichas_entrada": uso_bruto.get("prompt_tokens"),
+               "fichas_saida": uso_bruto.get("completion_tokens"),
+               "custo_usd": uso_bruto.get("cost")}
+        if medidor is not None:
+            medidor.registrar_chamada(
+                etapa=etapa, modelo=nome, arquivo=arquivo,
+                fichas_entrada=uso["fichas_entrada"],
+                fichas_saida=uso["fichas_saida"],
+                custo_usd=uso["custo_usd"])
+        if livro is not None:
+            livro.registrar_consumo(nome.split("-")[0], time.time())
+        return nome, conteudo, uso
     raise ErroGovernanta("nenhum modelo respondeu: "
                         + "; ".join(tentativas))
+
+
+def chamar_modelo(mensagens, ambiente=None, abrir=None, modelos=None,
+                  medidor=None, livro=None, etapa="construcao", arquivo=""):
+    """Chama o primeiro modelo gratuito que responder. Devolve
+    (nome_do_modelo, texto). Sem chave ou sem resposta: ErroGovernanta
+    nomeando cada tentativa."""
+    nome, conteudo, _uso = chamar_modelo_com_uso(
+        mensagens, ambiente=ambiente, abrir=abrir, modelos=modelos,
+        medidor=medidor, livro=livro, etapa=etapa, arquivo=arquivo)
+    return nome, conteudo
 
 
 def normalizar_caminho(caminho):
@@ -407,11 +439,28 @@ def _medir(medicao, mensagens, texto):
     medicao["fichas_saida"] = medicao.get("fichas_saida", 0) + len(str(texto).split())
 
 
-def declarar_orcamento(medicao, segundos):
+def declarar_orcamento(medicao, segundos, medidor=None):
     """Declaração da Governanta e fechamento único da rodada (custo_guardrail).
-    Medição ausente vira fechamento medicao_ausente, nunca zero silencioso."""
+    Medição ausente vira fechamento medicao_ausente, nunca zero silencioso.
+    Item 7: com medidor de custo real (MedidorCustoRodada), a declaração
+    nasce das fichas e do custo reais por chamada; medição incompleta
+    (alguma chamada sem usage) fecha como medicao_ausente, sem total
+    parcial apresentado como completo."""
     custo = _carregar("_custo", "custo_guardrail.py")
     declaracoes = []
+    if medidor is not None and medidor.registros:
+        resumo = medidor.resumo()
+        if resumo["medicao_completa"]:
+            total_custo = resumo["total_custo_usd"]
+            declaracoes.append(custo.declarar_medicao(
+                "governanta",
+                sum(r["fichas_entrada"] for r in resumo["registros"]),
+                sum(r["fichas_saida"] for r in resumo["registros"]),
+                resumo["total_chamadas"],
+                max(0.0, float(segundos)),
+                total_custo if total_custo > 0 else None,
+                None if total_custo > 0 else "gratuito"))
+        return custo.fechar_rodada(declaracoes)
     if medicao and medicao.get("chamadas", 0) >= 1:
         declaracoes.append(custo.declarar_medicao(
             "governanta", medicao["fichas_entrada"], medicao["fichas_saida"],
@@ -462,12 +511,21 @@ def _conferir_construcao(plano, raiz, executar):
 
 
 def construir(pacote, estado, desenho, ambiente=None, abrir=None,
-              raiz=RAIZ, executar=None, plano=None, medicao=None, ponto=None):
+              raiz=RAIZ, executar=None, plano=None, medicao=None, ponto=None,
+              medidor=None, livro=None, usar_paralelo=False):
     """Constrói, testa, repara uma vez se preciso. Devolve
-    (arquivos_aplicados, resultado, modelo, testes_ok, saida)."""
+    (arquivos_aplicados, resultado, modelo, testes_ok, saida).
+    Item 1: com usar_paralelo e plano aprovado, constrói em paralelo
+    por arquivo (construcao_paralela) com os mesmos portões.
+    Item 7: com medidor, cada chamada real grava fichas e custo."""
     escopo = None
     if plano:
         escopo = _carregar("_plano", "engenharia_plano.py").escopo_do_plano(plano)
+    if usar_paralelo and plano:
+        return construir_em_paralelo(
+            pacote, estado, desenho, ambiente=ambiente, abrir=abrir,
+            raiz=raiz, executar=executar, plano=plano, medicao=medicao,
+            ponto=ponto, medidor=medidor, livro=livro, escopo=escopo)
     def medir(nome, funcao):
         return funcao() if ponto is None else ponto.medir(nome, funcao)
 
@@ -510,7 +568,9 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
                 modelo, texto = medir(
                     "modelo:%s:%d" % (entrada[0], tentativa),
                     lambda: chamar_modelo(mensagens, ambiente=ambiente,
-                                          abrir=abrir, modelos=(entrada,)))
+                                          abrir=abrir, modelos=(entrada,),
+                                          medidor=medidor, livro=livro,
+                                          etapa="construcao:%s:%d" % (entrada[0], tentativa)))
                 _medir(medicao, mensagens, texto)
             except ErroGovernanta as exc:
                 # erro de chamada pode ser passageiro: nao esgota o modelo
@@ -532,7 +592,9 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
                     modelo, texto = medir(
                         "reparo:%s:%d" % (entrada[0], tentativa),
                         lambda: chamar_modelo(reparo, ambiente=ambiente,
-                                              abrir=abrir, modelos=(entrada,)))
+                                              abrir=abrir, modelos=(entrada,),
+                                              medidor=medidor, livro=livro,
+                                              etapa="reparo:%s:%d" % (entrada[0], tentativa)))
                     _medir(medicao, reparo, texto)
                     arquivos, resultado = interpretar_resposta(texto, escopo)
                 except ErroGovernanta as exc2:
@@ -565,6 +627,139 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
         return melhor_falha
     raise ErroGovernanta("nenhum modelo entregou construção interpretável: "
                         + " | ".join(tentativas_interpretacao))
+
+
+def construir_em_paralelo(pacote, estado, desenho, ambiente=None, abrir=None,
+                          raiz=RAIZ, executar=None, plano=None, medicao=None,
+                          ponto=None, medidor=None, livro=None, escopo=None):
+    """Item 1 costurado: construção em paralelo por arquivo sobre os
+    mesmos portões da construção serial. As chamadas de modelo correm
+    em paralelo (o gargalo medido); aplicar e testar cada arquivo é
+    serializado por trava, porque a árvore é uma só; a junção é
+    conferida com a conferência completa antes de devolver sucesso.
+    Gravação continua sendo a do fluxo (gravar_resultado_e_registrar);
+    aqui, gravar_porteiro aplica com os portões e desfaz se reprovar."""
+    import threading
+    paralela = _carregar("_paralela", "construcao_paralela.py")
+    medido = _carregar("_custo_medido", "custo_medido.py")
+    if medidor is None:
+        medidor = medido.MedidorCustoRodada(
+            rodada_id=str(pacote.get("tarefa", "rodada")))
+    saudaveis = saude_modelos(ambiente=ambiente, abrir=abrir)
+    if not saudaveis:
+        raise ErroGovernanta("nenhum modelo saudável no teste de saúde")
+    candidatos = []
+    for indice, entrada in enumerate(saudaveis):
+        pago = "pago" in entrada[0]
+        candidatos.append(paralela.ModeloCandidato(
+            nome=entrada[0], forca=len(saudaveis) - indice,
+            custo_estimado_usd=1.0 if pago else 0.0, saudavel=True))
+    por_nome = {e[0]: e for e in saudaveis}
+    arquivos_alvo = list(plano["arquivos"])
+    permitidos = set(arquivos_alvo)
+    resultados_modelo = {}
+    trava = threading.Lock()
+
+    def chamar(candidato, arquivo, tentativa, erro_anterior):
+        mensagens = montar_mensagens(
+            pacote, estado, desenho, erro_anterior,
+            {arquivo: resultados_modelo.get(arquivo, {}).get("conteudo", "")}
+            if erro_anterior else None, plano=plano)
+        mensagens.append({"role": "user", "content":
+                          "Nesta chamada, construa somente o arquivo %s e "
+                          "devolva o JSON completo com esse arquivo em "
+                          "arquivos." % arquivo})
+        try:
+            nome, texto, uso = chamar_modelo_com_uso(
+                mensagens, ambiente=ambiente, abrir=abrir,
+                modelos=(por_nome[candidato.nome],),
+                livro=livro, etapa="construcao:%s" % arquivo, arquivo=arquivo)
+        except ErroGovernanta:
+            return {"conteudo": "", "fichas_entrada": None,
+                    "fichas_saida": None, "custo_usd": None}
+        _medir(medicao, mensagens, texto)
+        try:
+            arquivos, resultado = interpretar_resposta(texto, escopo)
+        except ErroGovernanta:
+            return {"conteudo": "", "fichas_entrada": uso["fichas_entrada"],
+                    "fichas_saida": uso["fichas_saida"],
+                    "custo_usd": uso["custo_usd"]}
+        with trava:
+            resultados_modelo[arquivo] = {"resultado": resultado,
+                                          "modelo": nome,
+                                          "conteudo": arquivos.get(arquivo, "")}
+        return {"conteudo": arquivos.get(arquivo, ""),
+                "fichas_entrada": uso["fichas_entrada"],
+                "fichas_saida": uso["fichas_saida"],
+                "custo_usd": uso["custo_usd"]}
+
+    def testar(arquivo, conteudo):
+        # teste por arquivo: sintaxe e, se for arquivo de teste, o
+        # proprio teste. A conferencia completa (aceitacao do plano e
+        # suite) e da juncao, em gravar: arquivo sozinho nao fecha o plano.
+        try:
+            ast.parse(conteudo)
+        except (SyntaxError, ValueError) as exc:
+            return False, "sintaxe invalida em %s: %s" % (arquivo, exc)
+        if arquivo.startswith("testes/"):
+            with trava:
+                aplicar_arquivos({arquivo: conteudo}, raiz=raiz)
+                try:
+                    processo = (executar or subprocess.run)(
+                        [sys.executable, "-m", "unittest", arquivo],
+                        cwd=str(raiz), capture_output=True, text=True,
+                        timeout=900)
+                    saida = (processo.stdout or "") + (processo.stderr or "")
+                    return processo.returncode == 0, saida[-2000:]
+                finally:
+                    desfazer_arquivos({arquivo: conteudo}, raiz=raiz,
+                                      executar=executar)
+        return True, ""
+
+    def salvar(ponto_tentativa):
+        if ponto is None:
+            return
+        with trava:
+            ponto.dados.setdefault("paralelo", []).append(ponto_tentativa)
+            ponto.gravar()
+
+    def gravar(mapa):
+        validar_caminhos(list(mapa))
+        _conferir_segredos(dict(mapa))
+        aplicar_arquivos(mapa, raiz=raiz)
+        ok, saida = _conferir_construcao(plano, raiz, executar)
+        if not ok:
+            desfazer_arquivos(mapa, raiz=raiz, executar=executar)
+            raise ErroGovernanta("junção reprovada na conferência: " + saida[-1500:])
+        gravar.saida = saida
+
+    dados = pacote.get("dados") if isinstance(pacote.get("dados"), dict) else {}
+    try:
+        res = paralela.executar_construcao_paralela(
+            arquivos_alvo=arquivos_alvo, arquivos_permitidos=permitidos,
+            modelos=candidatos, chamar_modelo=chamar, testar_arquivo=testar,
+            gravar_porteiro=gravar, salvar_ponto=salvar, medidor=medidor,
+            dificuldade=str(dados.get("dificuldade", "normal")),
+            max_workers=4, tentativas_por_modelo=3)
+    except medido.TetoExcedidoError as exc:
+        raise ErroGovernanta("parada declarada no teto de custo: %s" % exc)
+    if not res["ok"]:
+        falhas = "; ".join(
+            "%s: %s" % (arq, (r["tentativas"][-1]["diagnostico"]
+                               if r["tentativas"] else r.get("erro", "sem tentativa")))
+            for arq, r in res["arquivos"].items() if not r["ok"])
+        return {}, {"construido": [], "testes": "construção paralela reprovada"}, \
+            None, False, "construção paralela reprovada: " + falhas
+    arquivos = {arq: r["conteudo"] for arq, r in res["arquivos"].items()}
+    construído = []
+    for arq in arquivos:
+        parcial = resultados_modelo.get(arq, {}).get("resultado", {})
+        construído.extend(parcial.get("construido", []))
+    resultado = {"construido": construído,
+                 "testes": "junção conferida, tempo total %d ms" % res["elapsed_ms_total"],
+                 "custo_medido": res["custo"]}
+    modelo = next(iter(resultados_modelo.values()), {}).get("modelo")
+    return arquivos, resultado, modelo, True, getattr(gravar, "saida", "")
 
 
 def _esgotar(ponto, nome):
@@ -874,14 +1069,21 @@ def main():
         return 0
     registro = emprestar_do_plano(plano, tarefa)
     medicao = {}
+    medidor = _carregar("_custo_medido", "custo_medido.py").MedidorCustoRodada(
+        rodada_id=tarefa,
+        teto_fichas=(pacote.get("dados") or {}).get("teto_tokens"),
+        teto_custo_usd=(pacote.get("dados") or {}).get("teto_custo_usd"))
+    livro = _carregar("_cota", "cota_modelos.py").LivroDeCota()
     inicio = time.monotonic()
     ponto = _carregar("_ponto", "ponto_de_salvamento.py").Ponto(RAIZ, tarefa)
     ponto.abrir_tentativa(os.environ.get("GITHUB_RUN_ID", ""))
     arquivos, resultado, modelo, ok, saida = construir(
-        pacote, estado, desenho, plano=plano, medicao=medicao, ponto=ponto)
+        pacote, estado, desenho, plano=plano, medicao=medicao, ponto=ponto,
+        medidor=medidor, livro=livro, usar_paralelo=True)
     resultado = dict(resultado)
     resultado["plano"] = resumo_do_plano(plano, [])
-    resultado["orcamento"] = declarar_orcamento(medicao, time.monotonic() - inicio)
+    resultado["orcamento"] = declarar_orcamento(
+        medicao, time.monotonic() - inicio, medidor=medidor)
     devolver_do_plano(registro, plano, tarefa, ok)
     if not ok:
         # impedimento: testes reprovados gravam só o registro da falha

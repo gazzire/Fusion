@@ -10,7 +10,7 @@ readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 authors = [{ name = "Andre Luiz Gazire Maia" }]
-dependencies = []
+dependencies = ["anti-surto==1.0.0", "conexao-viva==1.0.0"]
 
 [project.optional-dependencies]
 mcp = ["mcp"]
@@ -18,7 +18,5 @@ mcp = ["mcp"]
 [project.scripts]
 fusion = "gift_fusion.cli:main"
 
-# Somente o pacote gift_fusion entra na distribuição (motor importável e
-# comando fusion). prototipo/, testes/, kernel/ e evolve/ ficam fora.
-[tool.setuptools.packages.find]
-include = ["gift_fusion*"]
+[tool.setuptools]
+packages = ["gift_fusion"]

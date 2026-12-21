@@ -525,15 +525,23 @@ def conduzir_ideia_com_motor(
         sem_prova=pendencias_sem_prova,
     )
     entrega_motor = None
+    portoes_segurou = None
     if resultado["veredito"] == "PASSOU" and resultado["prova"]:
-        entrega_motor = motor.entregar_ao_dono(
-            instrucoes_uso=resultado["instrucoes_uso"]
-        )
+        try:
+            entrega_motor = motor.entregar_ao_dono(
+                instrucoes_uso=resultado["instrucoes_uso"]
+            )
+        except ValueError as exc:
+            # Portão segurou a entrega: a condução para no veredito,
+            # sem notificação de fim, com o motivo nomeado.
+            portoes_segurou = str(exc)
     return {
         "motor": motor,
         "estado_motor": motor.estado,
         "plantio": plantio,
         "resultado_ciclo": resultado,
         "entrega_motor": entrega_motor,
+        "portoes": motor.portoes_veredito,
+        "portoes_segurou": portoes_segurou,
         "notificacoes_dono": list(motor.notificacoes_dono),
     }

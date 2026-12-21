@@ -8,6 +8,9 @@ Estados da condução (ordem estrita):
 Invariantes:
 - Sem construção/plantio sem aprovação explícita do dono (aprovado_dono=True).
 - Sem pronto/entrega sem prova (veredito == 'PASSOU' e prova não vazia).
+- Sem entrega sem os dois portões publicados: o Anti Surto confere o
+  trilho (escopo, ideia e processo) e a Sentinela confere a prova,
+  ligados pela Conexão Viva; VOLTA segura a entrega no estado veredito.
 - Apenas duas notificações ao dono: INÍCIO (plantio) e FIM (entrega).
 - Acompanhamento traduzido para linguagem comum a cada escrita do ciclo.
 - Toda escrita passa exclusivamente pela porta do Porteiro.
@@ -63,6 +66,20 @@ def _traduzir_evento_para_dono(evento_tipo: str, detalhe: str = "") -> str:
     return f"{base} ({det})" if det else base
 
 
+def _carregar_portoes():
+    """Carrega o irmão portoes_conexao_viva pelo arquivo, robusto sob
+    python -I e sob carregamento por especificação."""
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location(
+        "_portoes_conexao_viva_do_motor",
+        Path(__file__).with_name("portoes_conexao_viva.py"))
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
 class MotorConducaoMuse:
     """
     Controlador de estados do Muse para conduzir uma ideia do dono
@@ -76,9 +93,11 @@ class MotorConducaoMuse:
         titulo_app: str,
         gravar_porteiro: Callable[[str, str], Any],
         pasta_base: str = "muse/conducoes",
+        conferir_portoes: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
     ) -> None:
         if not callable(gravar_porteiro):
             raise PermissionError("Escrita do motor do Muse exige a porta do Porteiro.")
+        self._conferir_portoes = conferir_portoes
         self.ideia_id = str(ideia_id or "").strip() or "ideia-sem-id"
         self.titulo_app = _sanitizar_dono(titulo_app).strip() or "Aplicativo"
         self._gravar_porteiro = gravar_porteiro
@@ -96,6 +115,7 @@ class MotorConducaoMuse:
         self.sem_prova: List[str] = []
         self.instrucoes_uso: List[str] = []
         self.relatorio_final: Optional[Dict[str, Any]] = None
+        self.portoes_veredito: Optional[Dict[str, Any]] = None
 
     def _emitir_notificacao_dono(self, momento: str, mensagem: str) -> None:
         if momento not in ("inicio", "fim"):
@@ -116,6 +136,14 @@ class MotorConducaoMuse:
             "veredito": self.veredito,
             "notificacoes_dono": list(self.notificacoes_dono),
             "linha_tempo_dono": list(self.linha_tempo_dono),
+            "portoes": (
+                {
+                    "resultado": self.portoes_veredito.get("resultado"),
+                    "portao_que_segurou": self.portoes_veredito.get(
+                        "portao_que_segurou"),
+                }
+                if self.portoes_veredito else None
+            ),
         }
         payload = json.dumps(retrato, ensure_ascii=False, indent=2) + "\n"
         json.loads(payload)
@@ -212,6 +240,29 @@ class MotorConducaoMuse:
             )
 
         self.instrucoes_uso = [_sanitizar_dono(i).strip() for i in instrucoes_uso if str(i).strip()]
+
+        # Dois portões publicados, ligados pela Conexão Viva: o Anti
+        # Surto confere o trilho e a Sentinela confere a prova. VOLTA
+        # segura a entrega aqui, no estado veredito, sem notificação
+        # de fim e sem relatório de pronto.
+        portoes = _carregar_portoes()
+        pacote_portoes = portoes.montar_pacote_entrega(
+            titulo=self.titulo_app,
+            prova=self.prova,
+            custo_medido=self.custo_medido,
+            instrucoes_uso=self.instrucoes_uso,
+            especificacao=self.especificacao,
+        )
+        conferir = self._conferir_portoes or portoes.conferir_dois_portoes
+        self.portoes_veredito = conferir(pacote_portoes)
+        if self.portoes_veredito.get("resultado") != "SAIU":
+            portao = self.portoes_veredito.get("portao_que_segurou") or "portoes"
+            self._persistir_estado()
+            raise ValueError(
+                "Recusa fechada dos portões: %s segurou a entrega; "
+                "o aplicativo não sai do trilho nem sem prova." % portao
+            )
+
         self.estado = "entrega"
         self._emitir_notificacao_dono(
             "fim",
@@ -229,6 +280,12 @@ class MotorConducaoMuse:
             "instrucoes_uso": self.instrucoes_uso,
             "linha_tempo_dono": list(self.linha_tempo_dono),
             "notificacoes_dono": list(self.notificacoes_dono),
+            "portoes": {
+                "resultado": self.portoes_veredito.get("resultado"),
+                "portao_que_segurou": self.portoes_veredito.get(
+                    "portao_que_segurou"),
+                "versoes": self.portoes_veredito.get("versoes", {}),
+            },
         }
 
         caminho_relatorio = f"{self._pasta_base}/{self.ideia_id}/relatorio-final.json"

@@ -2,6 +2,11 @@
 em versao fixada, somente leitura. O repositorio da Sentinela nao e
 alterado pelo FUSION.
 
+No fechamento da rodada entram os dois portoes publicados ligados
+pela Conexao Viva: a Sentinela confere a prova e o Anti Surto confere
+o trilho (escopo, ideia e processo) do texto de fechamento. Rodada
+so conta limpa com os dois aprovando.
+
 Localizacao da Sentinela, nesta ordem:
 1. variavel de ambiente FUSION_SENTINELA apontando para a pasta que
    contem sentinela.py;
@@ -98,9 +103,46 @@ def julgar_reproducoes(escapes: Any, raiz_corrigida: Any, raiz_anterior: Any,
     return _carregar_reproducao().conferir_escapes(escapes, raiz_corrigida, raiz_anterior, executar)
 
 
+def _carregar_portoes():
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location(
+        "_portoes_conexao_viva_do_juiz", Path(__file__).with_name("portoes_conexao_viva.py"))
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def _conferir_trilho_fechamento(pacote: Dict[str, Any], construcao: Any,
+                                portao_trilho: Optional[Any] = None) -> Dict[str, Any]:
+    """Portão do trilho (Anti Surto) sobre o texto de fechamento da
+    rodada: escopo, ideia e processo conferidos antes de a rodada
+    fechar limpa."""
+    pacote = pacote if isinstance(pacote, dict) else {}
+    ideia = pacote.get("ideia") if isinstance(pacote.get("ideia"), dict) else {}
+    texto = str(pacote.get("rascunho") or pacote.get("texto")
+                or pacote.get("resposta") or "")
+    entra = [str(x) for x in (ideia.get("entra") or [])]
+    if not entra and isinstance(construcao, dict):
+        entra = [str(chave) for chave in construcao]
+    nao_entra = [str(x) for x in (ideia.get("nao_entra")
+                                  or pacote.get("exclusoes") or [])]
+    conferir = portao_trilho or _carregar_portoes().conferir_trilho_rodada
+    return conferir(
+        pergunta=str(pacote.get("pergunta") or ""),
+        texto_fechamento=texto,
+        objetivo=str(ideia.get("objetivo") or pacote.get("pergunta") or ""),
+        entra=entra,
+        nao_entra=nao_entra,
+        processo=pacote.get("processo") if isinstance(
+            pacote.get("processo"), dict) else None,
+    )
+
+
 def julgar_fechado(pacote: Dict[str, Any], construcao: Any, conjunto_escondido: Any,
                    medicao: Any, julgador: Optional[Any] = None,
-                   reproducoes: Optional[Any] = None) -> Dict[str, Any]:
+                   reproducoes: Optional[Any] = None,
+                   portao_trilho: Optional[Any] = None) -> Dict[str, Any]:
     """Porteira do vazio antes da Sentinela. Estados: aprovado, reprovado, sem_prova.
 
     - construção vazia ou arquivo só com espaços: reprovado (reprovada_na_porteira);
@@ -108,7 +150,10 @@ def julgar_fechado(pacote: Dict[str, Any], construcao: Any, conjunto_escondido: 
     - medição ausente ou vazia: sem_prova nomeado, nunca rodada limpa nem falha de código;
     - qualquer lado malformado (não vazio): reprovado.
     A Sentinela só é chamada com os três lados cheios: resultado OK aprova, BLOQUEADO
-    reprova, NAO VERIFICADO e RETRY ficam sem_prova. Só 'aprovado' conta como rodada limpa."""
+    reprova, NAO VERIFICADO e RETRY ficam sem_prova. Com a Sentinela OK, o portão do
+    trilho (Anti Surto, pela Conexão Viva) confere escopo, ideia e processo do texto
+    de fechamento: trilho segurado reprova, portão indisponível fica sem_prova
+    nomeado. Só 'aprovado' com os dois portões conta como rodada limpa."""
     porteira = _carregar_porteira()
     veredito = porteira.veredito_da_porteira(construcao, conjunto_escondido, medicao)
     motivos = [{"lado": m["lado"], "motivo": m["erro"]} for m in veredito["motivos"]]
@@ -136,8 +181,23 @@ def julgar_fechado(pacote: Dict[str, Any], construcao: Any, conjunto_escondido: 
     else:
         estado = "sem_prova"
         motivos = [{"lado": "sentinela", "motivo": "resultado_nao_conclusivo:%s" % (estado_sentinela,)}]
+    anti_surto = None
+    if estado == "aprovado":
+        # Segundo portão do fechamento: o trilho. A rodada só fecha
+        # limpa com a prova (Sentinela) e o trilho (Anti Surto).
+        trilho = _conferir_trilho_fechamento(pacote, construcao, portao_trilho)
+        anti_surto = trilho.get("resultado")
+        if anti_surto == "INDISPONIVEL":
+            estado = "sem_prova"
+            motivos = [{"lado": "anti_surto", "motivo": "portao_trilho_indisponivel"}]
+        elif anti_surto != "APROVADO":
+            regras = ",".join(sorted({str(f.get("regra", ""))
+                                      for f in trilho.get("falhas", [])}))
+            estado = "reprovado"
+            motivos = [{"lado": "anti_surto",
+                        "motivo": "trilho_segurado:" + (regras or str(anti_surto))}]
     return {"estado": estado, "rodada_limpa": estado == "aprovado", "motivos": motivos,
-            "sentinela": estado_sentinela}
+            "sentinela": estado_sentinela, "anti_surto": anti_surto}
 
 
 class ErroResultado(Exception):

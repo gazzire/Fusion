@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -99,20 +100,191 @@ def ler_json_ramo(branch: str, path: str) -> dict | None:
         return None
 
 
-def pacote_pendente(branch: str) -> str | None:
-    """Tarefa do pacote sem resultado gravado, ou None. Pacote
-    pendente é trabalho da executora dentro do GitHub."""
-    pacote = ler_json_ramo(branch, "prototipo/rodadas/pacote-muse.json")
+ARQUIVO_ORCAMENTO = os.environ.get("FUSION_ORCAMENTO_PATH", "prototipo/rodadas/orcamento.json")
+ARQUIVO_SEMENTE = os.environ.get("FUSION_SEMENTE_PATH", "prototipo/sementes/semente-001-fusion.json")
+
+
+def _custo_guardrail():
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location(
+        "_custo_guardrail_do_vigia",
+        Path(__file__).resolve().parents[1] / "prototipo" / "custo_guardrail.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def avaliar_orcamento(orcamento: dict | None, semente: dict | None) -> dict:
+    """Orcamento do ciclo contra os tetos da semente. Nunca derruba a vigia de tempo:
+    corta so o redisparo seguinte; medicao ausente vira alerta, nao corte.
+    Devolve {decisao: aprovado|corte|alerta, motivos: [...], corta_vigia_tempo: False}."""
+    variaveis = (semente or {}).get("variaveis") or {}
+    teto_fichas = variaveis.get("teto_tokens")
+    teto_custo = variaveis.get("teto_custo_usd")
+    if not isinstance(orcamento, dict) or not isinstance(orcamento.get("fechamento"), dict):
+        return {"decisao": "alerta", "motivos": ["medicao_ausente: sem fechamento de orcamento gravado"],
+                "corta_vigia_tempo": False}
+    if isinstance(teto_fichas, bool) or not isinstance(teto_fichas, (int, float)):
+        return {"decisao": "alerta", "motivos": ["teto_nao_declarado: semente sem teto_tokens"],
+                "corta_vigia_tempo": False}
+    guardrail = _custo_guardrail()
+    try:
+        decisao = guardrail.conferir_teto(orcamento["fechamento"], teto_fichas,
+                                          teto_custo if isinstance(teto_custo, (int, float)) and not isinstance(teto_custo, bool) else None)
+    except guardrail.CustoErro as exc:
+        return {"decisao": "alerta", "motivos": ["fechamento_invalido:%s" % type(exc).__name__],
+                "corta_vigia_tempo": False}
+    return {"decisao": decisao["decisao"], "motivos": [m["motivo"] if isinstance(m, dict) else str(m) for m in decisao["motivos"]],
+            "corta_vigia_tempo": False}
+
+
+PASTA_RODADAS = "prototipo/rodadas"
+MAX_RESULTADOS_LIDOS = 80
+# Renomeacao executora -> governanta: o resultado novo e resultado-governanta-<tarefa>.json;
+# resultado-muse-<tarefa>.json (nome antigo e ponte da Muse) segue legivel.
+PREFIXOS_RESULTADO = ("resultado-governanta-", "resultado-muse-")
+WORKFLOWS_GOVERNANTA = ("governanta.yml", "executora.yml")
+ESTADOS_DECLARADOS = ("sem_tarefa", "tarefa_divergente", "ilegivel", "excesso",
+                      "testes_reprovados", "testes_nao_declarados")
+
+
+def _ler_resultado(branch: str, caminho: str):
+    """Devolve (dict|None, motivo). motivo None = leitura boa."""
+    res = gh("GET", f"/contents/{caminho}?ref={branch}")
+    if "_error" in res:
+        return None, "ausente"
+    try:
+        dados = json.loads(base64.b64decode(res["content"]).decode("utf-8"))
+    except Exception:
+        return None, "ilegivel"
+    if not isinstance(dados, dict):
+        return None, "ilegivel"
+    return dados, None
+
+
+def _chave_de_recencia(caminho: str, dados: dict):
+    """E50: instante de gravacao (UTC) e, na falta dele em resultado antigo, o numero da
+    rodada. Instante invalido ou ausente conta como o menor possivel."""
+    menor = datetime.min.replace(tzinfo=timezone.utc)
+    instante = menor
+    valor = dados.get("gravado_em")
+    if isinstance(valor, str) and valor:
+        try:
+            instante = datetime.fromisoformat(valor.replace("Z", "+00:00"))
+            if instante.tzinfo is None:
+                instante = instante.replace(tzinfo=timezone.utc)
+        except ValueError:
+            instante = menor
+    numero = 0
+    for texto in (caminho, str(dados.get("tarefa", ""))):
+        achado = re.search(r"rodada-(\d+)", texto)
+        if achado:
+            numero = int(achado.group(1))
+            break
+    return (instante, numero, caminho)
+
+
+def resolver_resultado(branch: str, tarefa: str) -> dict:
+    """E36 + E49, a mesma metade: o resultado do pacote se resolve pelo campo tarefa
+    gravado nele (nunca pelo nome do arquivo) e so fecha a pendencia com tarefa igual
+    E testes aprovados (testes_ok true). Estados: resolvido; ausente (pacote sem resultado:
+    dispara a Governanta); e pendencias declaradas com nome e arquivo: sem_tarefa,
+    tarefa_divergente, ilegivel, excesso, testes_reprovados, testes_nao_declarados.
+    Nada se resolve em silencio. Entre varios resultados da mesma tarefa vale o mais
+    recente (instante, depois numero da rodada)."""
+    declaracoes = []
+    iguais = []  # (caminho, dados) com tarefa igual a do pacote
+    canonicos = [f"{PASTA_RODADAS}/{p}{tarefa}.json" for p in PREFIXOS_RESULTADO]
+    canonico = canonicos[0]
+
+    def avaliar(caminho: str, e_canonico: bool) -> None:
+        dados, motivo = _ler_resultado(branch, caminho)
+        if motivo == "ausente":
+            return
+        if motivo == "ilegivel":
+            if e_canonico:
+                declaracoes.append({"estado": "ilegivel", "arquivo": caminho,
+                                    "motivo": "resultado nao e JSON de objeto"})
+            return
+        campo = dados.get("tarefa")
+        if not isinstance(campo, str) or not campo.strip():
+            if e_canonico:
+                declaracoes.append({"estado": "sem_tarefa", "arquivo": caminho,
+                                    "motivo": "resultado nao fixa o campo tarefa"})
+            return
+        if campo != tarefa:
+            if e_canonico:
+                declaracoes.append({"estado": "tarefa_divergente", "arquivo": caminho,
+                                    "motivo": f"resultado e da tarefa {campo!r}, o pacote e {tarefa!r}"})
+            return
+        iguais.append((caminho, dados))
+
+    def fechar_se_aprovado():
+        if not iguais:
+            return None
+        caminho, dados = max(iguais, key=lambda c: _chave_de_recencia(*c))
+        if dados.get("testes_ok") is True:
+            return {"estado": "resolvido", "arquivo": caminho,
+                    "declaracoes": [d for d in declaracoes if d["arquivo"] in canonicos]}
+        if dados.get("testes_ok") is False:
+            declaracoes.append({"estado": "testes_reprovados", "arquivo": caminho,
+                                "motivo": "resultado da tarefa com testes reprovados"})
+        else:
+            declaracoes.append({"estado": "testes_nao_declarados", "arquivo": caminho,
+                                "motivo": "resultado da tarefa nao declara testes_ok verdadeiro"})
+        return None
+
+    for nome_canonico in canonicos:
+        avaliar(nome_canonico, True)
+    for caminho_ok, dados_ok in iguais:
+        if dados_ok.get("testes_ok") is True:
+            return {"estado": "resolvido", "arquivo": caminho_ok, "declaracoes": []}
+    listagem = gh("GET", f"/contents/{PASTA_RODADAS}?ref={branch}")
+    nomes = sorted(
+        e.get("path", "") for e in (listagem if isinstance(listagem, list) else [])
+        if isinstance(e, dict)
+        and any(e.get("path", "").startswith(f"{PASTA_RODADAS}/{p}") for p in PREFIXOS_RESULTADO)
+        and e.get("path", "").endswith(".json") and e.get("path") not in canonicos)
+    if len(nomes) > MAX_RESULTADOS_LIDOS:
+        declaracoes.append({"estado": "excesso", "arquivo": PASTA_RODADAS,
+                            "motivo": f"{len(nomes)} resultados, leio no maximo {MAX_RESULTADOS_LIDOS}"})
+        nomes = nomes[-MAX_RESULTADOS_LIDOS:]
+    for caminho in nomes:
+        avaliar(caminho, False)
+    fechado = fechar_se_aprovado()
+    if fechado:
+        return fechado
+    if declaracoes:
+        # a declaracao mais especifica do pacote primeiro: testes, depois divergencia
+        ordem = {"testes_reprovados": 0, "testes_nao_declarados": 1, "tarefa_divergente": 2,
+                 "sem_tarefa": 3, "ilegivel": 4, "excesso": 5}
+        declaracoes.sort(key=lambda d: ordem.get(d["estado"], 9))
+        return {"estado": declaracoes[0]["estado"], "arquivo": declaracoes[0]["arquivo"],
+                "declaracoes": declaracoes}
+    return {"estado": "ausente", "arquivo": None, "declaracoes": []}
+
+
+def situacao_do_pacote(branch: str) -> dict | None:
+    pacote = ler_json_ramo(branch, f"{PASTA_RODADAS}/pacote-muse.json")
     if not pacote or not pacote.get("tarefa"):
         return None
     if ler_estado_ciclo(branch, STATE_FILE_PATH) == "aguardando_ataque_claude":
-        # Construção entregue e julgada: quem anda agora é o ataque,
-        # não uma reconstrução do mesmo pacote.
+        # Construcao entregue e julgada: quem anda agora e o ataque,
+        # nao uma reconstrucao do mesmo pacote.
         return None
     tarefa = str(pacote["tarefa"])
-    resultado = gh("GET", f"/contents/prototipo/rodadas/resultado-muse-{tarefa}.json?ref={branch}")
-    if "_error" in resultado:
-        return tarefa
+    return {"tarefa": tarefa, **resolver_resultado(branch, tarefa)}
+
+
+def pacote_pendente(branch: str) -> str | None:
+    """Tarefa do pacote ainda nao fechada, ou None. Fecha so com tarefa igual e testes
+    aprovados. Sem resultado: pendente e dispara a Governanta. Com resultado
+    divergente, sem tarefa, ilegivel ou com testes reprovados: continua pendente com
+    motivo nomeado (situacao_do_pacote) e nao redispara."""
+    situacao = situacao_do_pacote(branch)
+    if situacao and situacao["estado"] != "resolvido":
+        return situacao["tarefa"]
     return None
 
 
@@ -189,22 +361,28 @@ def main() -> int:
     estado = ler_estado_ciclo(TARGET_BRANCH, STATE_FILE_PATH)
     print(f"[ESTADO] {TARGET_BRANCH}:{STATE_FILE_PATH} [{STATE_FIELD}] -> {estado!r}")
 
-    # Pacote pendente é construção: quem constrói é a executora
+    # Pacote pendente é construção: quem constrói é a governanta
     # dentro do GitHub, pela porta do Porteiro. Dispara o fluxo
     # dela e encerra esta passagem.
-    tarefa = pacote_pendente(TARGET_BRANCH)
+    situacao = situacao_do_pacote(TARGET_BRANCH)
+    if situacao and situacao["estado"] in ESTADOS_DECLARADOS:
+        for d in situacao["declaracoes"]:
+            print(f"[DECLARADO] pendente_{d['estado']} em {d['arquivo']}: {d['motivo']}")
+        print(f"[FALHA] Pacote {situacao['tarefa']} continua pendente ({situacao['estado']}); nao resolvido em silencio, nao redisparo.")
+        return 1
+    tarefa = situacao["tarefa"] if situacao and situacao["estado"] == "ausente" else None
     if tarefa:
-        exec_runs = [r for r in runs if r.get("path", "").endswith("executora.yml")]
+        exec_runs = [r for r in runs if r.get("path", "").endswith(WORKFLOWS_GOVERNANTA)]
         if exec_runs and minutos_desde(exec_runs[0]["updated_at"]) < 10:
-            print(f"[AGUARDANDO] Pacote {tarefa} pendente, mas executora disparada há menos de 10m.")
+            print(f"[AGUARDANDO] Pacote {tarefa} pendente, mas governanta disparada há menos de 10m.")
             return 0
-        print(f"[EXECUTORA] Pacote {tarefa} sem resultado; disparando executora.yml em '{TARGET_BRANCH}'.")
-        res = gh("POST", "/actions/workflows/executora.yml/dispatches",
+        print(f"[GOVERNANTA] Pacote {tarefa} sem resultado; disparando governanta.yml em '{TARGET_BRANCH}'.")
+        res = gh("POST", "/actions/workflows/governanta.yml/dispatches",
                  {"ref": TARGET_BRANCH, "inputs": {}})
         if "_error" in res:
-            print("[FALHA] Disparo da executora recusado pela API.")
+            print("[FALHA] Disparo da governanta recusado pela API.")
             return 1
-        print("[OK] Executora disparada.")
+        print("[OK] Governanta disparada.")
         return 0
 
     if estado not in ESTADOS_AGUARDANDO_ATAQUE:
@@ -240,6 +418,14 @@ def main() -> int:
                 f"({desde_ultima:.1f}m < {espera_min}m). Próxima será {falhas_seguidas + 1}/{MAX_REDISPAROS}."
             )
             return 0
+
+    orcamento = avaliar_orcamento(ler_json_ramo(TARGET_BRANCH, ARQUIVO_ORCAMENTO),
+                                  ler_json_ramo(TARGET_BRANCH, ARQUIVO_SEMENTE))
+    if orcamento["decisao"] == "corte":
+        print(f"[CORTE] Orcamento estourado: {'; '.join(orcamento['motivos'])}. Redisparo cortado; vigia de tempo segue ativa.")
+        return 0
+    if orcamento["decisao"] == "alerta":
+        print(f"[ALERTA] Orcamento: {'; '.join(orcamento['motivos'])}. Segue sem corte e sem derrubar a vigia de tempo.")
 
     print(
         f"[REDISPARO] Disparando {TARGET_WORKFLOW} em '{TARGET_BRANCH}' "

@@ -59,7 +59,7 @@ class TestE51Pacote021ViraPlano(unittest.TestCase):
 
     def test_pacote_real_da_rodada_021_gera_plano(self):
         pacote = json.loads(
-            (RAIZ_TESTE / "prototipo/rodadas/pacote-muse.json")
+            (RAIZ_TESTE / "testes/fixtures/pacote-021.json")
             .read_text(encoding="utf-8"))
         plano, recusas = governanta.planejar(pacote)
         self.assertEqual(recusas, [])

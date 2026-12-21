@@ -654,134 +654,191 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
 def construir_em_paralelo(pacote, estado, desenho, ambiente=None, abrir=None,
                           raiz=RAIZ, executar=None, plano=None, medicao=None,
                           ponto=None, medidor=None, livro=None, escopo=None):
-    """Item 1 costurado: construção em paralelo por arquivo sobre os
-    mesmos portões da construção serial. As chamadas de modelo correm
-    em paralelo (o gargalo medido); aplicar e testar cada arquivo é
-    serializado por trava, porque a árvore é uma só; a junção é
-    conferida com a conferência completa antes de devolver sucesso.
-    Gravação continua sendo a do fluxo (gravar_resultado_e_registrar);
-    aqui, gravar_porteiro aplica com os portões e desfaz se reprovar."""
+    """Conserto da rodada 022 costurado: corrida paralela de modelos
+    (primeiro saudavel vence), escrita incremental do Porteiro com
+    ponto de salvamento por arquivo, orcamento por etapa com corte e
+    retomada, e fechamento da rodada por evento.
+
+    A escrita incremental cai numa area de preparacao da rodada
+    (prototipo/rodadas/construcao-<tarefa>): cada arquivo fica gravado
+    assim que pronto e a retomada pula o que ja esta gravado, tambem
+    entre execucoes, porque o conteudo gravado entra no ponto de
+    salvamento da Governanta. A arvore so recebe os arquivos na
+    juncao conferida (aceitacao do plano e suite); juncao reprovada
+    desfaz a arvore e roda uma passada de reparo com a falha no
+    contexto. O fechamento por evento monta o evento de construcao
+    gravada (disparo_evento) no instante em que o ultimo arquivo e
+    gravado. Devolve (arquivos, resultado, modelo, ok, saida)."""
+    import shutil
     import threading
-    paralela = _carregar("_paralela", "construcao_paralela.py")
+    rapida = _carregar("_rodada_rapida", "governanta_rodada_rapida.py")
+    incremental = _carregar("_porteiro_incremental", "porteiro_incremental.py")
+    disparo = _carregar("_disparo_evento", "disparo_evento.py")
     medido = _carregar("_custo_medido", "custo_medido.py")
     if medidor is None:
         medidor = medido.MedidorCustoRodada(
             rodada_id=str(pacote.get("tarefa", "rodada")))
-    saudaveis = saude_modelos(ambiente=ambiente, abrir=abrir)
+    tarefa = str(pacote.get("tarefa", "rodada"))
+    slug = re.sub(r"\W+", "_", tarefa).strip("_") or "rodada"
+
+    def medir(nome, funcao):
+        return funcao() if ponto is None else ponto.medir(nome, funcao)
+
+    saudaveis = medir("saude", lambda: saude_modelos(ambiente=ambiente, abrir=abrir))
     if not saudaveis:
         raise ErroGovernanta("nenhum modelo saudável no teste de saúde")
-    candidatos = []
-    for indice, entrada in enumerate(saudaveis):
-        pago = "pago" in entrada[0]
-        candidatos.append(paralela.ModeloCandidato(
-            nome=entrada[0], forca=len(saudaveis) - indice,
-            custo_estimado_usd=1.0 if pago else 0.0, saudavel=True))
     por_nome = {e[0]: e for e in saudaveis}
+    nomes_modelos = [e[0] for e in saudaveis]
     arquivos_alvo = list(plano["arquivos"])
-    permitidos = set(arquivos_alvo)
     resultados_modelo = {}
+    teto_estourado = {}
     trava = threading.Lock()
+    orcamento = rapida.OrcamentoEtapa(
+        chamada_modelo_s=600.0, construcao_arquivo_s=900.0,
+        rodada_total_s=3000.0)
 
-    def chamar(candidato, arquivo, tentativa, erro_anterior):
+    def invocar(modelo_nome, arquivo, falha_anterior=None, anteriores=None):
         mensagens = montar_mensagens(
-            pacote, estado, desenho, erro_anterior,
-            {arquivo: resultados_modelo.get(arquivo, {}).get("conteudo", "")}
-            if erro_anterior else None, plano=plano)
+            pacote, estado, desenho, falha_anterior, anteriores, plano=plano)
         mensagens.append({"role": "user", "content":
                           "Nesta chamada, construa somente o arquivo %s e "
                           "devolva o JSON completo com esse arquivo em "
                           "arquivos." % arquivo})
         try:
-            nome, texto, uso = chamar_modelo_com_uso(
+            nome, texto, _uso = chamar_modelo_com_uso(
                 mensagens, ambiente=ambiente, abrir=abrir,
-                modelos=(por_nome[candidato.nome],),
+                modelos=(por_nome[modelo_nome],), medidor=medidor,
                 livro=livro, etapa="construcao:%s" % arquivo, arquivo=arquivo)
-        except ErroGovernanta:
-            return {"conteudo": "", "fichas_entrada": None,
-                    "fichas_saida": None, "custo_usd": None}
+        except medido.TetoExcedidoError as exc:
+            with trava:
+                teto_estourado["motivo"] = str(exc)
+            raise
         _medir(medicao, mensagens, texto)
-        try:
-            arquivos, resultado = interpretar_resposta(texto, escopo)
-        except ErroGovernanta:
-            return {"conteudo": "", "fichas_entrada": uso["fichas_entrada"],
-                    "fichas_saida": uso["fichas_saida"],
-                    "custo_usd": uso["custo_usd"]}
+        arquivos, resultado = interpretar_resposta(texto, escopo)
+        conteudo = arquivos.get(arquivo, "")
+        if not conteudo.strip():
+            raise ErroGovernanta("resposta sem o arquivo %s" % arquivo)
+        if arquivo.endswith(".py"):
+            try:
+                ast.parse(conteudo)
+            except (SyntaxError, ValueError) as exc:
+                raise ErroGovernanta(
+                    "sintaxe invalida em %s: %s" % (arquivo, exc))
         with trava:
             resultados_modelo[arquivo] = {"resultado": resultado,
                                           "modelo": nome,
-                                          "conteudo": arquivos.get(arquivo, "")}
-        return {"conteudo": arquivos.get(arquivo, ""),
-                "fichas_entrada": uso["fichas_entrada"],
-                "fichas_saida": uso["fichas_saida"],
-                "custo_usd": uso["custo_usd"]}
+                                          "conteudo": conteudo}
+        return conteudo
 
-    def testar(arquivo, conteudo):
-        # teste por arquivo: sintaxe e, se for arquivo de teste, o
-        # proprio teste. A conferencia completa (aceitacao do plano e
-        # suite) e da juncao, em gravar: arquivo sozinho nao fecha o plano.
-        try:
-            ast.parse(conteudo)
-        except (SyntaxError, ValueError) as exc:
-            return False, "sintaxe invalida em %s: %s" % (arquivo, exc)
-        if arquivo.startswith("testes/"):
-            with trava:
-                aplicar_arquivos({arquivo: conteudo}, raiz=raiz)
-                try:
-                    processo = (executar or subprocess.run)(
-                        [sys.executable, "-m", "unittest", arquivo],
-                        cwd=str(raiz), capture_output=True, text=True,
-                        timeout=900)
-                    saida = (processo.stdout or "") + (processo.stderr or "")
-                    return processo.returncode == 0, saida[-2000:]
-                finally:
-                    desfazer_arquivos({arquivo: conteudo}, raiz=raiz,
-                                      executar=executar)
-        return True, ""
-
-    def salvar(ponto_tentativa):
+    def persistir_no_ponto(porteiro_inc):
         if ponto is None:
             return
+        gravados = {}
+        for arq in arquivos_alvo:
+            if porteiro_inc.ja_gravado(arq):
+                caminho = porteiro_inc.dir_saida / arq
+                gravados[arq] = {
+                    "conteudo": caminho.read_text(encoding="utf-8"),
+                    "modelo": porteiro_inc.estado_snapshot()
+                    ["arquivos_gravados"].get(arq, {}).get("modelo", "")}
         with trava:
-            ponto.dados.setdefault("paralelo", []).append(ponto_tentativa)
+            ponto.dados["rapido"] = gravados
             ponto.gravar()
 
-    def gravar(mapa):
+    def passada(sufixo, falha_anterior=None):
+        porteiro_inc = incremental.PorteiroIncremental(
+            Path(raiz) / "prototipo" / "rodadas",
+            "construcao-%s%s" % (slug, sufixo), arquivos_alvo)
+        evento = {}
+
+        def ao_fechar(recibo):
+            try:
+                cabeca = cabeca_atual(raiz=raiz, executar=executar)
+            except Exception:
+                cabeca = ""
+            evento["recibo"] = recibo
+            evento["disparo"] = disparo.evento_de_construcao(
+                tarefa, cabeca or "sem-cabeca")
+
+        porteiro_inc.registrar_fechamento(ao_fechar)
+        if ponto is not None and not sufixo:
+            for arq, salvo in (ponto.dados.get("rapido") or {}).items():
+                if arq in arquivos_alvo and not porteiro_inc.ja_gravado(arq):
+                    porteiro_inc.gravar_arquivo(
+                        arq, salvo.get("conteudo", ""),
+                        salvo.get("modelo", ""), 0.0)
+                    resultados_modelo[arq] = {
+                        "resultado": {}, "modelo": salvo.get("modelo", ""),
+                        "conteudo": salvo.get("conteudo", "")}
+        anteriores = None
+        if falha_anterior:
+            anteriores = {arq: resultados_modelo.get(arq, {}).get("conteudo", "")
+                          for arq in arquivos_alvo}
+        rel = medir("construcao_rapida%s" % sufixo, lambda:
+                    rapida.executar_construcao_governanta(
+                        porteiro=porteiro_inc,
+                        tarefas_arquivos={arq: arq for arq in arquivos_alvo},
+                        modelos=nomes_modelos,
+                        invocar_fn=lambda modelo, arq: invocar(
+                            modelo, arq, falha_anterior, anteriores),
+                        orcamento=orcamento, max_arquivos_paralelos=4))
+        persistir_no_ponto(porteiro_inc)
+        return porteiro_inc, rel, evento
+
+    def juncao(porteiro_inc, rel, evento):
+        if teto_estourado:
+            raise ErroGovernanta("parada declarada no teto de custo: %s"
+                                 % teto_estourado["motivo"])
+        if not rel["fechada"]:
+            motivos = "; ".join("%s: %s" % kv for kv in rel["falhas"].items())
+            if rel["corte_por_orcamento"]:
+                motivos = ("corte por orcamento de tempo; " + motivos).strip()
+            return None, ("construcao rapida nao fechou: %s; pendentes: %s"
+                          % (motivos or "sem falha nomeada",
+                             ", ".join(rel["pendentes_apos_execucao"])))
+        mapa = {arq: (porteiro_inc.dir_saida / arq).read_text(encoding="utf-8")
+                for arq in arquivos_alvo}
         validar_caminhos(list(mapa))
         _conferir_segredos(dict(mapa))
         aplicar_arquivos(mapa, raiz=raiz)
-        ok, saida = _conferir_construcao(plano, raiz, executar)
+        ok, saida = medir("testes:juncao", lambda:
+                          _conferir_construcao(plano, raiz, executar))
         if not ok:
             desfazer_arquivos(mapa, raiz=raiz, executar=executar)
-            raise ErroGovernanta("junção reprovada na conferência: " + saida[-1500:])
-        gravar.saida = saida
+            return None, saida
+        return (mapa, saida, evento), ""
 
-    dados = pacote.get("dados") if isinstance(pacote.get("dados"), dict) else {}
-    try:
-        res = paralela.executar_construcao_paralela(
-            arquivos_alvo=arquivos_alvo, arquivos_permitidos=permitidos,
-            modelos=candidatos, chamar_modelo=chamar, testar_arquivo=testar,
-            gravar_porteiro=gravar, salvar_ponto=salvar, medidor=medidor,
-            dificuldade=str(dados.get("dificuldade", "normal")),
-            max_workers=4, tentativas_por_modelo=3)
-    except medido.TetoExcedidoError as exc:
-        raise ErroGovernanta("parada declarada no teto de custo: %s" % exc)
-    if not res["ok"]:
-        falhas = "; ".join(
-            "%s: %s" % (arq, (r["tentativas"][-1]["diagnostico"]
-                               if r["tentativas"] else r.get("erro", "sem tentativa")))
-            for arq, r in res["arquivos"].items() if not r["ok"])
-        return {}, {"construido": [], "testes": "construção paralela reprovada"}, \
-            None, False, "construção paralela reprovada: " + falhas
-    arquivos = {arq: r["conteudo"] for arq, r in res["arquivos"].items()}
+    porteiro_inc, rel, evento = passada("")
+    fechado, falha = juncao(porteiro_inc, rel, evento)
+    if fechado is None and rel["fechada"]:
+        # juncao reprovada: uma passada de reparo com a falha no contexto
+        porteiro_inc, rel, evento = passada("-reparo", falha_anterior=falha)
+        fechado, falha = juncao(porteiro_inc, rel, evento)
+    if fechado is None:
+        return {}, {"construido": [],
+                    "testes": "construcao rapida reprovada",
+                    "custo_medido": medidor.resumo()},             None, False, "construcao rapida reprovada: " + falha[-1500:]
+    mapa, saida, evento = fechado
     construído = []
-    for arq in arquivos:
+    for arq in mapa:
         parcial = resultados_modelo.get(arq, {}).get("resultado", {})
         construído.extend(parcial.get("construido", []))
     resultado = {"construido": construído,
-                 "testes": "junção conferida, tempo total %d ms" % res["elapsed_ms_total"],
-                 "custo_medido": res["custo"]}
+                 "testes": "juncao conferida, construcao rapida em %.3fs"
+                           % rel["duracao_s"],
+                 "custo_medido": medidor.resumo(),
+                 "construcao_rapida": {
+                     "duracao_s": rel["duracao_s"],
+                     "pulados_por_checkpoint": rel["pulados_por_checkpoint"],
+                     "gravados_agora": rel["gravados_agora"],
+                     "evento_fechamento": evento.get("disparo")}}
     modelo = next(iter(resultados_modelo.values()), {}).get("modelo")
-    return arquivos, resultado, modelo, True, getattr(gravar, "saida", "")
+    shutil.rmtree(porteiro_inc.dir_saida, ignore_errors=True)
+    if ponto is not None:
+        with trava:
+            ponto.dados["rapido"] = {}
+            ponto.gravar()
+    return mapa, resultado, modelo, True, saida
 
 
 def _esgotar(ponto, nome):

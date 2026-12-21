@@ -395,3 +395,21 @@ pela mao do dono.
     arquivos que o pacote quer. Interpelacao sobre arvore que o dono trocou
     nao reabre rodada: o ataque refaz cada objecao na arvore vigente (licao
     da rodada 021, escapes E51 e E52).
+30. Pacote que manda o executor usar um arquivo existente traz o contrato dele:
+    quem grava o pacote confere o que o executor recebe, nao so o que o pacote
+    declara. `prototipo/governanta_github.py::montar_mensagens` envia ao modelo o
+    pacote (8000 caracteres), o estado, um trecho do desenho e o plano, nunca o
+    codigo do alvo: o pacote 022 mandou provar E51 e E52 chamando `planejar` e
+    `interpretar_resposta` e o texto enviado (14863 caracteres) trouxe 0 das 5
+    assinaturas procuradas; a Governanta entregou `testes_ok` falso com 0 linhas de
+    veredito (E53). Regras: (a) pacote que pede chamar, importar ou testar codigo
+    existente carrega as assinaturas e um exemplo minimo de uso em `instrucoes`,
+    e o pacote inteiro cabe nos 8000 caracteres enviados; (b) o Claude confere por
+    maquina, antes de gravar, que as assinaturas citadas chegam em
+    `montar_mensagens` e que `planejar` aprova o pacote (regra 29); (c) prova de
+    defeito de formato usa pacote sintetico no formato antigo, nunca o
+    `pacote-muse.json` vigente, que o proprio ramo ja corrigiu; (d) citacao de
+    objecao que nao resolve na arvore (simbolo inexistente, arquivo ausente) nao
+    abre nem fecha disputa: o fato verdadeiro dentro dela e reproduzido por conta
+    propria; (e) ataque que depende de pacote de dependencias externas confere o
+    import antes e declara NAO RODOU, nunca verde (licao da rodada 022, escape E53).

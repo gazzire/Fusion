@@ -847,6 +847,37 @@
       "estado": "estacionada",
       "reproducao": null,
       "dissenso": null
+    },
+    {
+      "numero": 85,
+      "titulo": "E53: pacote 022 pede prova que importa governanta_github.py, mas a Governanta nao envia ao modelo o codigo do alvo",
+      "autor": "Claude",
+      "evidencia": "prototipo/governanta_github.py:330",
+      "descricao": "montar_mensagens envia pacote (8000 caracteres), estado, trecho do desenho e plano; nunca o conteudo de governanta_github.py. O pacote 022 (escrito pelo Claude) mandou escrever prova que chama planejar/interpretar_resposta/pacote_de_engenharia por python3 -I -c. Nenhuma das cinco assinaturas procuradas chega ao modelo (14863 caracteres enviados). A Governanta entregou testes_ok=false, 'got 0' linhas de veredito, e a barreira descartou os arquivos. Causa direta da saida vazia nao reproduzivel (arquivos descartados); a inexequibilidade do pacote e. Regra 27 aplicada ao proprio pacote do Claude. Item R3 do ataque.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 86,
+      "titulo": "Objecoes O1 a O3 do Gemini (interpelacao 018) sobre a entrega da rodada 022",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-018.md:5",
+      "descricao": "O1: prova de E51/E52 falhou (got 0). O2: suite de aceitacao falhou, pacote nao roda limpo. O3: motor travado em aguardando_correcao_muse sem alterar governanta_github.py. Nenhuma se confirma como defeito da arvore: arquivos descartados pela barreira, suite do HEAD verde com portoes instalados, correcao de arquivo existente e do dono (regra 27) e o pacote proibia tocar o arquivo.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-022-claude-ataque.py (itens O2 R4 e O1-O3 evidencia R5, NAO CONFIRMADO; R6 suite 773 OK). A falha da 022 tem causa real, E53, que e do Claude e nao do Gemini.",
+      "dissenso": "Gemini sustenta, na 018, que a entrega reprovada mostra a prova nao rodando limpa e o motor travado. O Claude registra: os fatos do resultado (testes_ok false, got 0) sao verdadeiros, mas os arquivos citados nao existem na arvore, as tres citacoes nao resolvem (simbolo '51', arquivo ESTADO) e a barreira funcionou. Dissenso preservado; a substancia aproveitavel virou E53."
+    },
+    {
+      "numero": 87,
+      "titulo": "Suite do HEAD tem 13 testes vermelhos sem anti-surto e conexao-viva instalados",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/analise-independente-claude-022.md:9",
+      "descricao": "Ambiente, nao codigo: pyproject.toml declara as duas dependencias e ci.yml, claude-ataca.yml, orquestrador.yml e prova-semanal.yml as instalam. Com elas, 773 testes OK. Fora do escopo da semente.",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null,
+      "motivo_estacionamento": "ambiente local sem as dependencias declaradas; nao e escape do FUSION; sem reproducao no CI"
     }
   ]
 }

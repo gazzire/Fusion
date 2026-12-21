@@ -12,6 +12,7 @@ on:
     branches: [semente-001]
     paths:
       - "prototipo/rodadas/resultado-muse-*.json"
+      - "prototipo/rodadas/resultado-governanta-*.json"
   workflow_dispatch:
 
 concurrency:

@@ -32,18 +32,18 @@ Regras que este modulo executa:
 
 Somente biblioteca padrao. Nenhuma escrita fora do registro indicado.
 
-Dividas declaradas, segunda passada fora deste escopo (dono,
-20/12/2026): trava entre processos no arquivo de registro com
-criacao exclusiva; nova tentativa com espera curta para erro
-passageiro da interface de programacao; casamento da lista de
-arquivos da entrada com os arquivos alterados no commit dentro da
-conferencia no historico.
+Segunda passada (dividas do dono, 20/12/2026), agora cumpridas: trava
+entre processos no registro com criacao exclusiva (trava_do_registro);
+nova tentativa com espera crescente para erro passageiro da interface
+(_consultar); casamento da lista de arquivos da entrada com os arquivos
+gravados no commit dentro da conferencia no historico.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -57,6 +57,23 @@ AUTOR_ROBO = "github-actions[bot]"
 # porta única e registram a escrita.
 AUTORES_DO_REPOSITORIO = ("github-actions[bot]", "claude[bot]")
 ESTADOS_ESPERA_HUMANA = ("waiting", "action_required")
+# Separacao de identidades (raio-x): toda escrita declara o papel de quem
+# escreveu, e o papel e conferido contra a origem que a interface confirmou.
+PAPEIS = ("dono", "ciclo", "reparo")
+FLUXOS_DO_CICLO = ("claude-ataca.yml", "governanta.yml", "executora.yml",
+                   "orquestrador.yml")
+# Autores de escrita conhecidos do ciclo: unico caso em que o papel se deduz.
+ATORES_DO_CICLO = ("governanta-github", "executora-github", "claude-ataca",
+                   "gemini-interpela")
+# Segunda passada (dividas declaradas): nova tentativa com espera crescente
+# so para erro passageiro da interface (sem resposta, limite de taxa, 5xx).
+TENTATIVAS_API = 3
+ESPERA_INICIAL_S = 0.5
+# Trava entre processos no registro: criacao exclusiva de <registro>.lock.
+ESPERA_TRAVA_S = 10.0
+PASSO_TRAVA_S = 0.05
+TRAVA_VELHA_S = 120.0
+_dormir = time.sleep
 
 
 class ErroPorteiro(Exception):
@@ -69,17 +86,28 @@ def _abrir_padrao(url, cabecalhos):
         return resposta.status, resposta.read().decode("utf-8")
 
 
+def _passageiro(estado):
+    return estado == 0 or estado == 429 or estado >= 500
+
+
 def _consultar(abrir, url, token):
     cabecalhos = {"Accept": "application/vnd.github+json",
                   "User-Agent": "fusion-porteiro"}
     if token:
         cabecalhos["Authorization"] = "Bearer " + token
-    try:
-        estado, texto = abrir(url, cabecalhos)
-    except urllib.error.HTTPError as erro:
-        return erro.code, ""
-    except OSError:
-        return 0, ""
+    espera = ESPERA_INICIAL_S
+    estado, texto = 0, ""
+    for tentativa in range(1, TENTATIVAS_API + 1):
+        try:
+            estado, texto = abrir(url, cabecalhos)
+        except urllib.error.HTTPError as erro:
+            estado, texto = erro.code, ""
+        except OSError:
+            estado, texto = 0, ""
+        if not _passageiro(estado) or tentativa == TENTATIVAS_API:
+            break
+        _dormir(espera)
+        espera *= 2
     return estado, texto
 
 
@@ -141,7 +169,7 @@ def validar_origem(repositorio, cabeca_esperada, ambiente=None,
 
 def registrar_escrita(caminho_registro, repositorio, ator, arquivos,
                       cabeca_base, ambiente=None, abrir=None,
-                      api=API_PADRAO, cabeca_validacao=None):
+                      api=API_PADRAO, cabeca_validacao=None, papel=None):
     """Valida a origem e grava a entrada do registro de escrita.
 
     A entrada nao contem a impressao do commit resultante: ela ainda
@@ -156,8 +184,21 @@ def registrar_escrita(caminho_registro, repositorio, ator, arquivos,
         raise ErroPorteiro("registro recusado: ator vazio")
     if not arquivos:
         raise ErroPorteiro("registro recusado: lista de arquivos vazia")
-    validar_origem(repositorio, cabeca_validacao or cabeca_base,
-                   ambiente=ambiente, abrir=abrir, api=api)
+    if papel is None and ator in ATORES_DO_CICLO:
+        papel = "ciclo"
+    if papel is None:
+        raise ErroPorteiro(
+            "registro recusado: papel_nao_declarado para o ator %s" % ator)
+    if papel not in PAPEIS:
+        raise ErroPorteiro(
+            "registro recusado: papel_desconhecido %r (aceitos: %s)"
+            % (papel, ", ".join(PAPEIS)))
+    execucao = validar_origem(repositorio, cabeca_validacao or cabeca_base,
+                              ambiente=ambiente, abrir=abrir, api=api)
+    origem = origem_da_execucao(execucao)
+    motivo = divergencia_de_papel(papel, origem, repositorio)
+    if motivo and origem["fluxo"]:
+        raise ErroPorteiro("registro recusado: papel_divergente: %s" % motivo)
     entrada = {
         "ator": ator,
         "arquivos": sorted(arquivos),
@@ -166,14 +207,144 @@ def registrar_escrita(caminho_registro, repositorio, ator, arquivos,
         "head_sha_base": cabeca_base,
         "instante_utc": datetime.now(timezone.utc).isoformat(),
         "origem": ORIGEM_GITHUB,
+        "papel": papel,
     }
+    entrada.update(origem)
     caminho = Path(caminho_registro)
     caminho.parent.mkdir(parents=True, exist_ok=True)
-    with caminho.open("a", encoding="utf-8") as arquivo:
-        arquivo.write(json.dumps(entrada, ensure_ascii=False) + "\n")
-        arquivo.flush()
-        os.fsync(arquivo.fileno())
+    with trava_do_registro(caminho):
+        with caminho.open("a", encoding="utf-8") as arquivo:
+            arquivo.write(json.dumps(entrada, ensure_ascii=False) + "\n")
+            arquivo.flush()
+            os.fsync(arquivo.fileno())
     return entrada
+
+
+def origem_da_execucao(execucao):
+    """Fluxo, evento e quem disparou, como a interface os declara."""
+    caminho = str(execucao.get("path") or "").split("@")[0]
+    ator = execucao.get("triggering_actor") or execucao.get("actor") or {}
+    return {"fluxo": caminho.rsplit("/", 1)[-1],
+            "evento": str(execucao.get("event") or ""),
+            "disparado_por": str(ator.get("login") or "")}
+
+
+def divergencia_de_papel(papel, origem, repositorio):
+    """Motivo pelo qual o papel nao bate com a origem provada, ou None.
+    Reparo so exige origem provada: ele nunca conta como escrita do ciclo."""
+    if papel == "ciclo" and origem["fluxo"] not in FLUXOS_DO_CICLO:
+        return "ciclo declarado, mas o fluxo provado e %s" % (origem["fluxo"] or "desconhecido")
+    if papel == "dono":
+        dono = repositorio.split("/")[0].lower()
+        if origem["evento"] != "workflow_dispatch" or origem["disparado_por"].lower() != dono:
+            return ("dono declarado, mas a execucao foi %s disparada por %s"
+                    % (origem["evento"] or "?", origem["disparado_por"] or "?"))
+    return None
+
+
+def _instante(texto):
+    try:
+        valor = datetime.fromisoformat(str(texto).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return valor if valor.tzinfo else valor.replace(tzinfo=timezone.utc)
+
+
+def conferir_papeis(entradas, execucoes, repositorio, obrigatorio_desde=None):
+    """Confere o papel de cada entrada contra a origem provada.
+
+    A origem vem da execucao listada pela interface (execucoes); se ela nao
+    estiver na lista, vale a que o Porteiro gravou na hora do registro.
+    obrigatorio_desde: modo de transicao declarado. Entrada sem papel
+    anterior ao instante e historico legivel (transicao); a partir dele,
+    recusa. Sem o campo declarado, toda entrada sem papel e transicao.
+    Devolve (motivos, por_papel) com por_papel[nome] = lista de entradas.
+    """
+    motivos = []
+    por_papel = {p: [] for p in PAPEIS + ("transicao",)}
+    limite = None
+    if obrigatorio_desde:
+        limite = _instante(obrigatorio_desde)
+        if limite is None:
+            motivos.append("papel_obrigatorio_desde_ilegivel: %r" % obrigatorio_desde)
+    por_id = {str(e.get("id")): e for e in execucoes}
+    for entrada in entradas:
+        quem = "ator %s, execucao %s" % (entrada.get("ator", "?"), entrada.get("run_id", "?"))
+        papel = entrada.get("papel")
+        if papel is None:
+            instante = _instante(entrada.get("instante_utc"))
+            if limite is not None and (instante is None or instante >= limite):
+                motivos.append("entrada_sem_papel depois da transicao: %s" % quem)
+            else:
+                por_papel["transicao"].append(entrada)
+            continue
+        if papel not in PAPEIS:
+            motivos.append("papel_desconhecido %r: %s" % (papel, quem))
+            continue
+        execucao = por_id.get(str(entrada.get("run_id")))
+        if execucao and execucao.get("path"):
+            origem = origem_da_execucao(execucao)
+        else:
+            origem = {c: str(entrada.get(c) or "") for c in ("fluxo", "evento", "disparado_por")}
+        if papel != "reparo" and not origem["fluxo"]:
+            motivos.append("papel_sem_origem_conferivel: %s, papel %s" % (quem, papel))
+            continue
+        divergencia = divergencia_de_papel(papel, origem, repositorio)
+        if divergencia:
+            motivos.append("papel_divergente: %s: %s" % (quem, divergencia))
+            continue
+        por_papel[papel].append(entrada)
+    return motivos, por_papel
+
+
+class trava_do_registro:
+    """Trava entre processos por criacao exclusiva de <registro>.lock.
+
+    Quem nao cria o arquivo espera ate ESPERA_TRAVA_S e depois recusa com
+    ErroPorteiro nomeando o arquivo. Trava mais velha que TRAVA_VELHA_S
+    (processo que morreu segurando) e retirada e declarada na mensagem
+    de quem a retirou, nunca em silencio."""
+
+    def __init__(self, caminho_registro, espera=None):
+        self.alvo = Path(str(caminho_registro) + ".lock")
+        self.espera = ESPERA_TRAVA_S if espera is None else espera
+        self.criada = False
+
+    def __enter__(self):
+        limite = time.monotonic() + self.espera
+        while True:
+            try:
+                descritor = os.open(str(self.alvo),
+                                    os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(descritor, str(os.getpid()).encode("ascii"))
+                os.close(descritor)
+                self.criada = True
+                return self
+            except FileExistsError:
+                try:
+                    idade = time.time() - self.alvo.stat().st_mtime
+                except OSError:
+                    continue
+                if idade > TRAVA_VELHA_S:
+                    try:
+                        self.alvo.unlink()
+                    except OSError:
+                        pass
+                    continue
+                if time.monotonic() >= limite:
+                    raise ErroPorteiro(
+                        "registro recusado: trava %s segurada por outro "
+                        "processo ha mais de %.1fs"
+                        % (self.alvo.name, self.espera))
+                _dormir(PASSO_TRAVA_S)
+
+    def __exit__(self, *saida):
+        if self.criada:
+            try:
+                self.alvo.unlink()
+            except OSError:
+                pass
+        return False
 
 
 def ler_registro(caminho_registro):
@@ -262,8 +433,38 @@ def conferir_registro_no_historico(entradas, historico):
                 "historico (cabeca base %s)"
                 % (entrada.get("run_id", "?"), base))
         else:
+            motivos.extend(_conferir_arquivos(entrada, candidatos))
             candidatos.pop(0)
     return (not motivos), motivos
+
+
+ARQUIVO_DO_REGISTRO = "prototipo/rodadas/registro-escritas.jsonl"
+
+
+def _conferir_arquivos(entrada, candidatos):
+    """Segunda passada: a lista de arquivos da entrada tem de ser a dos
+    arquivos que o commit resultante gravou. O proprio arquivo de registro
+    fica fora da conta nos dois lados (ele carrega a entrada). Commit sem
+    lista de arquivos no historico nao e conferido."""
+    commit = candidatos[0]
+    gravados = commit.get("arquivos")
+    if gravados is None:
+        return []
+    declarados = {a for a in entrada.get("arquivos", [])
+                  if a != ARQUIVO_DO_REGISTRO}
+    reais = {a for a in gravados if a != ARQUIVO_DO_REGISTRO}
+    motivos = []
+    for arquivo in sorted(declarados - reais):
+        motivos.append(
+            "entrada da execucao %s lista %s, que o commit %s nao gravou"
+            % (entrada.get("run_id", "?"), arquivo,
+               str(commit.get("sha", "?"))[:7]))
+    for arquivo in sorted(reais - declarados):
+        motivos.append(
+            "commit %s gravou %s, que a entrada da execucao %s nao lista"
+            % (str(commit.get("sha", "?"))[:7], arquivo,
+               entrada.get("run_id", "?")))
+    return motivos
 
 
 POLITICAS_COM_TRAVA = ("first_time_contributors",

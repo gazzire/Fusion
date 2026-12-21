@@ -27,7 +27,10 @@ class TestMotor(unittest.TestCase):
         self.assertEqual([r["juiz"] for r in resultado["rodadas"]], ["OK", "OK"])
         self.assertEqual(resultado["conjunto_escondido"], {"casos": 2, "escapes": 0})
         self.assertTrue(all(c["concorda"] for c in resultado["consenso"].values()))
-        self.assertTrue(resultado["pronto_para_o_dono"])
+        # Selo de modo (rodada 002, falha um da rodada 001): papel
+        # simulado fecha em simulado_concluido, nunca em pronto.
+        self.assertEqual(resultado["estado"], "simulado_concluido")
+        self.assertFalse(resultado["pronto_para_o_dono"])
 
     def test_semente_sem_invariantes_nao_parte(self):
         caminho = PROTOTIPO / "sementes" / "semente-de-prova.json"

@@ -1,0 +1,15 @@
+{
+  "tarefa": "proposta-cerebras-fora",
+  "executora": "muse1",
+  "instante": "2026-12-19T01:27:59.714259-03:00",
+  "construido": [
+    {
+      "item": "correcao: Cerebras fora por exigir cartao, reservas Mistral e OpenRouter",
+      "evidencia": "prototipo/rodadas/proposta-segundo-interpelador.md:23"
+    }
+  ],
+  "testes": "sem testes novos: correcao de fato conferido na tela pelo dono",
+  "limites": [
+    "nenhuma chave da Cerebras foi guardada no repositorio"
+  ]
+}

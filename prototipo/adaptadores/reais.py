@@ -12,10 +12,13 @@ Modos:
 import os
 from pathlib import Path
 
-import base
-import claude_api
-import gemini_api
-import muse_estado
+try:
+    from adaptadores import base, claude_api, gemini_api, muse_estado
+except ImportError:  # execucao direta dentro da pasta adaptadores
+    import base
+    import claude_api
+    import gemini_api
+    import muse_estado
 
 
 def credenciais_faltantes() -> list[str]:
@@ -41,10 +44,25 @@ def montar_agentes(modo: str, pasta_rodadas: Path) -> tuple[dict, list[str]]:
         raise base.ErroAdaptador(
             "modo real sem credencial: falta " + "; ".join(faltantes)
         )
-    if modo == "auto" and faltantes:
+    # Trava de preco (falha cinco da rodada 001): papel real pago
+    # sem preco declarado nao monta, porque o teto de custo nao
+    # protege com preco zero.
+    preco_entrada = float(os.environ.get("FUSION_CLAUDE_PRECO_ENTRADA", "0") or 0)
+    preco_saida = float(os.environ.get("FUSION_CLAUDE_PRECO_SAIDA", "0") or 0)
+    sem_preco = preco_entrada == 0 and preco_saida == 0
+    if modo == "real" and sem_preco:
+        raise base.ErroAdaptador(
+            "modo real sem preco declarado do Claude: declare "
+            "FUSION_CLAUDE_PRECO_ENTRADA e FUSION_CLAUDE_PRECO_SAIDA "
+            "antes da rodada real"
+        )
+    if modo == "auto" and (faltantes or sem_preco):
         agentes, _ = montar_agentes("simulado", pasta_rodadas)
+        motivos = list(faltantes)
+        if sem_preco:
+            motivos.append("preco do Claude nao declarado")
         return agentes, [
-            "interligacao real aguardando credencial: falta " + "; ".join(faltantes)
+            "interligacao real aguardando: falta " + "; ".join(motivos)
         ]
     return {
         "claude": claude_api.AgenteClaude(),

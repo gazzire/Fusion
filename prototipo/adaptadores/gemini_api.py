@@ -15,7 +15,10 @@ import json
 import os
 import urllib.request
 
-from base import ErroAdaptador, extrair_json
+try:
+    from adaptadores.base import ErroAdaptador, extrair_json, forma_consenso
+except ImportError:  # execucao direta dentro da pasta adaptadores
+    from base import ErroAdaptador, extrair_json, forma_consenso
 
 MODELO_PADRAO = "gemini-2.5-flash"
 
@@ -41,6 +44,7 @@ def _transporte_real(modelo: str, payload: dict, chave: str) -> dict:
 
 class AgenteGemini:
     nome = "gemini"
+    real = True
 
     def __init__(self, transporte=None, modelo: str | None = None):
         self.chave = os.environ.get("GEMINI_API_KEY", "")
@@ -108,5 +112,4 @@ class AgenteGemini:
             + json.dumps({"construcao": construcao, "revisao": revisao}, ensure_ascii=False)
         )
         resultado = self._chamar(sistema, pedido)
-        resultado.setdefault("concorda", False)
-        return resultado
+        return forma_consenso(resultado)

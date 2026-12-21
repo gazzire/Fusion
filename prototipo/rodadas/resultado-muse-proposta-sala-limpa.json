@@ -1,0 +1,17 @@
+{
+  "executora": "muse1",
+  "instante": "2026-12-19T08:32:00-03:00",
+  "ordem_do_dono": "Planta o metodo da sala limpa no FUSION (2026-12-19)",
+  "proposta": "prototipo/rodadas/proposta-sala-limpa.md:1",
+  "redisparo": "proposta plantada para analise do ciclo; nao altera a construcao da rodada 012 em curso",
+  "resumo": "Metodo da sala limpa para engenharia reversa da ideia: semente declara referencia e licenca; lado observador escreve especificacao funcional com palavras proprias a partir do comportamento publico; executora constroi do zero somente da especificacao; ataques ganham item de originalidade com reproducao; linhas vermelhas permanentes contra quebra de protecao, codigo vazado, copia de marca ou visual e descompilacao proibida por licenca. Pedido ao ciclo: analisar, atacar as brechas e, havendo consenso, transformar em regra permanente de toda semente que nascer de referencia.",
+  "tarefa": "proposta-sala-limpa",
+  "tipo": "proposta_para_analise_do_ciclo",
+  "construido": [
+    {
+      "item": "proposta do metodo da sala limpa plantada para analise do ciclo",
+      "evidencia": "prototipo/rodadas/proposta-sala-limpa.md:3"
+    }
+  ],
+  "reparo_citacao": "resultado sem itens de construido reprovava a conferencia de testes do GitHub; itens adicionados com evidencia na linha da proposta"
+}

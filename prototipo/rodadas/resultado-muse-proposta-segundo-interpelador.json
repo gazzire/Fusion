@@ -1,0 +1,16 @@
+{
+  "tarefa": "proposta-segundo-interpelador",
+  "executora": "muse1",
+  "instante": "2026-12-19T01:18:54.210675-03:00",
+  "construido": [
+    {
+      "item": "proposta do segundo interpelador gratuito Groq para analise do ciclo",
+      "evidencia": "prototipo/rodadas/proposta-segundo-interpelador.md:1"
+    }
+  ],
+  "testes": "sem testes novos: proposta para analise; chave GROQ_API_KEY guardada pelo dono",
+  "limites": [
+    "a construcao depende do consenso do ciclo",
+    "custo zero declarado: limite gratuito vira ausencia declarada"
+  ]
+}

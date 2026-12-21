@@ -1,5 +1,6 @@
 import ast
 import hashlib
+import sys
 from pathlib import Path
 
 
@@ -35,10 +36,70 @@ def _collect_symbols(tree: ast.Module) -> dict[str, list[ast.AST]]:
     return symbols
 
 
+_POSICAO_E_RUIDO = ("lineno", "col_offset", "end_lineno", "end_col_offset",
+                    "type_comment", "type_ignores")
+
+
+def _canonical_ast_serialization(node: ast.AST) -> str:
+    """E28: serializacao propria do no, no formato gravado na prova da rodada 021:
+    percurso por ast.iter_fields com os campos em ordem alfabetica, sem posicao
+    (linha e coluna), sem campo None nem lista vazia, texto entre aspas com escape.
+    Nao usa ast.dump, cuja forma de escrita muda entre versoes do Python."""
+    def serialize(n):
+        if isinstance(n, ast.AST):
+            partes = [n.__class__.__name__]
+            for nome, valor in sorted(ast.iter_fields(n), key=lambda campo: campo[0]):
+                if valor is None:
+                    continue
+                if isinstance(valor, list) and len(valor) == 0:
+                    continue
+                if nome in _POSICAO_E_RUIDO:
+                    continue
+                texto = serialize(valor)
+                if texto:
+                    partes.append(f"{nome}={texto}")
+            return "(" + ",".join(partes) + ")"
+        if isinstance(n, list):
+            return "[" + ",".join(serialize(item) for item in n) + "]"
+        if isinstance(n, str):
+            escapado = n.replace("\\", "\\\\").replace('"', '\\"')
+            return f'"{escapado}"'
+        if isinstance(n, bool):
+            return "True" if n else "False"
+        if isinstance(n, (int, float, complex)):
+            return repr(n)
+        if n is None:
+            return "None"
+        return repr(n)
+
+    return serialize(node)
+
+
 def _canonical_ast_sha256(node: ast.AST) -> str:
-    """Normalização estável entre versões do Python (AST sem atributos de linha/coluna)."""
-    dumped = ast.dump(node, include_attributes=False)
+    return hashlib.sha256(_canonical_ast_serialization(node).encode("utf-8")).hexdigest()
+
+
+def _legacy_ast_dump_sha256(node: ast.AST) -> str:
+    """Impressao antiga (ast.dump, forma do 3.12). So para o modo duplo legado:
+    evidencia gravada antes do E28 continua aceita, marcada para recalibrar."""
+    if sys.version_info >= (3, 13):
+        dumped = ast.dump(node, include_attributes=False, show_empty=True)
+    else:
+        dumped = ast.dump(node, include_attributes=False)
     return hashlib.sha256(dumped.encode("utf-8")).hexdigest()
+
+
+def collect_symbols(caminho) -> dict[str, list[tuple[int, str]]]:
+    """E29: o coletor unico. Recebe o caminho (texto ou objeto de caminho) e devolve
+    {simbolo: [(linha, impressao), ...]}. Simbolo repetido devolve todas as linhas,
+    para a recusa por ambiguidade nomear onde estao. Biblioteca e disputas chamam
+    esta funcao; nenhuma delas coleta por conta propria."""
+    arquivo = Path(caminho)
+    arvore = ast.parse(arquivo.read_text(encoding="utf-8"), filename=str(arquivo))
+    return {
+        nome: [(no.lineno, _canonical_ast_sha256(no)) for no in nos]
+        for nome, nos in _collect_symbols(arvore).items()
+    }
 
 
 def verify_evidence(
@@ -82,6 +143,13 @@ def verify_evidence(
             True,
             f"OK (LEGADO linha {legacy_line}): {file_path.name}::{symbol} "
             f"[hash novo={actual_sha[:12]}..., atualizar calibragem]",
+        )
+
+    if expected_sha256 == _legacy_ast_dump_sha256(node):
+        return (
+            True,
+            f"OK (LEGADO impressao antiga): {file_path.name}::{symbol} "
+            f"[hash novo={actual_sha[:12]}..., recalibrar a evidencia]",
         )
 
     return (

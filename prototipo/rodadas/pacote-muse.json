@@ -1,0 +1,40 @@
+{
+ "tarefa": "rodada-022-provas-de-aceitacao-e51-e52-so-arquivos-novos",
+ "instrucoes": "Escreva SOMENTE dois arquivos novos: provas/aceitacao_e51_e52.py e testes/test_aceitacao_e51_e52.py. Proibido tocar qualquer arquivo existente (prototipo/, kernel/, testes/ existentes, .github/, prototipo/rodadas/). A prova importa prototipo/governanta_github.py por subprocesso 'python3 -I -c' com sys.path explicito, sem rede e sem stub do codigo atacado (regras 22 e 25), e imprime 'CONFIRMADO | E<n> | <causa>' ou 'NAO CONFIRMADO | E<n>' por escape, saindo 1 se algum se confirmar. O arquivo de testes define test_aceitacao_E51 e test_aceitacao_E52 (unittest): cada um roda a prova por subprocesso 'python3 -I' e afirma que ela imprimiu exatamente uma linha de veredito para o seu escape (CONFIRMADO ou NAO CONFIRMADO) e nenhuma linha NAO RODOU; nao afirmam qual dos dois, para nao ficarem vermelhos quando o dono corrigir (a correcao e do dono: arquivo existente, regra 27). Resultado: tarefa igual a deste pacote; construido cita provas/aceitacao_e51_e52.py:<linha>; testes_ok so com a suite inteira verde.",
+ "dados": {
+  "por_que_mudou": "Rodada 021 do Claude (contador 17): a arvore da entrada do dono (5c5fdda) tem 674 testes verdes e as provas E26-E30 e E47-E50 dao NAO CONFIRMADO. O ataque achou E51 e E52 em prototipo/governanta_github.py. O pacote 021 antigo usava dados.escapes_a_provar e dados.escopo_positivo, que a Governanta nao le (E51); este pacote usa dados.escapes e dados.plano.",
+  "escapes": {
+   "E51": "prototipo/governanta_github.py::pacote_de_engenharia le dados.escapes e dados.plano e ignora dados.escapes_a_provar e dados.escopo_positivo: um pacote no formato do 021 vira plano=None (recusa pacote_sem_tarefa) e a Governanta nao constroi.",
+   "E52": "prototipo/governanta_github.py::interpretar_resposta confere so o escopo derivado do plano (prototipo/engenharia_plano.py::escopo_do_plano), nao dados.escopo_positivo.arquivos do pacote: pacote com escopo_positivo ['provas/so_isto.py'] e plano largo aceita escrita em prototipo/juiz.py."
+  },
+  "plano": {
+   "tarefas": [
+    {
+     "id": "t1",
+     "descricao": "Gravar a prova de E51 e E52 contra a arvore atual (so arquivos novos)",
+     "arquivos": [
+      "provas/aceitacao_e51_e52.py"
+     ],
+     "simbolos": [
+      "prototipo/governanta_github.py::pacote_de_engenharia",
+      "prototipo/governanta_github.py::interpretar_resposta"
+     ]
+    }
+   ],
+   "arquivo_testes": "testes/test_aceitacao_e51_e52.py",
+   "invariantes": [
+    "escreve somente arquivos novos",
+    "nunca altera fluxos nem kernel/porteiro.py",
+    "a prova reproduz a falha ponta a ponta contra o codigo real"
+   ],
+   "limites": [
+    "a correcao de E51 e E52 e do dono (arquivo existente, regra 27)"
+   ]
+  },
+  "tambem_do_dono": [
+   "E51: prototipo/governanta_github.py::pacote_de_engenharia aceitar dados.escapes_a_provar e dados.escopo_positivo, ou recusar o pacote com mensagem que nomeie o campo desconhecido",
+   "E52: prototipo/governanta_github.py::main passar dados.escopo_positivo.arquivos (e nao so o plano) a interpretar_resposta, e recusar plano cujo arquivo esteja fora dele",
+   "E43 e demais itens do dono ja fechados na entrada: nada a refazer"
+  ]
+ }
+}

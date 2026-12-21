@@ -1,0 +1,15 @@
+{
+  "tarefa": "proposta-resiliencia",
+  "executora": "muse1",
+  "instante": "2026-12-18T23:57:46.729707-03:00",
+  "construido": [
+    {
+      "item": "proposta de resiliencia para analise do ciclo",
+      "evidencia": "prototipo/rodadas/proposta-resiliencia.md:1"
+    }
+  ],
+  "testes": "sem testes novos: proposta para analise, construcao apos o ataque",
+  "limites": [
+    "a analise e do ciclo: Claude ataca, Gemini interpela, Sentinela julga"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "tarefa": "proposta-biblioteca-publica",
+  "executora": "muse1",
+  "instante": "2026-12-19T00:19:21.283237-03:00",
+  "construido": [
+    {
+      "item": "proposta da biblioteca publica repartida para analise do ciclo",
+      "evidencia": "prototipo/rodadas/proposta-biblioteca-publica.md:1"
+    }
+  ],
+  "testes": "sem testes novos: proposta para analise; construcao apos consenso do ciclo",
+  "limites": [
+    "a decisao e do ciclo: consenso constroi, divergencia com reproducao reabre"
+  ]
+}

@@ -2,7 +2,7 @@ name: FUSION Cão de Guarda
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "3-58/5 * * * *"
   workflow_dispatch:
 
 permissions:

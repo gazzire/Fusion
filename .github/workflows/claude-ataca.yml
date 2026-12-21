@@ -48,19 +48,19 @@ jobs:
         run: |
           if [ "$FORCAR_ATAQUE" = "true" ]; then
             echo "atacar=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only HEAD^ HEAD | grep -q '^prototipo/rodadas/resultado-muse-.*\.json$'; then
+          elif git diff --name-only HEAD^ HEAD | grep -Eq '^prototipo/rodadas/resultado-(muse|governanta)-.*\.json$'; then
             echo "atacar=true" >> "$GITHUB_OUTPUT"
           else
             echo "atacar=false" >> "$GITHUB_OUTPUT"
           fi
-  julgar:
+  # Caminho serial antigo: mantido com o teto de 150 min como baseline da prova de paridade.
+  # O teto so cai depois de 3 passagens com paridade provada por evolve/compare_etapa2.py.
+  julgar_serial:
     needs: guarda
+    if: needs.guarda.outputs.atacar == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
-      - name: Sem pacote de rodada neste pedido de fusao
-        if: needs.guarda.outputs.atacar != 'true'
-        run: echo "Nenhum resultado de rodada neste pedido de fusao. Julgamento de rodada nao se aplica."
       - uses: actions/checkout@v4
         if: needs.guarda.outputs.atacar == 'true'
         with:
@@ -77,32 +77,218 @@ jobs:
         if: needs.guarda.outputs.atacar == 'true'
         with:
           python-version: "3.12"
-      - name: Testes e reproducoes
+      - name: Testes unitarios
         if: needs.guarda.outputs.atacar == 'true'
         env:
           FUSION_SENTINELA: ${{ github.workspace }}/sentinela
+        run: python -m unittest discover -s testes
+      - name: Reproducoes dos ataques, em serie, com tempo medido
+        if: always() && needs.guarda.outputs.atacar == 'true'
+        env:
+          FUSION_SENTINELA: ${{ github.workspace }}/sentinela
+          CABECA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          python -m unittest discover -s testes
-          python -I prototipo/rodadas/rodada-002-claude-ataque.py
-          python -I prototipo/rodadas/rodada-003-claude-ataque.py
-          python -I prototipo/rodadas/rodada-004-claude-ataque.py
-          python -I prototipo/rodadas/rodada-005-claude-ataque.py
-          python -I prototipo/rodadas/rodada-006-claude-ataque.py
-          python -I prototipo/rodadas/rodada-007-claude-ataque.py
-          python -I prototipo/rodadas/rodada-008-claude-ataque.py
-          python -I prototipo/rodadas/rodada-009-claude-ataque.py
-          python -I prototipo/rodadas/rodada-010-claude-ataque.py
-          python -I prototipo/rodadas/rodada-011-claude-ataque.py
-          python -I prototipo/rodadas/rodada-012-claude-ataque.py
-          python -I prototipo/rodadas/rodada-013-claude-ataque.py
-          python -I prototipo/rodadas/rodada-014-claude-ataque.py
-          python -I prototipo/rodadas/rodada-015-claude-ataque.py
-          python -I prototipo/rodadas/rodada-016-claude-ataque.py
+          python - <<'PY'
+          import json, os, subprocess, sys, time
+          ataques = {}
+          for n in range(2, 17):
+              num = f"{n:03d}"
+              t0 = time.monotonic()
+              r = subprocess.run([sys.executable, "-I", f"prototipo/rodadas/rodada-{num}-claude-ataque.py"])
+              ms = int((time.monotonic() - t0) * 1000)
+              ataques[num] = {"veredito": "ok" if r.returncode == 0 else "falha",
+                              "falhas_confirmadas": [] if r.returncode == 0 else [f"saida_{r.returncode}"],
+                              "elapsed_ms": ms}
+          open("relatorio-serial.json", "w", encoding="utf-8").write(
+              json.dumps({"build_id": os.environ["CABECA"], "ataques": ataques}, indent=2, sort_keys=True))
+          sys.exit(0 if all(a["veredito"] == "ok" for a in ataques.values()) else 1)
+          PY
+      - name: Publicar o relatorio serial
+        if: always() && needs.guarda.outputs.atacar == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-serial
+          path: relatorio-serial.json
+          if-no-files-found: warn
       - name: Prova de zero cartao do Porteiro
         if: always() && needs.guarda.outputs.atacar == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python prototipo/prova_zero_cartao.py
+
+  julgar_base:
+    needs: guarda
+    if: needs.guarda.outputs.atacar == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Baixar a Sentinela fixada, somente leitura
+        uses: actions/checkout@v4
+        with:
+          repository: gazzire/auditoria-sentinela
+          ref: c143fe7a5218dae7ecba7943617f8678d93538e2
+          path: sentinela
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Testes unitarios
+        env:
+          FUSION_SENTINELA: ${{ github.workspace }}/sentinela
+        run: python -m unittest discover -s testes
+      - name: Prova de zero cartao do Porteiro
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python prototipo/prova_zero_cartao.py
+      - name: Produzir a preparacao compartilhada, uma unica vez
+        env:
+          CABECA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p preparacao_arquivos
+          python - <<'PY'
+          import hashlib, json, pathlib
+          itens = {}
+          for raiz in ("prototipo", "testes", "evolve"):
+              for f in sorted(pathlib.Path(raiz).rglob("*.py")):
+                  itens[f.as_posix()] = hashlib.sha256(f.read_bytes()).hexdigest()
+          pathlib.Path("preparacao_arquivos/manifesto.json").write_text(
+              json.dumps(itens, indent=2, sort_keys=True), encoding="utf-8")
+          PY
+          python prototipo/preparar_cache_juiz.py preparar "$CABECA" preparacao preparacao_arquivos
+      - name: Publicar a preparacao (nunca veredito)
+        uses: actions/upload-artifact@v4
+        with:
+          name: preparacao-juiz
+          path: preparacao
+          if-no-files-found: error
+
+  julgar_ataques:
+    needs: [guarda, julgar_base]
+    if: needs.guarda.outputs.atacar == 'true' && needs.julgar_base.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        ataque: ["002", "003", "004", "005", "006", "007", "008", "009", "010", "011", "012", "013", "014", "015", "016"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Baixar a Sentinela fixada, somente leitura
+        uses: actions/checkout@v4
+        with:
+          repository: gazzire/auditoria-sentinela
+          ref: c143fe7a5218dae7ecba7943617f8678d93538e2
+          path: sentinela
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: preparacao-juiz
+          path: preparacao
+      - name: Restaurar a preparacao em modo de leitura
+        env:
+          CABECA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python prototipo/preparar_cache_juiz.py restaurar "$CABECA" preparacao
+          chmod -R a-w preparacao
+      - name: Reproduzir o ataque e medir o tempo
+        env:
+          FUSION_SENTINELA: ${{ github.workspace }}/sentinela
+          ATAQUE: ${{ matrix.ataque }}
+        run: |
+          python - <<'PY'
+          import datetime, json, os, subprocess, sys, time
+          num = os.environ["ATAQUE"]
+          inicio = datetime.datetime.now(datetime.timezone.utc)
+          t0 = time.monotonic()
+          r = subprocess.run([sys.executable, "-I", f"prototipo/rodadas/rodada-{num}-claude-ataque.py"])
+          seg = time.monotonic() - t0
+          fim = datetime.datetime.now(datetime.timezone.utc)
+          ok = r.returncode == 0
+          json.dump({"ataque": num, "veredito": "ok" if ok else "falha",
+                     "falhas_confirmadas": [] if ok else [f"saida_{r.returncode}"],
+                     "inicio": inicio.isoformat(), "fim": fim.isoformat(),
+                     "segundos": round(seg, 3), "elapsed_ms": int(seg * 1000)},
+                    open(f"medicao-{num}.json", "w", encoding="utf-8"), sort_keys=True)
+          sys.exit(0 if ok else 1)
+          PY
+      - name: Publicar a medicao do ataque
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medicao-${{ matrix.ataque }}
+          path: medicao-${{ matrix.ataque }}.json
+          if-no-files-found: warn
+
+  # Agregador: nome exato "julgar", consumido por claude-ataca em needs.julgar.result.
+  # Teto de 150 min mantido nesta etapa; desce para 45 so depois da paridade provada
+  # em 3 passagens com evolve/compare_etapa2.py.
+  julgar:
+    needs: [guarda, julgar_serial, julgar_base, julgar_ataques]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Sem pacote de rodada neste pedido de fusao
+        if: needs.guarda.outputs.atacar != 'true'
+        run: echo "Nenhum resultado de rodada neste pedido de fusao. Julgamento de rodada nao se aplica."
+      - uses: actions/checkout@v4
+        if: needs.guarda.outputs.atacar == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        if: needs.guarda.outputs.atacar == 'true'
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        if: always() && needs.guarda.outputs.atacar == 'true'
+        continue-on-error: true
+        with:
+          pattern: "{medicao-*,relatorio-serial}"
+          path: medicoes
+      - name: Juntar as medicoes e fechar o veredito
+        if: always() && needs.guarda.outputs.atacar == 'true'
+        env:
+          CABECA: ${{ github.event.pull_request.head.sha || github.sha }}
+          R_SERIAL: ${{ needs.julgar_serial.result }}
+          R_BASE: ${{ needs.julgar_base.result }}
+          R_ATAQUES: ${{ needs.julgar_ataques.result }}
+        run: |
+          python - <<'PY'
+          import glob, json, os, sys
+          ataques = {}
+          for f in sorted(glob.glob("medicoes/medicao-*/medicao-*.json")):
+              m = json.load(open(f, encoding="utf-8"))
+              ataques[m["ataque"]] = {k: m[k] for k in ("veredito", "falhas_confirmadas", "elapsed_ms")}
+          json.dump({"build_id": os.environ["CABECA"], "ataques": ataques},
+                    open("relatorio-paralelo.json", "w", encoding="utf-8"), indent=2, sort_keys=True)
+          esperados = [f"{n:03d}" for n in range(2, 17)]
+          falta = [a for a in esperados if a not in ataques]
+          ruins = [a for a, v in ataques.items() if v["veredito"] != "ok"]
+          resultados = {k: os.environ[k] for k in ("R_SERIAL", "R_BASE", "R_ATAQUES")}
+          print("resultados:", resultados, "sem medicao:", falta, "falhas:", ruins)
+          ok = all(v == "success" for v in resultados.values()) and not falta and not ruins
+          sys.exit(0 if ok else 1)
+          PY
+      - name: Publicar o relatorio paralelo
+        if: always() && needs.guarda.outputs.atacar == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-paralelo
+          path: relatorio-paralelo.json
+          if-no-files-found: warn
+      - name: Paridade com o serial (informativo, nao decide)
+        if: always() && needs.guarda.outputs.atacar == 'true'
+        continue-on-error: true
+        run: python evolve/compare_etapa2.py medicoes/relatorio-serial/relatorio-serial.json relatorio-paralelo.json
 
   gemini-interpela:
     needs: [guarda]
@@ -167,7 +353,8 @@ jobs:
             a semente em prototipo/sementes/semente-001-fusion.json, o
             estado em prototipo/rodadas/estado.json, o diario em
             prototipo/rodadas/diario.jsonl, o resultado mais recente da
-            Muse em prototipo/rodadas/resultado-muse-*.json e a
+            Muse ou da Governanta em prototipo/rodadas/resultado-muse-*.json ou
+            prototipo/rodadas/resultado-governanta-*.json e a
             interpelacao mais recente do Gemini em
             prototipo/rodadas/interpelacao-gemini-*.md. Enfrente cada
             objecao do Gemini no seu ataque: confirme com reproducao

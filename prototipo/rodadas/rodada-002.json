@@ -1,0 +1,26 @@
+{
+ "numero": 2,
+ "escapes": 0,
+ "juiz": "OK",
+ "ataques": {
+  "claude": {
+   "reproducao": null,
+   "declaracao": "nenhuma falha encontrada"
+  },
+  "gemini": {
+   "reproducao": null,
+   "declaracao": "nenhuma falha encontrada"
+  },
+  "muse": {
+   "reproducao": null,
+   "declaracao": "nenhuma falha encontrada"
+  }
+ },
+ "uso": {
+  "tokens_entrada": 0,
+  "tokens_saida": 0,
+  "custo_usd": 0.0,
+  "chamadas": 0,
+  "tokens": 0
+ }
+}

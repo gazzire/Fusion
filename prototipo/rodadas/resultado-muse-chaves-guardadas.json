@@ -1,0 +1,15 @@
+{
+  "tarefa": "proposta-chaves-guardadas",
+  "executora": "muse1",
+  "instante": "2026-12-19T01:40:29.337702-03:00",
+  "construido": [
+    {
+      "item": "registro das cinco chaves guardadas pelo dono",
+      "evidencia": "prototipo/rodadas/proposta-segundo-interpelador.md:29"
+    }
+  ],
+  "testes": "sem testes novos: registro de fato conferido na tela do dono",
+  "limites": [
+    "valores nunca vistos pela Muse"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "tarefa": "biblioteca-emprestimo",
+  "executora": "muse1",
+  "instante": "2026-12-19T00:37:59.830999-03:00",
+  "construido": [
+    {
+      "item": "biblioteca de skills com emprestimo e devolucao",
+      "evidencia": "prototipo/biblioteca.py:1"
+    },
+    {
+      "item": "testes da biblioteca",
+      "evidencia": "testes/test_biblioteca.py:1"
+    },
+    {
+      "item": "regra da biblioteca no desenho oficial",
+      "evidencia": "FUSION-DESENHO-OFICIAL.md:1"
+    }
+  ],
+  "testes": "6 testes novos da biblioteca verdes na construcao local; suite completa roda no juiz",
+  "limites": [
+    "a ligacao com o indice multidisciplinar de 593 fichas foi provada fora do repositorio; o indice publico entra com a proposta da biblioteca publica, em analise do ciclo"
+  ]
+}

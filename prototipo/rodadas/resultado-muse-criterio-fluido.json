@@ -1,0 +1,15 @@
+{
+  "tarefa": "proposta-criterio-fluido-sem-entraves",
+  "executora": "muse1",
+  "instante": "2026-12-19T00:57:37.206298-03:00",
+  "construido": [
+    {
+      "item": "criterio do dono: processo fluido limpo sem entraves, corte por veredito do ciclo",
+      "evidencia": "prototipo/rodadas/proposta-aperfeicoamento.md:1"
+    }
+  ],
+  "testes": "sem testes novos: criterio para analise do ciclo",
+  "limites": [
+    "o corte exige reproducao registrada"
+  ]
+}

@@ -2,9 +2,10 @@
   "avisos": [
     "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
   ],
-  "cabeca_base_zero_cartao": "73d397a62c36f40f5dbe51aec01dd8d2c09eabb4",
+  "cabeca_base_zero_cartao": "07144dc25f55899fd88d98708bdfa33d3bb5ce51",
   "estado": "aguardando_correcao_muse",
-  "motivo_parada": "rodada 021 do Claude (contador 17): 2 escapes confirmados, E51 (pacote no formato do 021 nao vira plano na Governanta) e E52 (escopo do pacote nao e o escopo aplicado), em prototipo/governanta_github.py; correcao e do dono (arquivo existente, regra 27). Pacote rodada-022 grava so as provas, em arquivos novos. Objecoes O1 a O3 do Gemini (016) nao confirmadas na arvore nova.",
+  "motivo_parada": "rodada 022 do Claude (contador 18): 3 escapes confirmados. E51 e E52 persistem em prototipo/governanta_github.py (correcao e do dono, regra 27). E53 e do pacote 022 do Claude: montar_mensagens nao envia o codigo do alvo e a Governanta entregou testes_ok falso com 0 linhas de veredito. Pacote 023 traz o contrato de API e grava so arquivos novos. Objecoes O1 a O3 do Gemini (018) nao confirmadas como defeito da arvore; dissenso preservado (disputa 86).",
+  "papel_obrigatorio_desde": "2026-12-21T01:56:53.392024+00:00",
   "reapreciacoes": [
     {
       "escapes_confirmados": [
@@ -57,16 +58,15 @@
       "numero": 16
     }
   ],
-  "rodadas": 17,
+  "rodadas": 18,
   "rodadas_limpas_seguidas": 0,
   "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
-  "tarefa_muse": "rodada-022-provas-de-aceitacao-e51-e52-so-arquivos-novos",
+  "tarefa_muse": "rodada-023-provas-e51-e52-com-contrato-de-api-so-arquivos-novos",
   "ultima_rodada": {
     "conjunto_escondido": "nao rodado: construcao reprovada",
-    "escapes": 2,
+    "escapes": 3,
     "juiz": "pendente (CI julga no push)",
     "limpa": false,
-    "numero": 17
-  },
-  "papel_obrigatorio_desde": "2026-12-21T01:56:53.392024+00:00"
+    "numero": 18
+  }
 }

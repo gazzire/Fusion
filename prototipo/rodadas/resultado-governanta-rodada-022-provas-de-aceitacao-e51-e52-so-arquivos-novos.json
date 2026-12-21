@@ -1,0 +1,49 @@
+{
+  "construido": [],
+  "testes": "construção paralela reprovada",
+  "plano": {
+    "aprovado": true,
+    "recusas": [],
+    "arquivos": [
+      "provas/aceitacao_e51_e52.py",
+      "testes/test_aceitacao_e51_e52.py"
+    ],
+    "fichas": [],
+    "lacunas": [
+      {
+        "problema": "Escreva SOMENTE dois arquivos novos: provas/aceitacao_e51_e52.py e testes/test_aceitacao_e51_e52.py. Proibido tocar qualquer arquivo existente (prototipo/, kernel/, testes/ existentes, .github/, prototipo/rodadas/). A prova importa prototipo/governanta_github.py por subprocesso 'python3 -I -c' com sys.path explicito, sem rede e sem stub do codigo atacado (regras 22 e 25), e imprime 'CONFIRMADO | E<n> | <causa>' ou 'NAO CONFIRMADO | E<n>' por escape, saindo 1 se algum se confirmar. O arquivo de testes define test_aceitacao_E51 e test_aceitacao_E52 (unittest): cada um roda a prova por subprocesso 'python3 -I' e afirma que ela imprimiu exatamente uma linha de veredito para o seu escape (CONFIRMADO ou NAO CONFIRMADO) e nenhuma linha NAO RODOU; nao afirmam qual dos dois, para nao ficarem vermelhos quando o dono corrigir (a correcao e do dono: arquivo existente, regra 27). Resultado: tarefa igual a deste pacote; construido cita provas/aceitacao_e51_e52.py:<linha>; testes_ok so com a suite inteira verde.",
+        "motivo": "nenhuma_ficha_cobre"
+      }
+    ],
+    "testes_aceitacao": [
+      "test_aceitacao_E51",
+      "test_aceitacao_E52"
+    ]
+  },
+  "orcamento": {
+    "estado_medicao": "medicao_ausente",
+    "motivo": "nenhuma declaração de medição na rodada",
+    "fichas_entrada": null,
+    "fichas_saida": null,
+    "fichas_total": null,
+    "chamadas": null,
+    "tempo_segundos": null,
+    "custo_usd": null,
+    "fontes": [],
+    "declaracoes": 0,
+    "ausentes": 0
+  },
+  "tempo_por_etapa": [
+    [],
+    [],
+    [],
+    []
+  ],
+  "alertas_de_medicao": [],
+  "tarefa": "rodada-022-provas-de-aceitacao-e51-e52-so-arquivos-novos",
+  "gravado_em": "2026-12-21T19:18:20.158349+00:00",
+  "governanta": "governanta-github",
+  "modelo": null,
+  "testes_ok": false,
+  "saida_testes": " 44, in _checar\n    self.assertEqual(len(v), 1, f\"Esperava exatamente 1 linha de veredito para {escape}, got {len(v)}\")\nAssertionError: 0 != 1 : Esperava exatamente 1 linha de veredito para E51, got 0\n\n======================================================================\nFAIL: test_aceitacao_E52 (testes.test_aceitacao_e51_e52.TestAceitacaoE51E52.test_aceitacao_E52)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/runner/work/fusion/fusion/testes/test_aceitacao_e51_e52.py\", line 52, in test_aceitacao_E52\n    self._checar(\"E52\")\n  File \"/home/runner/work/fusion/fusion/testes/test_aceitacao_e51_e52.py\", line 44, in _checar\n    self.assertEqual(len(v), 1, f\"Esperava exatamente 1 linha de veredito para {escape}, got {len(v)}\")\nAssertionError: 0 != 1 : Esperava exatamente 1 linha de veredito para E52, got 0\n\n----------------------------------------------------------------------\nRan 2 tests in 0.018s\n\nFAILED (failures=2)\n"
+}

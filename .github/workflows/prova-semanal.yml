@@ -31,6 +31,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Instalar os dois portões publicados
+        run: python -m pip install anti-surto==1.0.0 conexao-viva==1.0.0
       - name: Gerar a prova contra o codigo real
         id: gerar
         continue-on-error: true

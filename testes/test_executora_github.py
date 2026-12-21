@@ -160,7 +160,7 @@ class RegistroPorteiro(unittest.TestCase):
                 raiz=raiz, executar=executar_falso_ok)
             resultado = json.loads(
                 (raiz / caminho).read_text(encoding="utf-8"))
-            self.assertEqual(resultado["executora"], "executora-github")
+            self.assertEqual(resultado["governanta"], "governanta-github")
             entradas = porteiro.ler_registro(raiz / executora.REGISTRO)
             self.assertEqual(len(entradas), 1)
             self.assertEqual(entradas[0]["head_sha_base"], CABECA)

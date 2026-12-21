@@ -99,7 +99,7 @@ class Registro(unittest.TestCase):
             entrada = porteiro.registrar_escrita(
                 caminho, REPO, "executor",
                 ["prototipo/rodadas/resultado.json"], CABECA,
-                ambiente=ambiente_valido(), abrir=abrir)
+                ambiente=ambiente_valido(), abrir=abrir, papel="ciclo")
             self.assertEqual(entrada["origem"], "github_actions")
             self.assertEqual(entrada["head_sha_base"], CABECA)
             # A entrada nao declara a impressao do proprio commit.
@@ -114,7 +114,7 @@ class Registro(unittest.TestCase):
             with self.assertRaises(porteiro.ErroPorteiro):
                 porteiro.registrar_escrita(
                     caminho, REPO, "executor", ["x.py"], CABECA,
-                    ambiente={}, abrir=abrir_com({}))
+                    ambiente={}, abrir=abrir_com({}), papel="ciclo")
             self.assertEqual(porteiro.ler_registro(caminho), [])
 
     def test_registro_recusa_ator_ou_arquivos_vazios(self):
@@ -124,11 +124,11 @@ class Registro(unittest.TestCase):
             with self.assertRaises(porteiro.ErroPorteiro):
                 porteiro.registrar_escrita(
                     caminho, REPO, "", ["x.py"], CABECA,
-                    ambiente=ambiente_valido(), abrir=abrir)
+                    ambiente=ambiente_valido(), abrir=abrir, papel="ciclo")
             with self.assertRaises(porteiro.ErroPorteiro):
                 porteiro.registrar_escrita(
                     caminho, REPO, "executor", [], CABECA,
-                    ambiente=ambiente_valido(), abrir=abrir)
+                    ambiente=ambiente_valido(), abrir=abrir, papel="ciclo")
             self.assertEqual(porteiro.ler_registro(caminho), [])
 
     def test_ler_registro_linha_truncada_aponta_numero_da_linha(self):

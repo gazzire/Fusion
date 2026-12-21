@@ -380,3 +380,18 @@ pela mao do dono.
     nao a ultima base julgada (regra 26 repetida: o PR 22 devolveu `bb61916`), e
     o comando do dono e `git checkout <base> -- <arquivos>` por hash (licao da
     rodada 020, escapes E45 a E50).
+29. O pacote e o executor falam o mesmo formato, provado ponta a ponta: o
+    campo que o pacote declara e o campo que o codigo le sao o mesmo, e o teste
+    carrega o `pacote-muse.json` real do ramo, nao um pacote de brinquedo.
+    `prototipo/governanta_github.py::pacote_de_engenharia` le `dados.escapes` e
+    `dados.plano`; o pacote 021 trazia `dados.escapes_a_provar` e
+    `dados.escopo_positivo`, e `planejar` o recusou com `pacote_sem_tarefa` (E51).
+    Campo desconhecido do pacote recusa com o nome dele, nunca some em silencio.
+    O escopo que a regra 28 atribui ao pacote (`dados.escopo_positivo.arquivos`)
+    e o que `interpretar_resposta` confere; o escopo derivado do plano so pode
+    estreitar, nunca alargar (E52: escopo estreito no pacote e plano largo
+    deixaram escrever em `prototipo/juiz.py`). Pacote novo do Claude passa por
+    `planejar` antes de ser gravado e o plano aprovado lista exatamente os
+    arquivos que o pacote quer. Interpelacao sobre arvore que o dono trocou
+    nao reabre rodada: o ataque refaz cada objecao na arvore vigente (licao
+    da rodada 021, escapes E51 e E52).

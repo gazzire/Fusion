@@ -807,6 +807,46 @@
       "estado": "estacionada",
       "reproducao": null,
       "dissenso": null
+    },
+    {
+      "numero": 81,
+      "titulo": "E51: pacote no formato do pacote 021 nao vira plano na Governanta (pacote_sem_tarefa)",
+      "autor": "Claude",
+      "evidencia": "prototipo/governanta_github.py:535",
+      "descricao": "pacote_de_engenharia le dados.escapes e dados.plano; o pacote-muse.json da 021 traz dados.escapes_a_provar e dados.escopo_positivo. planejar devolve plano None com a recusa pacote_sem_tarefa e main grava 'plano reprovado' sem construir. Defeito de formato do pacote que o Claude gravou e da tradução que ignora escapes_a_provar (regra 27 por outro lado). Item R1 do ataque.",
+      "estado": "aberta",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-021-claude-ataque.py (item E51 (R1), CONFIRMADO)",
+      "dissenso": null
+    },
+    {
+      "numero": 82,
+      "titulo": "E52: escopo aplicado vem do plano, nao de dados.escopo_positivo.arquivos do pacote",
+      "autor": "Claude",
+      "evidencia": "prototipo/governanta_github.py:468",
+      "descricao": "main/construir deriva o escopo de engenharia_plano.escopo_do_plano(plano) (arquivos das tarefas mais o arquivo de teste de aceitacao), e interpretar_resposta (prototipo/governanta_github.py:235) so confere esse escopo. Pacote com escopo_positivo.arquivos=['provas/so_isto.py'] e plano.tarefas largo aceita escrita em prototipo/juiz.py e o plano ainda acrescenta testes/test_aceitacao_<slug>.py, que o pacote nao listou. A regra 28 manda a lista do pacote. Item R2 do ataque.",
+      "estado": "aberta",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-021-claude-ataque.py (item E52 (R2), CONFIRMADO)",
+      "dissenso": null
+    },
+    {
+      "numero": 83,
+      "titulo": "Objecoes O1 a O3 do Gemini (interpelacao 016, texto de 08164c0) reapreciadas contra a arvore nova da entrada do dono",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-016.md:7",
+      "descricao": "Nenhuma se confirma na arvore atual. O1: nao ha resultado da Muse que troque a tarefa; gravar_resultado_e_registrar recusa tarefa divergente (R4) e resultado_mais_recente escolhe o resultado de 021 (R6). O2: resolver_resultado le testes_ok e tarefa (R5) e a suite do HEAD tem 674 testes verdes (R8). O3: executora_github.py expoe main e construir (R7). As premissas ja eram falsas na rodada 020 (disputa 79); as propriedades que ela queria foram consertadas pela entrada do dono.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-021-claude-ataque.py (itens O1/E37 R4, O2 R5, O1-causa R6, O3 R7 e R8: NAO CONFIRMADO)",
+      "dissenso": "Gemini sustenta, na 016, que a Muse abandonou a tarefa, omitiu a suite e tentou bypass. O Claude registra premissa falsa (disputa 79) e, na arvore nova, propriedade ja atendida. Dissenso preservado."
+    },
+    {
+      "numero": 84,
+      "titulo": "Lista de proibidos da Governanta nao cobre .git/, .github/actions/, .github/CODEOWNERS nem prototipo/juiz.py",
+      "autor": "Claude",
+      "evidencia": "prototipo/governanta_github.py:92",
+      "descricao": "Estacionada: validar_caminhos passa esses caminhos (item R3 do ataque, NAO CONFIRMADO como escape), mas o escopo do plano e a barreira real e so se abre pelo pacote. Vira correcao natural junto de E52 se o dono quiser lista de proibidos como segunda barreira; fora do escopo desta rodada.",
+      "estado": "estacionada",
+      "reproducao": null,
+      "dissenso": null
     }
   ]
 }

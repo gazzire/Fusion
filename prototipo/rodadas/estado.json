@@ -3,8 +3,8 @@
   "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
  ],
  "cabeca_base_zero_cartao": "7679dd546ce62bc5052ff1ec2450d7106ec632b1",
- "estado": "aguardando_pacote_da_rodada_de_prova",
- "motivo_parada": "pacote rodada-021-provas-de-aceitacao-e26-a-e30-e47-a-e50-so-arquivos-novos encerrado por ordem do dono (resultado-governanta-rodada-021-provas-de-aceitacao-e26-a-e30-e47-a-e50-so-arquivos-novos.json); nada a corrigir nele. A rodada de prova comeca quando o dono gravar o pacote dela.",
+ "estado": "aguardando_correcao_muse",
+ "motivo_parada": "rodada 021 do Claude (contador 17): 2 escapes confirmados, E51 (pacote no formato do 021 nao vira plano na Governanta) e E52 (escopo do pacote nao e o escopo aplicado), em prototipo/governanta_github.py; correcao e do dono (arquivo existente, regra 27). Pacote rodada-022 grava so as provas, em arquivos novos. Objecoes O1 a O3 do Gemini (016) nao confirmadas na arvore nova.",
  "reapreciacoes": [
   {
    "escapes_confirmados": [
@@ -57,16 +57,16 @@
    "numero": 16
   }
  ],
- "rodadas": 16,
+ "rodadas": 17,
  "rodadas_limpas_seguidas": 0,
  "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
- "tarefa_muse": "rodada-021-provas-de-aceitacao-e26-a-e30-e47-a-e50-so-arquivos-novos",
+ "tarefa_muse": "rodada-022-provas-de-aceitacao-e51-e52-so-arquivos-novos",
  "ultima_rodada": {
   "conjunto_escondido": "nao rodado: construcao reprovada",
-  "escapes": 6,
+  "escapes": 2,
   "juiz": "pendente (CI julga no push)",
   "limpa": false,
-  "numero": 16
+  "numero": 17
  },
  "papel_obrigatorio_desde": "2026-12-21T01:56:53.392024+00:00"
 }

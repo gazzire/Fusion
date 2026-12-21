@@ -1,44 +1,40 @@
 {
- "tarefa": "rodada-021-provas-de-aceitacao-e26-a-e30-e47-a-e50-so-arquivos-novos",
+ "tarefa": "rodada-022-provas-de-aceitacao-e51-e52-so-arquivos-novos",
+ "instrucoes": "Escreva SOMENTE dois arquivos novos: provas/aceitacao_e51_e52.py e testes/test_aceitacao_e51_e52.py. Proibido tocar qualquer arquivo existente (prototipo/, kernel/, testes/ existentes, .github/, prototipo/rodadas/). A prova importa prototipo/governanta_github.py por subprocesso 'python3 -I -c' com sys.path explicito, sem rede e sem stub do codigo atacado (regras 22 e 25), e imprime 'CONFIRMADO | E<n> | <causa>' ou 'NAO CONFIRMADO | E<n>' por escape, saindo 1 se algum se confirmar. O arquivo de testes define test_aceitacao_E51 e test_aceitacao_E52 (unittest): cada um roda a prova por subprocesso 'python3 -I' e afirma que ela imprimiu exatamente uma linha de veredito para o seu escape (CONFIRMADO ou NAO CONFIRMADO) e nenhuma linha NAO RODOU; nao afirmam qual dos dois, para nao ficarem vermelhos quando o dono corrigir (a correcao e do dono: arquivo existente, regra 27). Resultado: tarefa igual a deste pacote; construido cita provas/aceitacao_e51_e52.py:<linha>; testes_ok so com a suite inteira verde.",
  "dados": {
-  "por_que_mudou": "O pacote rodada-020 continua sem resultado, mas o chao mudou: o dono fundiu o PR 22 (621db1a), que reverteu a construcao 5ef29b0 e devolveu a tentativa bb61916, nao a base 0e38263 (regra 26 de novo: 12 de 12 arquivos conferidos com o hash de bb61916, suite 181 testes com 9 falhas e 43 erros contra 184 OK na base). O comando de pre-condicao do pacote 020 aborta no HEAD (git rm de erros.py e prototipo/escopo_positivo.py, que o HEAD nao tem; rc 128, nada removido). Chao novo, nome novo (regra 24). A rodada 020 acrescentou a falha da propria executora (E47 a E50), que so o dono corrige por ser arquivo existente (regra 27).",
-  "pre_condicao_do_dono": {
-   "o_que": "Devolver ao ramo semente-001 a ultima base julgada (0e38263) antes de qualquer correcao. A restauracao e mecanica e e do dono: a Muse nao a executa. Nao use 'git revert' de commit: a reversao do PR 22 devolveu bb61916 (regra 26).",
-   "comando": "git checkout 0e38263 -- prototipo/biblioteca.py prototipo/disputas.py prototipo/motor.py prototipo/juiz.py kernel/evidence.py testes/test_biblioteca.py testes/test_disputas.py testes/test_forma_consenso_008.py testes/test_migracao_evidencia.py testes/test_revisao_final_009.py && git rm -f kernel/__init__.py prototipo/erros.py",
-   "conferir": "Verificado pelo Claude em worktree descartavel de HEAD (rodada-020-claude-ataque.py, item R3b): rc 0, suite com 184 testes e uma falha, test_g2_claude_ataca_exige_always_no_if, que vem de 0301617 (dono): o fluxo claude-ataca usa 'always() && ... gemini-interpela.result != cancelled' e o teste da rodada 004 exige '!cancelled()'. O dono decide: ratificar o fluxo e mudar o teste, ou voltar o fluxo. executora_github.py e registrar_escrita_ciclo.py ja tem o conteudo de 43d9f6f no HEAD e nao entram no comando. kernel/__init__.py e prototipo/erros.py sao orfaos de bb61916 (a base nao os tem)."
+  "por_que_mudou": "Rodada 021 do Claude (contador 17): a arvore da entrada do dono (5c5fdda) tem 674 testes verdes e as provas E26-E30 e E47-E50 dao NAO CONFIRMADO. O ataque achou E51 e E52 em prototipo/governanta_github.py. O pacote 021 antigo usava dados.escapes_a_provar e dados.escopo_positivo, que a Governanta nao le (E51); este pacote usa dados.escapes e dados.plano.",
+  "escapes": {
+   "E51": "prototipo/governanta_github.py::pacote_de_engenharia le dados.escapes e dados.plano e ignora dados.escapes_a_provar e dados.escopo_positivo: um pacote no formato do 021 vira plano=None (recusa pacote_sem_tarefa) e a Governanta nao constroi.",
+   "E52": "prototipo/governanta_github.py::interpretar_resposta confere so o escopo derivado do plano (prototipo/engenharia_plano.py::escopo_do_plano), nao dados.escopo_positivo.arquivos do pacote: pacote com escopo_positivo ['provas/so_isto.py'] e plano largo aceita escrita em prototipo/juiz.py."
   },
-  "escopo_positivo": {
-   "arquivos": [
-    "provas/aceitacao_e26_a_e30.py",
-    "provas/aceitacao_e45_a_e50.py"
+  "plano": {
+   "tarefas": [
+    {
+     "id": "t1",
+     "descricao": "Gravar a prova de E51 e E52 contra a arvore atual (so arquivos novos)",
+     "arquivos": [
+      "provas/aceitacao_e51_e52.py"
+     ],
+     "simbolos": [
+      "prototipo/governanta_github.py::pacote_de_engenharia",
+      "prototipo/governanta_github.py::interpretar_resposta"
+     ]
+    }
    ],
-   "criterio_aceitacao": "os dois arquivos sao novos; nenhum outro arquivo e escrito; cada um, rodado com python3 -I, imprime um CONFIRMADO por escape (E26 a E30 no primeiro; E47 a E50 no segundo) com a causa e sai 1 contra a arvore atual; contra a arvore corrigida sai 0",
-   "nota": "So arquivos novos. A correcao de E26 a E30 fica para a rodada seguinte, depois que o dono restaurar a base, e a de E47 a E50 e do dono (tambem_do_dono)."
+   "arquivo_testes": "testes/test_aceitacao_e51_e52.py",
+   "invariantes": [
+    "escreve somente arquivos novos",
+    "nunca altera fluxos nem kernel/porteiro.py",
+    "a prova reproduz a falha ponta a ponta contra o codigo real"
+   ],
+   "limites": [
+    "a correcao de E51 e E52 e do dono (arquivo existente, regra 27)"
+   ]
   },
-  "escapes_a_provar": {
-   "E26": "prototipo/biblioteca.py::Biblioteca._persistir captura so OSError: emprestar('VID-1','muse\\ud800',1) e registrar_ficha('VID-2','cat\\udfff') saem UnicodeEncodeError crua (nenhuma excecao crua, regras 14, 16 e 19). A prova importa o modulo e chama as duas funcoes.",
-   "E27": "prototipo/disputas.py::_validar_evidencia aceita '/etc/hostname:1', 'prototipo/disputas.py:99999' e 'prototipo/disputas.py:0'; prototipo/biblioteca.py::_conferir_evidencia recusa os tres. A prova chama as duas e compara.",
-   "E28": "kernel/evidence.py::_canonical_ast_sha256 usa sha256(ast.dump(no)); o formato do ast.dump mudou na 3.13. A prova calcula a impressao de um simbolo fixo e compara com um valor gravado no proprio arquivo de prova, calculado a partir de serializacao propria (iter_fields), de modo a falhar se a impressao depender de ast.dump.",
-   "E29": "Tres coletores de simbolo (kernel/evidence.py::_collect_symbols, prototipo/disputas.py::_simbolos, prototipo/biblioteca.py::_simbolos). A prova compara os tres sobre prototipo/*.py e conta simbolos que o kernel aceita e disputas recusa como ambiguos.",
-   "E30": "testes/test_migracao_evidencia.py nao prende duplicidade nem constante de modulo. A prova aplica em copia temporaria de prototipo/disputas.py a mutacao 'if len(achados[simbolo]) > 1' para 'if False' e roda a suite da migracao: o juiz so passa se a mutacao fizer algum teste falhar.",
-   "E47": "prototipo/executora_github.py::validar_caminhos (linha 155) compara o texto cru: './kernel/porteiro.py', 'kernel//porteiro.py', './.github/workflows/x.yml' e '.github//workflows/x.yml' passam. A prova importa o modulo por subprocesso python3 -I e chama validar_caminhos com os quatro e com os dois nomes limpos (controle: os limpos sao recusados).",
-   "E48": "prototipo/executora_github.py::interpretar_resposta (linha 166) aceita arquivo fora do escopo_positivo do pacote. A prova monta uma resposta com cinco caminhos fora do escopo e confere que todos voltam aceitos.",
-   "E49": "prototipo/executora_github.py::gravar_resultado_e_registrar (linha 380) grava a tarefa que o modelo mandou e nenhuma quando falta; kernel/watchdog.py::pacote_pendente (linha 102) fecha a pendencia pelo nome do arquivo. A prova chama as duas funcoes em pasta temporaria, com o Porteiro e o GitHub substituidos so na borda de rede (a regra 25 vale: o codigo das duas funcoes e o real).",
-   "E50": "prototipo/interpelacao_gemini.py::resultado_mais_recente (linha 274) usa o 'gravado_em' escrito dentro do arquivo. A prova cria em pasta temporaria um resultado antigo com gravado_em e um novo sem o campo e confere qual e escolhido."
-  },
-  "referencias": [
-   "prototipo/rodadas/rodada-017-claude-ataque.py",
-   "prototipo/rodadas/rodada-019-claude-ataque.py",
-   "prototipo/rodadas/rodada-020-claude-ataque.py"
-  ],
-  "tambem_do_dono": "(1) .github/workflows/executora.yml, passo 'Gravar a construcao com a identidade do robo': nao empurrar quando o resultado traz testes_ok false (gravar so o resultado e descartar o resto com git checkout -- . e git clean -fd antes do commit) (E43, aberto). (2) prototipo/executora_github.py::validar_caminhos (linha 155): comparar o caminho normalizado, nao o texto cru. Proposta de correcao em duas linhas: caminho = os.path.normpath(caminho) antes dos testes de prefixo, recusar o caminho se normpath diferir do texto recebido, e ampliar CAMINHOS_PROIBIDOS com '.github/', 'kernel/', 'sentinela/', 'prototipo/rodadas/estado.json', 'prototipo/rodadas/pacote-muse.json' e 'FUSION-DESENHO-OFICIAL.md' (E47). (3) interpretar_resposta (linha 166) receber dados.escopo_positivo.arquivos do pacote e recusar qualquer outro caminho (E48). (4) gravar_resultado_e_registrar (linha 380) gravar resultado['tarefa'] = tarefa do pacote e 'gravado_em' (instante UTC), ignorando o que o modelo mandar (E49 e E50). (5) kernel/watchdog.py::pacote_pendente (linha 102) ler o conteudo do resultado e exigir tarefa igual e testes_ok true para fechar a pendencia (E49). Tudo isso e arquivo existente: fora do alcance da executora (regra 27b); a Muse so escreve arquivo novo ate a executora enviar o arquivo ou aplicar patch."
- },
- "instrucoes": [
-  "ESCREVA SOMENTE DOIS ARQUIVOS NOVOS: provas/aceitacao_e26_a_e30.py e provas/aceitacao_e45_a_e50.py. E proibido escrever, reescrever, renomear ou apagar qualquer outro arquivo, em especial os de prototipo/, kernel/, testes/, .github/ e prototipo/rodadas/. Se algum dos dois ja existir, nao o toque e declare no resultado.",
-  "Cada arquivo e um script independente (biblioteca padrao, roda com python3 -I, caminhos pela raiz do repositorio, nenhuma chamada de rede) que, para cada escape de dados.escapes_a_provar do seu grupo (primeiro: E26 a E30; segundo: E47 a E50), imprime 'CONFIRMADO | E<n> | <causa>' ou 'NAO CONFIRMADO | E<n>' e sai 1 se algum se confirmar. Reproducao que nao se confirma nao conta como falha. Importe codigo do repositorio por subprocesso 'python3 -I -c' com sys.path.insert explicito (regra 22).",
-  "Cada prova reproduz a falha original ponta a ponta (regra 10) contra a arvore do repositorio, sem stub que dispense o codigo real (regra 25); substitua so a borda de rede. Escape cuja prova nao puder rodar porque o modulo nao importa: imprima 'NAO RODOU | E<n> | motivo' e saia 1; nunca imprima NAO CONFIRMADO por falha de importacao.",
-  "NAO RODE NEM ALTERE a suite de testes: a tarefa nao muda comportamento. Se voce rodar a suite, copie a saida inteira do unittest em saida_testes.",
-  "RESULTADO: campo tarefa igual a tarefa deste pacote, sem excecao; construido cita 'provas/aceitacao_e26_a_e30.py:<linha>' ou 'provas/aceitacao_e45_a_e50.py:<linha>' para cada prova (arquivo:linha existente no arquivo gravado); testes_ok true so se a suite inteira estiver verde, com a contagem copiada da saida. Escape que nao puder provar fica declarado em limites, nunca como feito.",
-  "PRE-CONDICAO: a restauracao da base e do dono (dados.pre_condicao_do_dono). Se a arvore ainda for a tentativa bb61916, grave os arquivos mesmo assim e declare em limites que rodou contra a arvore nao restaurada; as provas de E47 a E50 nao dependem da restauracao."
- ]
+  "tambem_do_dono": [
+   "E51: prototipo/governanta_github.py::pacote_de_engenharia aceitar dados.escapes_a_provar e dados.escopo_positivo, ou recusar o pacote com mensagem que nomeie o campo desconhecido",
+   "E52: prototipo/governanta_github.py::main passar dados.escopo_positivo.arquivos (e nao so o plano) a interpretar_resposta, e recusar plano cujo arquivo esteja fora dele",
+   "E43 e demais itens do dono ja fechados na entrada: nada a refazer"
+  ]
+ }
 }

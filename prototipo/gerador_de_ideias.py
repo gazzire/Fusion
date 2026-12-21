@@ -325,3 +325,81 @@ def executar_ciclo_ideia_ensaio(
     json.loads(payload)
     gravar_porteiro(caminho_veredito, payload)
     return resultado
+
+
+def analisar_app_existente(
+    *,
+    nome_app: str,
+    raiz_app: Any,
+    atacar: Callable[[Dict[str, Any], Dict[str, Any]], List[Dict[str, Any]]],
+    interpelar: Callable[[Dict[str, Any], Dict[str, Any], List[Dict[str, Any]]], List[Dict[str, Any]]],
+    julgar_sentinela: Callable[[Dict[str, Any], List[Dict[str, Any]], List[Dict[str, Any]]], Dict[str, Any]],
+    custo_medido: Dict[str, Any],
+    gravar_porteiro: Callable[[str, str], Any],
+) -> Dict[str, Any]:
+    """
+    Modo de análise do gerador de ideias: lê um aplicativo já desenvolvido
+    sem escrever nele, ataca com provas executáveis, interpela, julga com a
+    Sentinela e grava o relatório de análise pelo Porteiro.
+    """
+    modulo = _carregar_irmao("analisador_app_existente")
+    return modulo.executar_analise_app_existente(
+        nome_app=nome_app,
+        raiz_app=raiz_app,
+        atacar=atacar,
+        interpelar=interpelar,
+        julgar_sentinela=julgar_sentinela,
+        custo_medido=custo_medido,
+        gravar_porteiro=gravar_porteiro,
+    )
+
+
+def aprovar_correcao_e_plantar(
+    *,
+    relatorio_analise: Dict[str, Any],
+    problemas_aprovados_ids: Sequence[str],
+    aprovado_dono: bool,
+    gravar_porteiro: Callable[[str, str], Any],
+) -> Dict[str, Any]:
+    """
+    Correção de análise só com aprovação explícita do dono: grava o pacote
+    da rodada de correção pelo Porteiro e planta a ideia de correção com a
+    especificação atualizada a partir dos problemas aprovados.
+    """
+    modulo = _carregar_irmao("analisador_app_existente")
+    rodada = modulo.aprovar_correcao_para_rodada(
+        relatorio_analise=relatorio_analise,
+        problemas_aprovados_ids=problemas_aprovados_ids,
+        aprovado_dono=aprovado_dono,
+        gravar_porteiro=gravar_porteiro,
+    )
+    problemas = rodada["pacote"]["problemas_aprovados"]
+    funcionalidades = [
+        {
+            "valor": f"Corrigir {p['id']}: {p['titulo']}. {p['correcao_proposta'] or 'Eliminar o problema provado.'}",
+            "status": "confirmado",
+            "prova_origem": p["prova"],
+            "arquivo": p["arquivo"],
+        }
+        for p in problemas
+    ]
+    escopo = sorted({p["arquivo"] for p in problemas if p["arquivo"]}) or ["app.py"]
+    conjunto_escondido = [
+        {"id": f"HE-{i:02d}", "prova_origem": p["prova"], "problema": p["id"]}
+        for i, p in enumerate(problemas, start=1)
+    ]
+    especificacao = {
+        "nome_app": relatorio_analise.get("nome_app") or rodada["pacote"]["slug"],
+        "slug": rodada["pacote"]["slug"],
+        "origem": "analise_de_app_existente",
+        "digest_origem": relatorio_analise.get("digest_snapshot"),
+        "funcionalidades": funcionalidades,
+    }
+    plantio = plantar_ideia_app(
+        especificacao=especificacao,
+        aprovado_dono=aprovado_dono,
+        escopo_positivo=escopo,
+        conjunto_escondido=conjunto_escondido,
+        gravar_porteiro=gravar_porteiro,
+    )
+    return {"rodada_correcao": rodada, "plantio": plantio}

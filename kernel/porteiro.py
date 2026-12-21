@@ -193,6 +193,20 @@ def registrar_escrita(caminho_registro, repositorio, ator, arquivos,
         raise ErroPorteiro(
             "registro recusado: papel_desconhecido %r (aceitos: %s)"
             % (papel, ", ".join(PAPEIS)))
+    if papel == "ciclo" and any(
+            str(a).endswith("rodadas/estado.json") for a in arquivos):
+        import importlib.util as _ilu
+        _spec = _ilu.spec_from_file_location(
+            "estado_dono_unico",
+            Path(__file__).resolve().parent.parent / "prototipo" / "estado_dono_unico.py")
+        _dono = _ilu.module_from_spec(_spec)
+        _spec.loader.exec_module(_dono)
+        _robo = {"governanta-github": "governanta", "executora-github": "governanta",
+                 "claude-ataca": "juiz", "gemini-interpela": "biblioteca"}.get(ator, ator)
+        if not _dono.pode_gravar_estado(_robo):
+            raise ErroPorteiro(
+                "registro recusado: estado_tem_dono_unico:juiz;"
+                f"{_robo}_propoe_nao_grava")
     execucao = validar_origem(repositorio, cabeca_validacao or cabeca_base,
                               ambiente=ambiente, abrir=abrir, api=api)
     origem = origem_da_execucao(execucao)
@@ -210,6 +224,13 @@ def registrar_escrita(caminho_registro, repositorio, ator, arquivos,
         "papel": papel,
     }
     entrada.update(origem)
+    import importlib.util as _ilu2
+    _spec2 = _ilu2.spec_from_file_location(
+        "seguranca_minima",
+        Path(__file__).resolve().parent.parent / "prototipo" / "seguranca_minima.py")
+    _seg = _ilu2.module_from_spec(_spec2)
+    _spec2.loader.exec_module(_seg)
+    entrada = _seg.preparar_para_registro(entrada)
     caminho = Path(caminho_registro)
     caminho.parent.mkdir(parents=True, exist_ok=True)
     with trava_do_registro(caminho):

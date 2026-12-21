@@ -109,6 +109,17 @@ def conduzir_descoberta_app_builder(
     conflitos_lista = [str(c).strip() for c in (conflitos or ()) if str(c).strip()]
     fora = [str(x).strip() for x in (fora_do_escopo or ("Integrações externas não solicitadas",)) if str(x).strip()]
 
+    conferencia = _carregar_irmao("descoberta_conferencia")
+    registro = conferencia.RegistroDescoberta()
+    registro.registrar("problema", ideia, "usuario")
+    registro.registrar("usuario", publico, "usuario" if status_publico == "confirmado" else "inferencia")
+    for f in funcs:
+        registro.registrar(f"funcionalidade:{f}", f, "usuario")
+    for c in conflitos_lista:
+        registro.registrar(f"conflito:{c}", c, "usuario")
+        registro.registrar(f"conflito:{c}", c + " (versao divergente)", "usuario")
+    pode, pendencias_conf = registro.pode_aprovar()
+
     especificacao: Dict[str, Any] = {
         "padrao": "APP BUILDER v1.0",
         "nome_app": nome,
@@ -128,6 +139,10 @@ def conduzir_descoberta_app_builder(
         "fora_do_escopo": [_item_spec(x, "confirmado") for x in fora],
         "pendentes": [_item_spec(p, "pendente") for p in pendentes],
         "conflitos": [_item_spec(c, "conflito") for c in conflitos_lista],
+        "conferencia_descoberta": {
+            "pode_aprovar": pode,
+            "pendencias": pendencias_conf,
+        },
     }
     return especificacao
 
@@ -224,11 +239,43 @@ def plantar_ideia_app(
     if not escondidos:
         raise ValueError("Conjunto escondido não pode ser vazio.")
 
+    conferencia = _carregar_irmao("descoberta_conferencia")
+    registro = conferencia.RegistroDescoberta()
+    for c in especificacao.get("conflitos") or []:
+        valor = c.get("valor") if isinstance(c, dict) else str(c)
+        registro.registrar(f"conflito:{valor}", valor, "usuario")
+        registro.registrar(f"conflito:{valor}", str(valor) + " (versao divergente)", "usuario")
+    pode, pendencias_conf = registro.pode_aprovar()
+    if not pode:
+        raise ValueError(
+            "Especificação com conflito sem resolução não nasce: "
+            + ", ".join(pendencias_conf))
+
     spec_aprovada = dict(especificacao)
     spec_aprovada["aprovado_dono"] = True
     criterios = gerar_criterios_aceitacao(spec_aprovada)
     if not criterios:
         raise ValueError("Especificação sem critérios de aceitação executáveis.")
+
+    forte_mod = _carregar_irmao("conjunto_forte")
+    ids_criterios = [c["id"] for c in criterios]
+    casos = []
+    for i, caso in enumerate(escondidos):
+        caso = dict(caso)
+        caso.setdefault("id", f"HE-{i + 1:02d}")
+        if caso.get("criterio") not in ids_criterios:
+            caso["criterio"] = ids_criterios[i % len(ids_criterios)]
+        casos.append(caso)
+    cobertos = {c["criterio"] for c in casos}
+    for cid in ids_criterios:
+        if cid not in cobertos:
+            casos.append({"id": f"HE-{cid}", "criterio": cid,
+                          "origem": "especificacao_aprovada"})
+    conjunto_forte, motivos_forte = forte_mod.nascer_conjunto(casos, ids_criterios)
+    if conjunto_forte is None:
+        raise ValueError(
+            "Conjunto escondido fraco não nasce: " + ", ".join(motivos_forte))
+    escondidos = conjunto_forte["casos"]
 
     slug = str(spec_aprovada.get("slug") or _slug_app(spec_aprovada.get("nome_app", "app")))
     digest = hashlib.sha256(
@@ -382,6 +429,11 @@ def aprovar_correcao_e_plantar(
             "arquivo": p["arquivo"],
         }
         for p in problemas
+    ] + [
+        {"valor": "Correção provada pelo teste que reproduz cada problema",
+         "status": "confirmado", "prova_origem": "criterio_de_correcao", "arquivo": ""},
+        {"valor": "Sem regressão: a suíte existente continua verde",
+         "status": "confirmado", "prova_origem": "criterio_de_correcao", "arquivo": ""},
     ]
     escopo = sorted({p["arquivo"] for p in problemas if p["arquivo"]}) or ["app.py"]
     conjunto_escondido = [

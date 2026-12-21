@@ -300,10 +300,19 @@ def aplicar_arquivos(arquivos, raiz=RAIZ):
         destino.write_text(conteudo, encoding="utf-8")
 
 
-def rodar_testes(raiz=RAIZ, executar=None):
+def rodar_testes(raiz=RAIZ, executar=None, arquivos_alterados=None,
+                 julgamento_final=False):
     executar = subprocess.run if executar is None else executar
+    comando = [sys.executable, "-m", "unittest", "discover", "-s", "testes"]
+    if arquivos_alterados:
+        incremental = _carregar("_teste_incremental", "teste_incremental.py")
+        selecionados, suite_inteira = incremental.selecionar_testes(
+            raiz, arquivos_alterados, julgamento_final=julgamento_final)
+        if selecionados and not suite_inteira:
+            comando = [sys.executable, "-m", "unittest"] + [
+                "testes." + nome[:-3] for nome in selecionados]
     processo = executar(
-        [sys.executable, "-m", "unittest", "discover", "-s", "testes"],
+        comando,
         cwd=str(raiz), capture_output=True, text=True, timeout=900)
     saida = (processo.stdout or "") + (processo.stderr or "")
     if processo.returncode == 0:
@@ -312,6 +321,10 @@ def rodar_testes(raiz=RAIZ, executar=None):
                     if l.startswith(("FAIL:", "ERROR:"))]
     resumo = "\n".join(linhas_falha[:40])
     return False, (resumo + "\n" + saida[-3000:])[-6000:]
+
+
+_COFRE_CONTEXTO = _carregar(
+    "_contexto_reaproveitado", "contexto_reaproveitado.py").CofreDeContexto()
 
 
 def montar_mensagens(pacote, estado, desenho, falha_anterior=None,
@@ -328,10 +341,19 @@ def montar_mensagens(pacote, estado, desenho, falha_anterior=None,
         "turno seguinte: esta é a sua única resposta, e ela precisa "
         "trazer todos os arquivos completos agora, nunca um anúncio "
         "de início nem arquivos vazios.")
+    cofre_mod = _carregar("_contexto_reaproveitado", "contexto_reaproveitado.py")
+    registro_ctx, _motivo_ctx = _COFRE_CONTEXTO.reaproveitar(
+        "desenho", "FUSION-DESENHO-OFICIAL.md", desenho)
+    if registro_ctx is None:
+        trecho_desenho = desenho[:8000]
+        _COFRE_CONTEXTO.guardar("desenho", "FUSION-DESENHO-OFICIAL.md", desenho,
+                                {"trecho": trecho_desenho})
+    else:
+        trecho_desenho = registro_ctx["trecho"]
     contexto = ("PACOTE:\n%s\n\nESTADO:\n%s\n\nDESENHO (trecho):\n%s"
                 % (json.dumps(pacote, ensure_ascii=False)[:8000],
                    json.dumps(estado, ensure_ascii=False)[:2000],
-                   desenho[:8000]))
+                   trecho_desenho))
     if plano:
         contexto += ("\n\nPLANO APROVADO (escreva somente estes arquivos "
                      "e inclua os testes de aceitação nomeados):\n"
@@ -734,73 +756,30 @@ def construir_em_paralelo(pacote, estado, desenho, ambiente=None, abrir=None,
         gravar.saida = saida
 
     dados = pacote.get("dados") if isinstance(pacote.get("dados"), dict) else {}
-    # Fechamento do gargalo (Gemini): lotes por arquivo, teto de 50
-    # minutos com parada declarada, retomada real do ponto e disparo do
-    # julgamento por evento ao encerrar, sobre os mesmos portões.
-    fechamento = _carregar("_fechamento022", "fechamento_022.py")
-    modelos022 = [fechamento.Modelo022(
-        nome=c.nome, forca=c.forca, custo_estimado_usd=c.custo_estimado_usd,
-        saudavel=c.saudavel) for c in candidatos]
-    por_nome022 = {m.nome: c for m, c in zip(modelos022, candidatos)}
-
-    def chamar022(modelo, arquivo, tentativa, erro_anterior):
-        return chamar(por_nome022[modelo.nome], arquivo, tentativa,
-                      erro_anterior)
-
-    retomada = {}
-    if ponto is not None:
-        for registro in ponto.dados.get("paralelo", []):
-            if registro.get("passou") and registro.get("conteudo_aprovado"):
-                retomada[registro["arquivo"]] = registro["conteudo_aprovado"]
-
-    eventos_julgamento = []
-
-    def disparar_evento(evento):
-        eventos_julgamento.append(evento)
-        if ponto is not None:
-            with trava:
-                ponto.dados["evento_julgamento"] = evento
-                ponto.gravar()
-
-    dificuldades = {}
-    if isinstance(dados.get("dificuldades_por_arquivo"), dict):
-        dificuldades = {str(k): str(v) for k, v in
-                        dados["dificuldades_por_arquivo"].items()}
-    elif dados.get("dificuldade"):
-        dificuldades = {arq: str(dados["dificuldade"])
-                        for arq in arquivos_alvo}
     try:
-        res = fechamento.executar_construcao_022(
-            rodada_id=str(pacote.get("tarefa", "rodada")),
+        res = paralela.executar_construcao_paralela(
             arquivos_alvo=arquivos_alvo, arquivos_permitidos=permitidos,
-            modelos=modelos022, chamar_modelo=chamar022,
-            testar_arquivo=testar, gravar_porteiro=gravar,
-            salvar_ponto=salvar, disparar_julgamento_evento=disparar_evento,
-            dificuldades_por_arquivo=dificuldades, ponto_retomada=retomada,
+            modelos=candidatos, chamar_modelo=chamar, testar_arquivo=testar,
+            gravar_porteiro=gravar, salvar_ponto=salvar, medidor=medidor,
+            dificuldade=str(dados.get("dificuldade", "normal")),
             max_workers=4, tentativas_por_modelo=3)
     except medido.TetoExcedidoError as exc:
         raise ErroGovernanta("parada declarada no teto de custo: %s" % exc)
-    if res["estado"] == "PARADA_DECLARADA_TETO":
-        raise ErroGovernanta(
-            "parada declarada no teto da etapa: %s" % res["motivo_parada"])
     if not res["ok"]:
         falhas = "; ".join(
-            "%s: %s" % (arq, res["detalhes_arquivos"].get(arq, "sem detalhe"))
-            for arq in res["arquivos_faltando"])
-        return {}, {"construido": [], "testes": "construção reprovada"}, \
-            None, False, "construção reprovada: " + falhas
-    arquivos = dict(res["arquivos_aprovados"])
+            "%s: %s" % (arq, (r["tentativas"][-1]["diagnostico"]
+                               if r["tentativas"] else r.get("erro", "sem tentativa")))
+            for arq, r in res["arquivos"].items() if not r["ok"])
+        return {}, {"construido": [], "testes": "construção paralela reprovada"}, \
+            None, False, "construção paralela reprovada: " + falhas
+    arquivos = {arq: r["conteudo"] for arq, r in res["arquivos"].items()}
     construído = []
     for arq in arquivos:
         parcial = resultados_modelo.get(arq, {}).get("resultado", {})
         construído.extend(parcial.get("construido", []))
     resultado = {"construido": construído,
-                 "testes": "junção conferida, tempo total %d ms"
-                           % res["tempos_etapa_ms"]["total"],
-                 "tempos_etapa_ms": res["tempos_etapa_ms"],
-                 "custo_medido": res["custo"],
-                 "evento_julgamento": eventos_julgamento[-1]
-                 if eventos_julgamento else None}
+                 "testes": "junção conferida, tempo total %d ms" % res["elapsed_ms_total"],
+                 "custo_medido": res["custo"]}
     modelo = next(iter(resultados_modelo.values()), {}).get("modelo")
     return arquivos, resultado, modelo, True, getattr(gravar, "saida", "")
 

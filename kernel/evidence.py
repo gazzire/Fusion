@@ -1,196 +1,192 @@
-# -*- coding: utf-8 -*-
-"""
-Coleta e verificação de evidências canônicas do FUSION.
-Impressão estável entre Python 3.11, 3.12, 3.13 e 3.14.
-"""
 import ast
 import hashlib
-import os
 import sys
-from typing import Dict, List, Optional, Any, Set
+from pathlib import Path
+
+
+def _collect_symbols(tree: ast.Module) -> dict[str, list[ast.AST]]:
+    """
+    Mapeia todos os símbolos do arquivo:
+    - Funções/classes de módulo e aninhadas (ex.: 'foo', 'Classe.metodo', 'externa.interna')
+    - Constantes/atribuições de módulo (ex.: 'LIMITES_JOB_MIN')
+    Preserva lista para detectar duplicidades.
+    Limites declarados: constante definida dentro de condicional no módulo e
+    atribuição múltipla em tupla não são coletadas.
+    """
+    symbols: dict[str, list[ast.AST]] = {}
+
+    def add(key: str, node: ast.AST) -> None:
+        symbols.setdefault(key, []).append(node)
+
+    def walk_scope(nodes: list[ast.stmt], prefix: str = "") -> None:
+        for node in nodes:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                qualname = f"{prefix}.{node.name}" if prefix else node.name
+                add(qualname, node)
+                walk_scope(node.body, qualname)
+            elif not prefix:
+                if isinstance(node, ast.Assign):
+                    for target in node.targets:
+                        if isinstance(target, ast.Name):
+                            add(target.id, node)
+                elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                    add(node.target.id, node)
+
+    walk_scope(tree.body)
+    return symbols
+
+
+_POSICAO_E_RUIDO = ("lineno", "col_offset", "end_lineno", "end_col_offset",
+                    "type_comment", "type_ignores")
 
 
 def _canonical_ast_serialization(node: ast.AST) -> str:
-    """
-    Serialização canônica de um nó AST.
-    Percurso recursivo por ast.iter_fields, nome da classe e campos em ordem,
-    omitindo None e lista vazia, sem atributos de linha e coluna.
-    Produz a mesma string em Python 3.11, 3.12, 3.13 e 3.14 para o mesmo código.
-    """
-    def serialize(n: Any) -> str:
+    """E28: serializacao propria do no, no formato gravado na prova da rodada 021:
+    percurso por ast.iter_fields com os campos em ordem alfabetica, sem posicao
+    (linha e coluna), sem campo None nem lista vazia, texto entre aspas com escape.
+    Nao usa ast.dump, cuja forma de escrita muda entre versoes do Python."""
+    def serialize(n):
         if isinstance(n, ast.AST):
-            # Nome da classe
-            parts = [n.__class__.__name__]
-            # Campos em ordem alfabética para determinismo
-            for field_name, field_value in sorted(ast.iter_fields(n)):
-                # Omite None e listas vazias
-                if field_value is None:
+            partes = [n.__class__.__name__]
+            for nome, valor in sorted(ast.iter_fields(n), key=lambda campo: campo[0]):
+                if valor is None:
                     continue
-                if isinstance(field_value, list) and len(field_value) == 0:
+                if isinstance(valor, list) and len(valor) == 0:
                     continue
-                # Omite atributos de posição
-                if field_name in ('lineno', 'col_offset', 'end_lineno', 'end_col_offset',
-                                   'type_comment', 'type_ignores'):
+                if nome in _POSICAO_E_RUIDO:
                     continue
-                serialized_value = serialize(field_value)
-                if serialized_value:
-                    parts.append(f'{field_name}={serialized_value}')
-            return '(' + ','.join(parts) + ')'
-        elif isinstance(n, list):
-            items = [serialize(item) for item in n]
-            return '[' + ','.join(items) + ']'
-        elif isinstance(n, str):
-            # Escape de aspas e barras
-            escaped = n.replace('\\', '\\\\').replace('"', '\\"')
-            return f'"{escaped}"'
-        elif isinstance(n, (int, float, complex)):
+                texto = serialize(valor)
+                if texto:
+                    partes.append(f"{nome}={texto}")
+            return "(" + ",".join(partes) + ")"
+        if isinstance(n, list):
+            return "[" + ",".join(serialize(item) for item in n) + "]"
+        if isinstance(n, str):
+            escapado = n.replace("\\", "\\\\").replace('"', '\\"')
+            return f'"{escapado}"'
+        if isinstance(n, bool):
+            return "True" if n else "False"
+        if isinstance(n, (int, float, complex)):
             return repr(n)
-        elif n is None:
-            return 'None'
-        elif isinstance(n, bool):
-            return 'True' if n else 'False'
-        else:
-            return repr(n)
-    
+        if n is None:
+            return "None"
+        return repr(n)
+
     return serialize(node)
 
 
 def _canonical_ast_sha256(node: ast.AST) -> str:
-    """Calcula SHA256 da serialização canônica do nó AST."""
-    canonical = _canonical_ast_serialization(node)
-    return hashlib.sha256(canonical.encode('utf-8')).hexdigest()
+    return hashlib.sha256(_canonical_ast_serialization(node).encode("utf-8")).hexdigest()
 
 
-def collect_symbols(caminho: str) -> Dict[str, str]:
+def _legacy_ast_dump_sha256(node: ast.AST) -> str:
+    """Impressao antiga (ast.dump, forma do 3.12). So para o modo duplo legado:
+    evidencia gravada antes do E28 continua aceita, marcada para recalibrar."""
+    if sys.version_info >= (3, 13):
+        dumped = ast.dump(node, include_attributes=False, show_empty=True)
+    else:
+        dumped = ast.dump(node, include_attributes=False)
+    return hashlib.sha256(dumped.encode("utf-8")).hexdigest()
+
+
+def collect_symbols(caminho) -> dict[str, list[tuple[int, str]]]:
+    """E29: o coletor unico. Recebe o caminho (texto ou objeto de caminho) e devolve
+    {simbolo: [(linha, impressao), ...]}. Simbolo repetido devolve todas as linhas,
+    para a recusa por ambiguidade nomear onde estao. Biblioteca e disputas chamam
+    esta funcao; nenhuma delas coleta por conta propria."""
+    arquivo = Path(caminho)
+    arvore = ast.parse(arquivo.read_text(encoding="utf-8"), filename=str(arquivo))
+    return {
+        nome: [(no.lineno, _canonical_ast_sha256(no)) for no in nos]
+        for nome, nos in _collect_symbols(arvore).items()
+    }
+
+
+def verify_evidence(
+    file_path: Path,
+    symbol: str,
+    expected_sha256: str,
+    legacy_line: int | None = None,
+) -> tuple[bool, str]:
     """
-    Coleta símbolos (funções, classes, métodos) de um arquivo Python.
-    Retorna dicionário {simbolo_qualificado: impressao_canonica}.
+    Valida evidência por símbolo + SHA-256 da AST (estável entre versões).
+    Modo duplo real: se o hash divergir, aceita legacy_line dentro do intervalo
+    do símbolo durante a migração (citações antigas apontam para linhas dentro
+    do corpo, não para a linha inicial).
+    Recusa símbolos duplicados no mesmo arquivo.
     """
-    with open(caminho, 'r', encoding='utf-8') as f:
-        source = f.read()
-    
-    tree = ast.parse(source, filename=caminho)
-    simbolos = {}
-    
-    class SymbolVisitor(ast.NodeVisitor):
-        def __init__(self):
-            self.current_class = None
-            self.current_function = None
-        
-        def visit_ClassDef(self, node: ast.ClassDef):
-            old_class = self.current_class
-            qualname = node.name if self.current_class is None else f'{self.current_class}.{node.name}'
-            self.current_class = qualname
-            
-            # Impressão da classe
-            simbolos[qualname] = _canonical_ast_sha256(node)
-            
-            # Visita métodos
-            for item in node.body:
-                self.visit(item)
-            
-            self.current_class = old_class
-        
-        def visit_FunctionDef(self, node: ast.FunctionDef):
-            old_function = self.current_function
-            qualname = node.name if self.current_class is None else f'{self.current_class}.{node.name}'
-            self.current_function = qualname
-            
-            # Impressão da função/método
-            simbolos[qualname] = _canonical_ast_sha256(node)
-            
-            # Visita funções aninhadas
-            for item in node.body:
-                self.visit(item)
-            
-            self.current_function = old_function
-        
-        def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef):
-            self.visit_FunctionDef(node)
-    
-    visitor = SymbolVisitor()
-    visitor.visit(tree)
-    
-    # Também coleta funções no nível do módulo
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            visitor.visit_FunctionDef(node)
-        elif isinstance(node, ast.ClassDef):
-            visitor.visit_ClassDef(node)
-    
-    return simbolos
+    if not file_path.exists():
+        return False, f"Arquivo não encontrado: {file_path}"
+
+    source = file_path.read_text(encoding="utf-8")
+    tree = ast.parse(source, filename=str(file_path))
+    symbols = _collect_symbols(tree)
+
+    matches = symbols.get(symbol, [])
+    if not matches:
+        return False, f"Símbolo '{symbol}' não encontrado em {file_path}"
+
+    if len(matches) > 1:
+        lines = [getattr(n, "lineno", "?") for n in matches]
+        return False, f"AMBIGUIDADE: símbolo '{symbol}' duplicado em {file_path} (linhas {lines})"
+
+    node = matches[0]
+    actual_sha = _canonical_ast_sha256(node)
+
+    if actual_sha == expected_sha256:
+        return True, f"OK (AST): {file_path.name}::{symbol} (sha256={actual_sha[:12]}...)"
+
+    inicio = getattr(node, "lineno", None)
+    fim = getattr(node, "end_lineno", inicio)
+    if legacy_line is not None and inicio is not None and fim is not None and inicio <= legacy_line <= fim:
+        return (
+            True,
+            f"OK (LEGADO linha {legacy_line}): {file_path.name}::{symbol} "
+            f"[hash novo={actual_sha[:12]}..., atualizar calibragem]",
+        )
+
+    if expected_sha256 == _legacy_ast_dump_sha256(node):
+        return (
+            True,
+            f"OK (LEGADO impressao antiga): {file_path.name}::{symbol} "
+            f"[hash novo={actual_sha[:12]}..., recalibrar a evidencia]",
+        )
+
+    return (
+        False,
+        f"DIVERGÊNCIA em {file_path.name}::{symbol}: "
+        f"esperado={expected_sha256[:12]}... atual={actual_sha[:12]}... "
+        f"(intervalo atual={inicio}-{fim}, legada={legacy_line})",
+    )
 
 
-def format_evidence(simbolo: str, evidencia: str) -> str:
-    """
-    Formata evidência no novo formato: simbolo@hash:arquivo:linha
-    """
-    # evidencia esperada no formato 'arquivo:linha'
-    if ':' not in evidencia:
-        raise ValueError(f'Evidência inválida para formatar: {evidencia}')
-    arquivo, linha = evidencia.rsplit(':', 1)
-    # O hash será calculado no momento da verificação baseado no símbolo
-    # Aqui apenas formatamos com placeholder; verify_evidence recalcula
-    return f'{simbolo}@{{hash}}:{arquivo}:{linha}'
+def symbol_sha256(file_path: Path, symbol: str) -> tuple[bool, str]:
+    if not file_path.exists():
+        return False, f"Arquivo não encontrado: {file_path}"
+    tree = ast.parse(file_path.read_text(encoding="utf-8"), filename=str(file_path))
+    matches = _collect_symbols(tree).get(symbol, [])
+    if not matches:
+        return False, f"Símbolo '{symbol}' não encontrado em {file_path}"
+    if len(matches) > 1:
+        lines = [getattr(n, "lineno", "?") for n in matches]
+        return False, f"AMBIGUIDADE: símbolo '{symbol}' duplicado (linhas {lines})"
+    return True, _canonical_ast_sha256(matches[0])
 
 
-def verify_evidence(simbolo: str, evidencia_formatada: str) -> bool:
-    """
-    Verifica evidência formatada.
-    Recalcula a impressão do símbolo no arquivo indicado e compara.
-    """
-    try:
-        # Parse: simbolo@hash:arquivo:linha
-        if '@' not in evidencia_formatada:
-            return False
-        simbolo_ev, resto = evidencia_formatada.split('@', 1)
-        if simbolo_ev != simbolo:
-            return False
-        hash_ev, arquivo_rel, linha_str = resto.rsplit(':', 2)
-        linha = int(linha_str)
-        
-        # Resolve caminho absoluto
-        # Assume que o arquivo está relativo ao diretório de trabalho ou raiz do projeto
-        # Para compatibilidade, tentamos vários locais
-        caminhos_tentativa = [
-            arquivo_rel,
-            os.path.join(os.getcwd(), arquivo_rel),
-            os.path.join(os.path.dirname(__file__), '..', '..', arquivo_rel),
-        ]
-        
-        arquivo_abs = None
-        for c in caminhos_tentativa:
-            if os.path.isfile(c):
-                arquivo_abs = os.path.realpath(c)
-                break
-        
-        if arquivo_abs is None:
-            return False
-        
-        # Coleta símbolos do arquivo
-        simbolos_arquivo = collect_symbols(arquivo_abs)
-        
-        if simbolo not in simbolos_arquivo:
-            return False
-        
-        # Compara hash
-        hash_calculado = simbolos_arquivo[simbolo]
-        return hash_calculado == hash_ev
-    except Exception:
-        return False
+def format_evidence(file_path: Path, symbol: str) -> tuple[bool, str]:
+    """Monta a evidência no formato novo: arquivo::simbolo#sha256."""
+    ok, digest = symbol_sha256(file_path, symbol)
+    if not ok:
+        return False, digest
+    return True, f"{file_path.as_posix()}::{symbol}#{digest}"
 
 
-def _simbolos(caminho: str) -> Dict[str, str]:
-    """Alias para collect_symbols (compatibilidade)."""
-    return collect_symbols(caminho)
-
-
-# Exportações públicas
-__all__ = [
-    'collect_symbols',
-    'format_evidence',
-    'verify_evidence',
-    '_canonical_ast_serialization',
-    '_canonical_ast_sha256',
-    '_simbolos',
-]
+def parse_evidence(text: str) -> tuple[Path, str, str] | None:
+    """Lê a evidência no formato novo. Retorna (arquivo, simbolo, sha256) ou None."""
+    if "::" not in text or "#" not in text:
+        return None
+    caminho, resto = text.split("::", 1)
+    simbolo, _, digest = resto.partition("#")
+    if not caminho or not simbolo or len(digest) != 64:
+        return None
+    return Path(caminho), simbolo, digest

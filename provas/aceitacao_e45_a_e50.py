@@ -73,7 +73,7 @@ def emitir(dados):
 def prova_e47():
     codigo = CABECALHO + """
 try:
-    import executora_github
+    import governanta_github as executora_github
 except Exception as erro:
     emitir({"erro_importacao": "%s: %s" % (type(erro).__name__, erro)})
     raise SystemExit(3)
@@ -120,7 +120,7 @@ def prova_e48():
 import inspect
 
 try:
-    import executora_github
+    import governanta_github as executora_github
 except Exception as erro:
     emitir({"erro_importacao": "%s: %s" % (type(erro).__name__, erro)})
     raise SystemExit(3)
@@ -177,7 +177,7 @@ TAREFA = "rodada-021-provas-de-aceitacao-e26-a-e30-e47-a-e50-so-arquivos-novos"
 CABECA = "a" * 40
 
 try:
-    import executora_github
+    import governanta_github as executora_github
     import watchdog
 except Exception as erro:
     emitir({"erro_importacao": "%s: %s" % (type(erro).__name__, erro)})

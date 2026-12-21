@@ -1,4 +1,4 @@
-"""Renomeacao executora -> governanta: so o nome muda, o nome antigo segue legivel. Sem rede."""
+"""Renomeacao executora -> governanta: so o nome muda; a ponte da transicao saiu na limpeza, o historico segue legivel. Sem rede."""
 import importlib.util
 import json
 import os
@@ -29,8 +29,8 @@ class TestNomesNovos(unittest.TestCase):
         self.assertTrue((RAIZ / "prototipo/governanta_github.py").exists())
         self.assertTrue((RAIZ / ".github/workflows/governanta.yml").exists())
         self.assertFalse((RAIZ / ".github/workflows/executora.yml").exists())
-        ponte = (RAIZ / "prototipo/executora_github.py").read_text(encoding="utf-8")
-        self.assertLess(len(ponte.splitlines()), 40, "a ponte nao carrega comportamento")
+        self.assertFalse((RAIZ / "prototipo/executora_github.py").exists(),
+                         "a ponte da transicao saiu na limpeza: so o nome novo existe")
 
     def test_fluxo_novo_nao_cita_o_nome_antigo(self):
         fluxo = (RAIZ / ".github/workflows/governanta.yml").read_text(encoding="utf-8").lower()
@@ -50,15 +50,9 @@ class TestNomesNovos(unittest.TestCase):
 
 
 class TestNomeAntigoContinuaLegivel(unittest.TestCase):
-    def test_modulo_antigo_e_o_mesmo_objeto_do_novo(self):
-        import executora_github
-        self.assertIs(executora_github, governanta)
-        self.assertIs(executora_github.ErroExecutora, governanta.ErroGovernanta)
-
-    def test_ponte_como_script_delega_ao_main_novo(self):
-        # nao executa o main (ele tentaria construir): confere so a delegacao
-        ponte = (RAIZ / "prototipo/executora_github.py").read_text(encoding="utf-8")
-        self.assertIn("raise SystemExit(_modulo.main())", ponte)
+    def test_modulo_antigo_nao_existe_mais(self):
+        self.assertFalse((RAIZ / "prototipo/executora_github.py").exists())
+        self.assertIs(governanta.ErroExecutora, governanta.ErroGovernanta)
 
     def test_registro_de_escritas_aceita_os_dois_nomes_de_autor(self):
         cabeca = "a" * 40

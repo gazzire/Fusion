@@ -4,6 +4,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+from pathlib import Path
 from datetime import datetime, timezone
 
 REPO = os.environ["GITHUB_REPOSITORY"]
@@ -71,8 +72,20 @@ def minutos_desde(iso_ts: str) -> float:
     return (datetime.now(timezone.utc) - dt).total_seconds() / 60.0
 
 
+def _ler_json_local(caminho: str) -> dict | None:
+    try:
+        return json.loads(Path(caminho).read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
 def limite_para_job(job_name: str) -> int:
     n = job_name.lower()
+    if "julgar" in n or "juiz" in n:
+        registro = _ler_json_local("prototipo/rodadas/paridade-juiz.json")
+        if registro and registro.get("paridade_provada"):
+            return 45
+        return 150
     for chave, limite in LIMITES_JOB_MIN.items():
         if chave in n:
             return limite
@@ -117,6 +130,35 @@ def _custo_guardrail():
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
     return modulo
+
+
+def _modulo_prototipo(nome: str):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        nome, Path("prototipo") / f"{nome}.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def _registrar_falha_infra(falha: str, detalhe: str) -> None:
+    """Item 14: falha de infraestrutura vira pacote de autorreparo."""
+    try:
+        autorreparo = _modulo_prototipo("autorreparo_infra")
+        import time as _time
+        pacote, motivo = autorreparo.pacote_de_falha(
+            falha, detalhe, _time.time(), [])
+        print(f"[AUTORREPARO] {motivo}: {pacote}")
+    except Exception as e:
+        print(f"[AUTORREPARO] registro indisponivel: {e}")
+
+
+def _rota_interna(evento: str = "workflow_dispatch") -> dict:
+    """Item 13: disparo sempre pela rota interna, sem espera humana."""
+    try:
+        return _modulo_prototipo("disparo_interno").rota_de_disparo(evento)
+    except Exception:
+        return {"rota": evento, "espera_humana": False}
 
 
 def avaliar_orcamento(orcamento: dict | None, semente: dict | None) -> dict:
@@ -415,7 +457,7 @@ def main() -> int:
         if "_error" in res:
             print("[FALHA] Disparo da governanta recusado pela API.")
             return 1
-        print("[OK] Governanta disparada.")
+        print(f"[OK] Governanta disparada via {_rota_interna()['rota']}.")
         return 0
 
     if estado not in ESTADOS_AGUARDANDO_ATAQUE:
@@ -439,6 +481,9 @@ def main() -> int:
             f"(ramo={TARGET_BRANCH}). Última execução: run_id={ultima['id']} ({ultima.get('html_url')}). "
             "Cão de Guarda pausou redisparos para evitar laço."
         )
+        _registrar_falha_infra(
+            "agendamento_sem_disparo",
+            f"{TARGET_WORKFLOW}:{falhas_seguidas}_falhas_seguidas")
         return 0
 
     if alvo_runs:

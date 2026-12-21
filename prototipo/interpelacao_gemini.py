@@ -708,7 +708,25 @@ def main():
         + "\n"
     )
     try:
-        gravar_texto_atomico(destino, conteudo)
+        import importlib.util as _ilu
+        _spec = _ilu.spec_from_file_location(
+            "interpelacao_sem_perda",
+            os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         "interpelacao_sem_perda.py"))
+        _sp = _ilu.module_from_spec(_spec)
+        _spec.loader.exec_module(_sp)
+        def _cabeca():
+            try:
+                return _git_do_arquivo(destino, "rev-parse", "HEAD").strip()
+            except Exception:
+                return ""
+        def _gravar(_interp, _cab):
+            gravar_texto_atomico(destino, conteudo)
+            return True
+        _registro = _sp.gravar_sem_perda(
+            {"destino": destino}, _cabeca(), _cabeca, _gravar)
+        if not _registro["gravada"]:
+            raise OSError("gravacao_nao_concluida_apos_tentativas")
     except (OSError, ValueError) as erro:
         gravar_ausencia_declarada(
             numero,

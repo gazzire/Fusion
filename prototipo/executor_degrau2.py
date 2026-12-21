@@ -191,6 +191,32 @@ def prova_24h_agendamento_cao_de_guarda(execucoes_por_hora: Dict[str, int]) -> D
     )
 
 
+def _avaliar_paridade_juiz(passagens):
+    """Item 8: paridade serial contra paralelo via paridade_juiz.
+
+    Cada passagem do juiz vira o lado serial; o lado paralelo e a
+    mesma construcao julgada em paralelo quando a passagem o declara,
+    senao a primeira passagem serve de referencia serial.
+    """
+    try:
+        from prototipo import paridade_juiz as _par
+    except ImportError:
+        import paridade_juiz as _par  # type: ignore[no-redef]
+    def _lado(p):
+        return {
+            "construcao": p.get("construcao") or p.get("build_id") or "",
+            "veredito": p.get("veredito") or p.get("estado") or "",
+            "falhas_confirmadas": list(p.get("falhas_confirmadas") or p.get("falhas") or []),
+            "tempo_ms": p.get("tempo_ms") or p.get("elapsed_ms") or 0,
+        }
+    if not passagens:
+        return {"paridade_provada": False, "teto_recomendado": _par.TETO_ATUAL,
+                "passagens": []}
+    referencia = _lado(passagens[0])
+    pares = [(referencia, _lado(p.get("paralelo") or p)) for p in passagens]
+    return _par.avaliar_paridade(pares)
+
+
 def prova_paridade_juiz_tres_passagens(
     executar_juiz: Callable[[], Dict[str, Any]],
 ) -> Dict[str, Any]:
@@ -226,6 +252,8 @@ def prova_paridade_juiz_tres_passagens(
         })
 
     resultado = _roteiro.prova_paridade_juiz_3_passagens(passagens=passagens)
+    resultado = dict(resultado)
+    resultado["paridade_avaliada"] = _avaliar_paridade_juiz(passagens)
     return _do_roteiro(
         resultado,
         prova_id="degrau2_03_paridade_juiz",

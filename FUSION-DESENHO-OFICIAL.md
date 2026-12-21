@@ -413,3 +413,35 @@ pela mao do dono.
     abre nem fecha disputa: o fato verdadeiro dentro dela e reproduzido por conta
     propria; (e) ataque que depende de pacote de dependencias externas confere o
     import antes e declara NAO RODOU, nunca verde (licao da rodada 022, escape E53).
+31. Pacote e plano falam do mesmo conjunto, e falha de suite so vira regressao
+    depois de conferido o ambiente que a rodou: `prototipo/governanta_github.py::pacote_de_engenharia`
+    deriva as fugas, e portanto os testes de aceitacao do plano, de `dados.escapes`;
+    o pacote 023 listava E51, E52 e E53 ali e nomeava so dois testes nas
+    `instrucoes`, e `planejar` aprovou um plano que exigia `test_aceitacao_E53`
+    (E54). Regras: (a) antes de gravar o pacote, o Claude confere por maquina que os
+    ids de `plano.testes_aceitacao` de `planejar(pacote)` sao exatamente os testes que
+    as `instrucoes` nomeiam; escape que nao tem prova a escrever fica em `por_que_mudou`,
+    nunca em `dados.escapes`; (b) o resultado da Governanta com falha de suite se
+    atribui pelo fluxo do commit que o gerou: o `governanta.yml` de `c873e6b` nao
+    instalava `anti-surto` e `conexao-viva`, e a suite sem eles da 11 falhas e 2
+    erros (o resultado trazia `failures=11`), ambiente e nao regressao; (c)
+    `saida_testes` cortada em 1000 caracteres nao enumera os testes que falharam, e o
+    que nao se enumera nao se afirma: o ataque declara o resto como nao reproduzivel
+    (os 26 erros alem do ambiente da 023), e a lista de `FAIL` e `ERROR` por nome e
+    melhoria do dono na Governanta, nao pedido ao modelo; (d) objecao que cita arquivo
+    de resultado ou de teste se confere contra a arvore: `resultado-muse-rodada-023-...`
+    nao existe (o resultado e da Governanta) e `testes/test_aceitacao_viva.py` nao existe
+    (o teste mora em `testes/test_portoes_conexao_viva.py`) (licao da rodada 023,
+    escape E54).
+    Correcao do dono ganha ataque proprio na rodada seguinte, e o ataque refaz
+    a arvore vigente depois de integrar o remoto (a arvore do dono mudou em
+    `410b49d` e `fe59c61` enquanto eu atacava `aa7d055`). Teste que prova correcao
+    de formato usa fixture congelada por hash, nunca o `pacote-muse.json` vigente
+    (`testes/test_escapes_e51_e52_e53.py:62` deixou a suite com 1 falha em 787 e
+    nenhuma construcao `testes_ok` enquanto isso durar); funcao publica que promete
+    `(plano, recusas)` captura os erros do proprio escopo e devolve recusa nomeada
+    (`planejar` lancava `CaminhoRepetido`, `SubidaDePasta` e `CaminhoAbsoluto`, e
+    `main` a chama sem `try`, E56); a regra 29 vale em todo nivel do pacote, inclusive
+    dentro de `dados.plano.tarefas` (E57). Pacote do Claude que depende de suite verde
+    traz `pre_condicao_do_dono` com comando verificado em worktree do HEAD (o dono resolveu E55 por fixture em `cc04f04` antes do pacote sair), e o ramo
+    espera o dono antes da Muse (escapes E54 a E57).

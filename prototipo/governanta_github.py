@@ -266,7 +266,7 @@ def _conferir_segredos(textos):
         raise ErroGovernanta("escrita recusada, padrão de segredo em " + nomes)
 
 
-def interpretar_resposta(texto, escopo=None):
+def interpretar_resposta(texto, escopo=None, fonte_escopo="plano"):
     if not isinstance(texto, str) or not texto.strip():
         raise ErroGovernanta("resposta do modelo vazia")
     try:
@@ -288,8 +288,8 @@ def interpretar_resposta(texto, escopo=None):
         fora = _carregar("_escopo_plano", "escopo_positivo.py") \
             .conferir_escrita(list(arquivos), escopo)
         if fora:
-            raise ErroGovernanta("escrita fora do escopo do plano: %s"
-                                % ", ".join(sorted(fora)))
+            raise ErroGovernanta("escrita fora do escopo do %s: %s"
+                                % (fonte_escopo, ", ".join(sorted(fora))))
     return arquivos, resultado
 
 
@@ -327,8 +327,61 @@ _COFRE_CONTEXTO = _carregar(
     "_contexto_reaproveitado", "contexto_reaproveitado.py").CofreDeContexto()
 
 
+def _codigo_do_simbolo(arquivo, nome, raiz):
+    """Código atual de um símbolo citado (assinatura e corpo), lido da árvore.
+    Devolve o texto do símbolo, ou None quando arquivo ou símbolo não existe."""
+    caminho = Path(raiz) / arquivo
+    try:
+        fonte = caminho.read_text(encoding="utf-8")
+        arvore = ast.parse(fonte)
+    except (OSError, SyntaxError, ValueError):
+        return None
+    alvo = nome.split(".")[-1]
+    linhas = fonte.splitlines()
+    candidatos = [no for no in ast.walk(arvore)
+                  if isinstance(no, (ast.FunctionDef, ast.AsyncFunctionDef,
+                                     ast.ClassDef)) and no.name == alvo]
+    if not candidatos:
+        return None
+    # o símbolo do topo do arquivo vem primeiro; método depois
+    candidatos.sort(key=lambda no: (no.col_offset, no.lineno))
+    no = candidatos[0]
+    inicio = min([d.lineno for d in no.decorator_list] + [no.lineno])
+    fim = getattr(no, "end_lineno", no.lineno)
+    return "\n".join(linhas[inicio - 1:fim])
+
+
+def _codigo_dos_simbolos_do_plano(plano, raiz):
+    """E53: código dos símbolos citados no plano, para a Governanta construir
+    contra as assinaturas reais. Símbolo não localizado entra nomeado, nunca
+    omitido em silêncio."""
+    simbolos = sorted(set(plano.get("simbolos") or [])
+                      | {s for t in plano.get("tarefas") or []
+                         for s in t.get("simbolos") or []})
+    if not simbolos:
+        return ""
+    trechos = []
+    total = 0
+    for simbolo in simbolos:
+        arquivo, _, nome = simbolo.partition("::")
+        codigo = _codigo_do_simbolo(arquivo, nome, raiz) if nome else None
+        if codigo is None:
+            trechos.append("SÍMBOLO NÃO LOCALIZADO: %s" % simbolo)
+            continue
+        codigo = codigo[:6000]
+        total += len(codigo)
+        if total > 24000:
+            trechos.append("SÍMBOLO %s: código omitido por limite de "
+                           "contexto, assinatura acima no plano" % simbolo)
+            continue
+        trechos.append("SÍMBOLO %s:\n%s" % (simbolo, codigo))
+    return ("\n\nCÓDIGO DOS SÍMBOLOS CITADOS NO PLANO (assinaturas e corpo "
+            "atuais; construa contra estas assinaturas, sem inventar "
+            "outras):\n" + "\n\n".join(trechos))
+
+
 def montar_mensagens(pacote, estado, desenho, falha_anterior=None,
-                     arquivos_anteriores=None, plano=None):
+                     arquivos_anteriores=None, plano=None, raiz=RAIZ):
     instrucao = (
         "Você é a governanta do FUSION. Construa exatamente o que o "
         "pacote pede, sem sair do escopo. Responda somente JSON no "
@@ -363,6 +416,7 @@ def montar_mensagens(pacote, estado, desenho, falha_anterior=None,
                                    "invariantes": plano["invariantes"],
                                    "ordem": plano["ordem"]},
                                   ensure_ascii=False)[:4000])
+        contexto += _codigo_dos_simbolos_do_plano(plano, raiz)
     mensagens = [{"role": "system", "content": instrucao},
                  {"role": "user", "content": contexto}]
     if falha_anterior:
@@ -540,14 +594,25 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
     Item 1: com usar_paralelo e plano aprovado, constrói em paralelo
     por arquivo (construcao_paralela) com os mesmos portões.
     Item 7: com medidor, cada chamada real grava fichas e custo."""
-    escopo = None
-    if plano:
+    # E52: o teto da escrita é o escopo do pacote quando ele o declara; o
+    # escopo derivado do plano só vale sem escopo do pacote. Plano com
+    # arquivo fora do escopo do pacote recusa antes de chamar modelo.
+    escopo = escopo_do_pacote(pacote)
+    fonte_escopo = "pacote" if escopo else "plano"
+    if escopo and plano:
+        fora = _carregar("_escopo_pacote", "escopo_positivo.py") \
+            .conferir_escrita(list(plano["arquivos"]), escopo)
+        if fora:
+            raise ErroGovernanta(
+                "plano fora do escopo do pacote: %s" % ", ".join(sorted(fora)))
+    if escopo is None and plano:
         escopo = _carregar("_plano", "engenharia_plano.py").escopo_do_plano(plano)
     if usar_paralelo and plano:
         return construir_em_paralelo(
             pacote, estado, desenho, ambiente=ambiente, abrir=abrir,
             raiz=raiz, executar=executar, plano=plano, medicao=medicao,
-            ponto=ponto, medidor=medidor, livro=livro, escopo=escopo)
+            ponto=ponto, medidor=medidor, livro=livro, escopo=escopo,
+            fonte_escopo=fonte_escopo)
     def medir(nome, funcao):
         return funcao() if ponto is None else ponto.medir(nome, funcao)
 
@@ -571,6 +636,13 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
                 arquivos, resultado = salvo["arquivos"], salvo["resultado"]
                 modelo, primeira = salvo["modelo"], salvo["tentativa"]
                 validar_caminhos(arquivos)
+                if escopo:
+                    fora = _carregar("_escopo_retomada", "escopo_positivo.py") \
+                        .conferir_escrita(list(arquivos), escopo)
+                    if fora:
+                        raise ErroGovernanta(
+                            "escrita fora do escopo do %s: %s"
+                            % (fonte_escopo, ", ".join(sorted(fora))))
                 aplicar_arquivos(arquivos, raiz=raiz)
                 ok, saida = medir("testes:%s:%d" % (entrada[0], primeira),
                                   lambda: _conferir_construcao(plano, raiz, executar))
@@ -585,7 +657,8 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
                 ponto.gravar()
         for tentativa in range(primeira, 4):
             mensagens = montar_mensagens(pacote, estado, desenho, falha,
-                                         arquivos_anteriores, plano=plano)
+                                         arquivos_anteriores, plano=plano,
+                                         raiz=raiz)
             try:
                 modelo, texto = medir(
                     "modelo:%s:%d" % (entrada[0], tentativa),
@@ -599,7 +672,7 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
                 tentativas_interpretacao.append(f"{entrada[0]}: {exc}")
                 break
             try:
-                arquivos, resultado = interpretar_resposta(texto, escopo)
+                arquivos, resultado = interpretar_resposta(texto, escopo, fonte_escopo)
             except ErroGovernanta as exc:
                 reparo = mensagens + [
                     {"role": "assistant", "content": texto},
@@ -618,7 +691,7 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
                                               medidor=medidor, livro=livro,
                                               etapa="reparo:%s:%d" % (entrada[0], tentativa)))
                     _medir(medicao, reparo, texto)
-                    arquivos, resultado = interpretar_resposta(texto, escopo)
+                    arquivos, resultado = interpretar_resposta(texto, escopo, fonte_escopo)
                 except ErroGovernanta as exc2:
                     trecho = " ".join(texto.split())[:200]
                     tentativas_interpretacao.append(
@@ -653,7 +726,8 @@ def construir(pacote, estado, desenho, ambiente=None, abrir=None,
 
 def construir_em_paralelo(pacote, estado, desenho, ambiente=None, abrir=None,
                           raiz=RAIZ, executar=None, plano=None, medicao=None,
-                          ponto=None, medidor=None, livro=None, escopo=None):
+                          ponto=None, medidor=None, livro=None, escopo=None,
+                          fonte_escopo="plano"):
     """Conserto da rodada 022 costurado: corrida paralela de modelos
     (primeiro saudavel vence), escrita incremental do Porteiro com
     ponto de salvamento por arquivo, orcamento por etapa com corte e
@@ -699,7 +773,8 @@ def construir_em_paralelo(pacote, estado, desenho, ambiente=None, abrir=None,
 
     def invocar(modelo_nome, arquivo, falha_anterior=None, anteriores=None):
         mensagens = montar_mensagens(
-            pacote, estado, desenho, falha_anterior, anteriores, plano=plano)
+            pacote, estado, desenho, falha_anterior, anteriores, plano=plano,
+            raiz=raiz)
         mensagens.append({"role": "user", "content":
                           "Nesta chamada, construa somente o arquivo %s e "
                           "devolva o JSON completo com esse arquivo em "
@@ -714,7 +789,7 @@ def construir_em_paralelo(pacote, estado, desenho, ambiente=None, abrir=None,
                 teto_estourado["motivo"] = str(exc)
             raise
         _medir(medicao, mensagens, texto)
-        arquivos, resultado = interpretar_resposta(texto, escopo)
+        arquivos, resultado = interpretar_resposta(texto, escopo, fonte_escopo)
         conteudo = arquivos.get(arquivo, "")
         if not conteudo.strip():
             raise ErroGovernanta("resposta sem o arquivo %s" % arquivo)
@@ -877,21 +952,120 @@ NOMES_RECUSA = {"SimboloInexistente": "simbolo_inexistente",
                 "PacoteInvalido": "pacote_invalido"}
 
 
+class RecusaPacote(ErroGovernanta):
+    """Recusa nomeada da tradução do pacote: carrega o nome da recusa e o
+    detalhe nomeia o campo do pacote que a causou (E51)."""
+
+    def __init__(self, recusa, detalhe):
+        super().__init__(detalhe)
+        self.recusa = recusa
+
+
+CAMPOS_PACOTE_CONHECIDOS = frozenset({"tarefa", "dados", "instrucoes"})
+CAMPOS_DADOS_CONHECIDOS = frozenset({
+    "escapes", "escapes_a_provar", "escopo_positivo", "plano",
+    "por_que_mudou", "pre_condicao_do_dono", "referencias",
+    "tambem_do_dono", "teto_tokens", "teto_custo_usd"})
+CAMPOS_PLANO_CONHECIDOS = frozenset({
+    "tarefas", "invariantes", "limites", "arquivo_testes",
+    "testes_aceitacao"})
+CAMPOS_ESCOPO_PACOTE = frozenset({"arquivos", "criterio_aceitacao", "nota"})
+# Renomeação executora -> governanta: evidência antiga cita o arquivo pelo
+# nome antigo; o símbolo real mora no nome novo.
+ARQUIVOS_RENOMEADOS = {"prototipo/executora_github.py":  # executora -> governanta
+                       "prototipo/governanta_github.py"}
+
+
+def _recusar_campos_desconhecidos(campos, conhecidos, prefixo):
+    desconhecidos = sorted(set(campos) - conhecidos)
+    if desconhecidos:
+        raise RecusaPacote(
+            "campo_desconhecido",
+            "campo desconhecido no pacote: %s"
+            % ", ".join("%s.%s" % (prefixo, c) for c in desconhecidos))
+
+
+def escopo_do_pacote(pacote):
+    """E52: escopo positivo declarado em dados.escopo_positivo do pacote.
+    Devolve o escopo validado, ou None sem declaração. Campo desconhecido
+    ou escopo malformado recusa nomeando o campo (E51)."""
+    if not isinstance(pacote, dict):
+        return None
+    dados = pacote.get("dados") if isinstance(pacote.get("dados"), dict) else {}
+    bruto = dados.get("escopo_positivo")
+    if bruto is None:
+        return None
+    if not isinstance(bruto, dict):
+        raise RecusaPacote(
+            "pacote_invalido",
+            "dados.escopo_positivo deve ser objeto com arquivos e "
+            "criterio_aceitacao")
+    _recusar_campos_desconhecidos(bruto, CAMPOS_ESCOPO_PACOTE,
+                                  "dados.escopo_positivo")
+    modulo = _carregar("_escopo_pacote", "escopo_positivo.py")
+    try:
+        return modulo.validar_escopo(
+            {"arquivos": bruto.get("arquivos"),
+             "criterio_aceitacao": bruto.get("criterio_aceitacao")})
+    except modulo.EscopoErro as exc:
+        raise RecusaPacote("pacote_invalido",
+                           "dados.escopo_positivo inválido: %s" % exc)
+
+
+def _escapes_do_pacote(dados):
+    """Escapes do pacote: dados.escapes e dados.escapes_a_provar (formato do
+    pacote 021) são a mesma declaração; os dois se fundem, com dados.escapes
+    vencendo em id repetido. Campo presente sem ser objeto recusa nomeando."""
+    escapes = {}
+    for campo in ("escapes_a_provar", "escapes"):
+        bruto = dados.get(campo)
+        if bruto is None:
+            continue
+        if not isinstance(bruto, dict):
+            raise RecusaPacote(
+                "pacote_invalido",
+                "dados.%s deve ser objeto de escapes por id" % campo)
+        escapes.update(bruto)
+    return escapes
+
+
 def pacote_de_engenharia(pacote):
     """Traduz o pacote da rodada para o pacote da Engenharia. Fugas são os
-    escapes; arquivos e símbolos vêm das evidências citadas, ou do
-    campo dados.plano quando o pacote o declara."""
+    escapes (dados.escapes ou dados.escapes_a_provar); com
+    dados.escopo_positivo, os arquivos da tarefa são os do escopo do
+    pacote e o escopo viaja para o plano como teto da escrita (E52);
+    sem escopo, arquivos e símbolos vêm das evidências citadas, ou do
+    campo dados.plano quando o pacote o declara. Campo desconhecido do
+    pacote recusa nomeando o campo, nunca vira pacote_sem_tarefa (E51)."""
+    if not isinstance(pacote, dict):
+        raise RecusaPacote("pacote_invalido", "pacote deve ser objeto")
+    _recusar_campos_desconhecidos(pacote, CAMPOS_PACOTE_CONHECIDOS, "pacote")
     dados = pacote.get("dados") if isinstance(pacote.get("dados"), dict) else {}
+    _recusar_campos_desconhecidos(dados, CAMPOS_DADOS_CONHECIDOS, "dados")
     declarado = dados.get("plano") if isinstance(dados.get("plano"), dict) else {}
-    escapes = dados.get("escapes") if isinstance(dados.get("escapes"), dict) else {}
+    if dados.get("plano") is not None and not isinstance(dados.get("plano"), dict):
+        raise RecusaPacote("pacote_invalido", "dados.plano deve ser objeto")
+    _recusar_campos_desconhecidos(declarado, CAMPOS_PLANO_CONHECIDOS,
+                                  "dados.plano")
+    escapes = _escapes_do_pacote(dados)
+    escopo = escopo_do_pacote(pacote)
     tarefa = str(pacote.get("tarefa", ""))
     texto = json.dumps(escapes, ensure_ascii=False)
-    arquivos = sorted({a for a in re.findall(r"[\w./-]+/[\w.-]+\.py", texto)
-                       if not a.startswith("/")})
-    simbolos = sorted({"%s::%s" % par for par in re.findall(
-        r"([\w./-]+\.py)::(\w+)", texto)})
+    arquivos_citados = sorted({
+        ARQUIVOS_RENOMEADOS.get(a, a)
+        for a in re.findall(r"[\w./-]+/[\w.-]+\.py", texto)
+        if not a.startswith("/") and "//" not in a
+        and not a.startswith("./")})
+    simbolos = sorted({"%s::%s" % (ARQUIVOS_RENOMEADOS.get(arq, arq), sim)
+                       for arq, sim in re.findall(
+                           r"([\w./-]+\.py)::(\w+)", texto)})
+    # E52: com escopo do pacote, a tarefa escreve só os arquivos do escopo;
+    # arquivo citado como evidência não vira permissão de escrita.
+    arquivos = list(escopo["arquivos"]) if escopo else arquivos_citados
     slug = re.sub(r"\W+", "_", tarefa).strip("_") or "rodada"
     instrucoes = pacote.get("instrucoes")
+    if isinstance(instrucoes, list):
+        instrucoes = "\n".join(str(i) for i in instrucoes)
     problema = (instrucoes if isinstance(instrucoes, str) and instrucoes.strip()
                 else tarefa)
     tarefas = declarado.get("tarefas")
@@ -899,6 +1073,12 @@ def pacote_de_engenharia(pacote):
         tarefas = ([{"id": "t1", "descricao": problema[:300] or tarefa,
                      "arquivos": arquivos, "simbolos": simbolos}]
                    if arquivos else [])
+    arquivo_testes = declarado.get("arquivo_testes")
+    if not arquivo_testes:
+        # com escopo do pacote, o arquivo de aceitação nasce dentro do
+        # escopo: o primeiro arquivo declarado pelo pacote
+        arquivo_testes = (escopo["arquivos"][0] if escopo
+                          else "testes/test_aceitacao_%s.py" % slug)
     saida = {"id": slug, "tipo": "correcao" if escapes else "construcao",
              "problema": problema, "tarefas": tarefas,
              "fugas": [{"id": k, "descricao": str(v)[:300]}
@@ -907,12 +1087,17 @@ def pacote_de_engenharia(pacote):
                  "o resultado declara só o que existe, com evidência",
                  "nunca altera fluxos nem kernel/porteiro.py"],
              "limites": declarado.get("limites") or [],
-             "arquivo_testes": declarado.get("arquivo_testes")
-             or "testes/test_aceitacao_%s.py" % slug}
+             "arquivo_testes": arquivo_testes,
+             "escopo_positivo": escopo}
+    if declarado.get("testes_aceitacao") is not None:
+        saida["testes_aceitacao"] = declarado["testes_aceitacao"]
     return saida
 
 
 def simbolos_reais(raiz=RAIZ):
+    """Símbolos que existem na árvore: funções, classes e métodos citados
+    por nome (arquivo::nome). Método citado como evidência é símbolo real;
+    nome que não existe em nenhum arquivo continua recusado."""
     reais = []
     for pasta in ("prototipo", "kernel"):
         for arquivo in sorted((raiz / pasta).glob("*.py")):
@@ -920,10 +1105,13 @@ def simbolos_reais(raiz=RAIZ):
                 arvore = ast.parse(arquivo.read_text(encoding="utf-8"))
             except (SyntaxError, ValueError, OSError):
                 continue
-            for no in arvore.body:
+            nomes = []
+            for no in ast.walk(arvore):
                 if isinstance(no, (ast.FunctionDef, ast.AsyncFunctionDef,
-                                   ast.ClassDef)):
-                    reais.append("%s/%s::%s" % (pasta, arquivo.name, no.name))
+                                   ast.ClassDef)) and no.name not in nomes:
+                    nomes.append(no.name)
+            reais.extend("%s/%s::%s" % (pasta, arquivo.name, nome)
+                         for nome in nomes)
     return reais
 
 
@@ -943,7 +1131,10 @@ def planejar(pacote, raiz=RAIZ):
     """Monta e confere o plano. Devolve (plano, recusas); plano é None
     quando a montagem recusa. Plano com recusas não constrói."""
     eng = _carregar("_plano", "engenharia_plano.py")
-    pacote_eng = pacote_de_engenharia(pacote)
+    try:
+        pacote_eng = pacote_de_engenharia(pacote)
+    except RecusaPacote as exc:
+        return None, [{"recusa": exc.recusa, "detalhe": str(exc)}]
     fichas = fichas_da_biblioteca(pacote_eng["problema"], raiz=raiz)
     reais = simbolos_reais(raiz=raiz)
     try:

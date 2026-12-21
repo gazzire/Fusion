@@ -433,3 +433,15 @@ pela mao do dono.
     nao existe (o resultado e da Governanta) e `testes/test_aceitacao_viva.py` nao existe
     (o teste mora em `testes/test_portoes_conexao_viva.py`) (licao da rodada 023,
     escape E54).
+    Correcao do dono ganha ataque proprio na rodada seguinte, e o ataque refaz
+    a arvore vigente depois de integrar o remoto (a arvore do dono mudou em
+    `410b49d` e `fe59c61` enquanto eu atacava `aa7d055`). Teste que prova correcao
+    de formato usa fixture congelada por hash, nunca o `pacote-muse.json` vigente
+    (`testes/test_escapes_e51_e52_e53.py:62` deixou a suite com 1 falha em 787 e
+    nenhuma construcao `testes_ok` enquanto isso durar); funcao publica que promete
+    `(plano, recusas)` captura os erros do proprio escopo e devolve recusa nomeada
+    (`planejar` lancava `CaminhoRepetido`, `SubidaDePasta` e `CaminhoAbsoluto`, e
+    `main` a chama sem `try`, E56); a regra 29 vale em todo nivel do pacote, inclusive
+    dentro de `dados.plano.tarefas` (E57). Pacote do Claude que depende de suite verde
+    traz `pre_condicao_do_dono` com comando verificado em worktree do HEAD, e o ramo
+    espera o dono antes da Muse (escapes E55 a E57).

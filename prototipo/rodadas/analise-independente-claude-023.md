@@ -20,3 +20,7 @@ Gravada antes de enfrentar as objecoes do Gemini (`interpelacao-gemini-019.md`, 
 ## O que eu atacaria
 
 E51 e E52 com pacote sintetico no formato antigo (regra 30c); o plano do pacote 023 contra o contrato dele; a suite com os portoes; o `governanta.yml` do commit que gerou o resultado contra o do HEAD; as citacoes de cada objecao do Gemini pelo que a linha contem.
+
+## Atualizacao depois de integrar o remoto (gravada apos a analise acima, sem ancora nas objecoes)
+
+O push foi recusado: o remoto trazia `410b49d` (E51, E52 e E53 corrigidos com prova) e `fe59c61`. A leitura acima, feita sobre `aa7d055`, deixa de valer para E51 e E52. Nova leitura propria: a suite do HEAD tem uma falha (`test_pacote_real_da_rodada_021_gera_plano`), que le o pacote vigente; a correcao do dono ainda nao foi atacada e deve ser, com variacoes de campo desconhecido e de caminho. Hipoteses: campo desconhecido em `tarefas[]` passa; caminho nao normalizado no plano quebra `planejar`.

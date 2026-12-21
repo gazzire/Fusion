@@ -1,4 +1,4 @@
-"""Rodada 023 | Claude | ataque ao HEAD de semente-001 (arvore aa7d055).
+"""Rodada 023 | Claude | ataque ao HEAD de semente-001 (arvore fe59c61 do dono, com as correcoes de E51 a E53).
 
 Roda com: python3 -I prototipo/rodadas/rodada-023-claude-ataque.py
 Alvo: pacote 023 (congelado pelo hash do commit, regra 30c: o ataque nao le o
@@ -202,9 +202,123 @@ else:
     s = subprocess.run([PY, "-I", "-m", "unittest", "discover", "-s", "testes", "-t", "."],
                        capture_output=True, text=True, cwd=str(RAIZ), timeout=900, env=env)
     linhas = [l for l in (s.stderr + s.stdout).splitlines() if l.startswith(("Ran ", "OK", "FAILED"))]
-    item("O3-O4 (R7) testes/::unittest_discover", s.returncode != 0,
-         "rc=%d; %s; test_item_fora_do_escopo_reprova_o_fechamento e test_1_aplicativo_reunioes_ponta_a_ponta "
-         "estao dentro desta execucao" % (s.returncode, " / ".join(linhas)))
+    nomes = [l for l in (s.stderr + s.stdout).splitlines() if l.startswith(("FAIL:", "ERROR:"))]
+    ctx = (s.stderr + s.stdout)
+    gemini_dentro = ("test_item_fora_do_escopo_reprova_o_fechamento" not in " ".join(nomes)
+                     and "test_1_aplicativo_reunioes_ponta_a_ponta" not in " ".join(nomes))
+    item("R7 testes/::unittest_discover (suite inteira)", s.returncode != 0,
+         "rc=%d; %s; testes que falham: %s; os dois testes citados por O3 e O4 falham=%s"
+         % (s.returncode, " / ".join(linhas), [n[:110] for n in nomes] or "nenhum", not gemini_dentro))
+
+# ---------------------------------------------------------------- R9 (E55: teste do dono le o pacote vivo)
+alvo_teste = RAIZ / "testes/test_escapes_e51_e52_e53.py"
+rc9, out9, err9 = rodar(
+    "import subprocess\n"
+    "p = subprocess.run([sys.executable, '-I', '-m', 'unittest', 'discover', '-s', 'testes', '-t', '.',\n"
+    "    '-p', 'test_escapes_e51_e52_e53.py', '-k', 'test_pacote_real_da_rodada_021_gera_plano'],\n"
+    "    capture_output=True, text=True)\n"
+    "print(json.dumps({'rc': p.returncode, 'cauda': (p.stdout + p.stderr)[-200:]}))\n")
+rcz, congelado, _ = git("show", "7bb93db:prototipo/rodadas/pacote-muse.json")
+if rc9 != 0 or rcz != 0 or not alvo_teste.exists():
+    nao_rodou("R9", "teste, subprocesso ou fixture 7bb93db indisponivel: %s" % err9)
+else:
+    d = json.loads(out9.splitlines()[-1])
+    le_vivo = "prototipo/rodadas/pacote-muse.json" in alvo_teste.read_text(encoding="utf-8")
+    rc, outc, errc = rodar(
+        "g = carregar('g', 'governanta_github.py')\n"
+        "plano, rec = g.planejar(json.loads(sys.stdin.read()))\n"
+        "print(json.dumps({'plano': plano is not None, 'arquivos': plano['arquivos'] if plano else None}))\n",
+        entrada=congelado)
+    cong = json.loads(outc.splitlines()[-1]) if rc == 0 else {}
+    esperado = ["provas/aceitacao_e26_a_e30.py", "provas/aceitacao_e45_a_e50.py"]
+    item("E55 (R9) testes/test_escapes_e51_e52_e53.py::test_pacote_real_da_rodada_021_gera_plano#le_pacote_vivo",
+         d["rc"] != 0 and le_vivo and cong.get("arquivos") == esperado,
+         "o teste le prototipo/rodadas/pacote-muse.json vigente=%s e falha (rc=%s) porque o pacote vigente nao e o 021; "
+         "o pacote 021 congelado em 7bb93db da plano com %s, que e o que o teste espera" % (le_vivo, d["rc"], cong.get("arquivos")))
+
+# ---------------------------------------------------------------- R10 (E56: excecao crua em planejar)
+rc, out, err = rodar(
+    "g = carregar('g', 'governanta_github.py')\n"
+    "res = {}\n"
+    "esc = {'arquivos': ['provas/so_isto.py'], 'criterio_aceitacao': 'c'}\n"
+    "for rotulo, arq in (('ponto_barra', './provas/so_isto.py'), ('barra_dupla', 'provas//so_isto.py'),\n"
+    "                    ('subida', 'provas/../prototipo/juiz.py'), ('absoluto', '/etc/x.py')):\n"
+    "    p = {'tarefa': 'r', 'instrucoes': 'x', 'dados': {'escapes': {'E1': 'x'}, 'escopo_positivo': esc,\n"
+    "         'plano': {'tarefas': [{'id': 't1', 'descricao': 'd', 'arquivos': [arq], 'simbolos': []}]}}}\n"
+    "    try:\n"
+    "        plano, rec = g.planejar(p); res[rotulo] = 'devolveu'\n"
+    "    except BaseException as exc:\n"
+    "        res[rotulo] = type(exc).__name__\n"
+    "print(json.dumps(res))\n")
+if rc != 0:
+    nao_rodou("R10", "import falhou: " + err)
+else:
+    d = json.loads(out.splitlines()[-1])
+    cruas = {k: v for k, v in d.items() if v != "devolveu"}
+    item("E56 (R10) prototipo/governanta_github.py::planejar#excecao_crua_com_caminho_do_plano",
+         bool(cruas),
+         "planejar(pacote) devia devolver (None, recusas) e lancou excecao crua para %s; "
+         "main chama planejar sem try em prototipo/governanta_github.py:1330" % cruas)
+
+# ---------------------------------------------------------------- R11 (E57: campo desconhecido em tarefas[])
+rc, out, err = rodar(
+    "g = carregar('g', 'governanta_github.py')\n"
+    "p = {'tarefa': 'r', 'instrucoes': 'x', 'dados': {'escapes': {'E1': 'x'},\n"
+    "  'escopo_positivo': {'arquivos': ['provas/so_isto.py'], 'criterio_aceitacao': 'c'},\n"
+    "  'plano': {'tarefas': [{'id': 't1', 'descricao': 'd', 'arquivos': ['provas/so_isto.py'],\n"
+    "                         'simbolos': [], 'campo_inventado': 1}]}}}\n"
+    "plano, rec = g.planejar(p)\n"
+    "print(json.dumps({'plano': plano is not None, 'rec': rec}))\n")
+if rc != 0:
+    nao_rodou("R11", "import falhou: " + err)
+else:
+    d = json.loads(out.splitlines()[-1])
+    item("E57 (R11) prototipo/governanta_github.py::pacote_de_engenharia#campo_desconhecido_em_tarefas",
+         d["plano"] is True and d["rec"] == [],
+         "dados.plano.tarefas[0].campo_inventado e aceito em silencio (plano=%s, recusas=%s); a regra 29 "
+         "pede recusa com o nome do campo e CAMPOS_PLANO_CONHECIDOS so confere o nivel dados.plano"
+         % (d["plano"], d["rec"]))
+
+# ---------------------------------------------------------------- R12 (correcoes que resistem: E51 nivel dados, E52, E53)
+rc, out, err = rodar(
+    "g = carregar('g', 'governanta_github.py')\n"
+    "base = lambda **d: {'tarefa': 'r', 'instrucoes': 'x', 'dados': d}\n"
+    "esc = {'arquivos': ['provas/so_isto.py'], 'criterio_aceitacao': 'c'}\n"
+    "r = {}\n"
+    "plano, rec = g.planejar(dict(base(escapes={'E1': 'x'}), extra=1)); r['topo'] = (plano is None, rec[0]['detalhe'] if rec else '')\n"
+    "plano, rec = g.planejar(base(escapes={'E1': 'x'}, campo_inventado=1)); r['dados'] = (plano is None, rec[0]['detalhe'] if rec else '')\n"
+    "plano, rec = g.planejar(base(escapes={'E1': 'x'}, escopo_positivo=dict(esc, foo=1))); r['escopo'] = (plano is None, rec[0]['detalhe'] if rec else '')\n"
+    "p52 = base(escapes={'E1': 'x'}, escopo_positivo=esc, plano={'tarefas': [{'id': 't1', 'descricao': 'd',\n"
+    "    'arquivos': ['provas/so_isto.py', 'prototipo/juiz.py'], 'simbolos': []}]})\n"
+    "plano, rec = g.planejar(p52); r['plano_largo'] = (plano is None, [x['recusa'] for x in rec])\n"
+    "ep = g.escopo_do_pacote(base(escapes={'E1': 'x'}, escopo_positivo=esc))\n"
+    "aceitos = []\n"
+    "for a in ('prototipo/juiz.py', './prototipo/juiz.py', 'prototipo//juiz.py', 'provas/so_isto.py/../../prototipo/juiz.py'):\n"
+    "    try:\n"
+    "        g.interpretar_resposta(json.dumps({'arquivos': {a: 'x=1\\n'}, 'resultado': {'construido': []}}), ep, 'pacote'); aceitos.append(a)\n"
+    "    except g.ErroGovernanta:\n"
+    "        pass\n"
+    "r['aceitos_fora_do_escopo'] = aceitos\n"
+    "pac = {'tarefa': 'r', 'instrucoes': 'x', 'dados': {'escapes': {'E1': 'prototipo/governanta_github.py::interpretar_resposta'},\n"
+    "   'plano': {'tarefas': [{'id': 't1', 'descricao': 'd', 'arquivos': ['provas/x.py'],\n"
+    "     'simbolos': ['prototipo/governanta_github.py::interpretar_resposta']}]}}}\n"
+    "plano, rec = g.planejar(pac)\n"
+    "msgs = g.montar_mensagens(pac, {}, 'desenho', plano=plano)\n"
+    "r['codigo_do_simbolo_chega'] = 'def interpretar_resposta' in '\\n'.join(m['content'] for m in msgs)\n"
+    "print(json.dumps(r, ensure_ascii=False))\n")
+if rc != 0:
+    nao_rodou("R12", "import falhou: " + err)
+else:
+    d = json.loads(out.splitlines()[-1])
+    furou = (not d["topo"][0] or "pacote.extra" not in d["topo"][1] or not d["dados"][0]
+             or "dados.campo_inventado" not in d["dados"][1] or not d["escopo"][0]
+             or "escopo_positivo.foo" not in d["escopo"][1] or not d["plano_largo"][0]
+             or bool(d["aceitos_fora_do_escopo"]) or not d["codigo_do_simbolo_chega"])
+    item("E51-E53 (R12) prototipo/governanta_github.py::pacote_de_engenharia#correcao_do_dono_resiste",
+         furou, "campo desconhecido no topo, em dados e no escopo recusa nomeando=%s; plano largo recusado=%s; "
+         "escritas fora do escopo do pacote aceitas=%s (lista vazia e o certo); codigo do simbolo citado chega ao modelo=%s"
+         % (d["topo"][0] and d["dados"][0] and d["escopo"][0], d["plano_largo"][0],
+            d["aceitos_fora_do_escopo"], d["codigo_do_simbolo_chega"]))
 
 # ---------------------------------------------------------------- R8 (nenhum arquivo novo fora de escopo)
 sujos = [l for l in git("status", "--porcelain")[1].splitlines()

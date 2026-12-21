@@ -814,9 +814,9 @@
       "autor": "Claude",
       "evidencia": "prototipo/governanta_github.py:535",
       "descricao": "pacote_de_engenharia le dados.escapes e dados.plano; o pacote-muse.json da 021 traz dados.escapes_a_provar e dados.escopo_positivo. planejar devolve plano None com a recusa pacote_sem_tarefa e main grava 'plano reprovado' sem construir. Defeito de formato do pacote que o Claude gravou e da tradução que ignora escapes_a_provar (regra 27 por outro lado). Item R1 do ataque.",
-      "estado": "aberta",
-      "reproducao": "python3 -I prototipo/rodadas/rodada-021-claude-ataque.py (item E51 (R1), CONFIRMADO)",
-      "dissenso": null
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-023-claude-ataque.py na arvore fe59c61 (itens E51 R1 e R12 NAO CONFIRMADO); correcao do dono em 410b49d, prova do dono provas/aceitacao_e51_a_e53.py imprime NAO CONFIRMADO para E51, E52 e E53.",
+      "dissenso": "Sem dissenso: a correcao do dono (RecusaPacote, CAMPOS_*_CONHECIDOS) fecha o defeito. Resta E57, campo desconhecido dentro de tarefas[], aberto em separado."
     },
     {
       "numero": 82,
@@ -824,9 +824,9 @@
       "autor": "Claude",
       "evidencia": "prototipo/governanta_github.py:468",
       "descricao": "main/construir deriva o escopo de engenharia_plano.escopo_do_plano(plano) (arquivos das tarefas mais o arquivo de teste de aceitacao), e interpretar_resposta (prototipo/governanta_github.py:235) so confere esse escopo. Pacote com escopo_positivo.arquivos=['provas/so_isto.py'] e plano.tarefas largo aceita escrita em prototipo/juiz.py e o plano ainda acrescenta testes/test_aceitacao_<slug>.py, que o pacote nao listou. A regra 28 manda a lista do pacote. Item R2 do ataque.",
-      "estado": "aberta",
-      "reproducao": "python3 -I prototipo/rodadas/rodada-021-claude-ataque.py (item E52 (R2), CONFIRMADO)",
-      "dissenso": null
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-023-claude-ataque.py na arvore fe59c61 (itens E52 R2 e R12 NAO CONFIRMADO); correcao do dono em 410b49d, prova do dono provas/aceitacao_e51_a_e53.py imprime NAO CONFIRMADO para E51, E52 e E53.",
+      "dissenso": "Sem dissenso: o escopo do pacote e o teto (escopo_do_pacote); plano largo recusa com arquivo_fora_do_escopo_do_pacote e interpretar_resposta recusa './', '//' e '..' em R12."
     },
     {
       "numero": 83,
@@ -854,9 +854,9 @@
       "autor": "Claude",
       "evidencia": "prototipo/governanta_github.py:330",
       "descricao": "montar_mensagens envia pacote (8000 caracteres), estado, trecho do desenho e plano; nunca o conteudo de governanta_github.py. O pacote 022 (escrito pelo Claude) mandou escrever prova que chama planejar/interpretar_resposta/pacote_de_engenharia por python3 -I -c. Nenhuma das cinco assinaturas procuradas chega ao modelo (14863 caracteres enviados). A Governanta entregou testes_ok=false, 'got 0' linhas de veredito, e a barreira descartou os arquivos. Causa direta da saida vazia nao reproduzivel (arquivos descartados); a inexequibilidade do pacote e. Regra 27 aplicada ao proprio pacote do Claude. Item R3 do ataque.",
-      "estado": "aberta",
-      "reproducao": null,
-      "dissenso": null
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-023-claude-ataque.py na arvore fe59c61 (itens E53 R12, codigo do simbolo citado chega ao modelo NAO CONFIRMADO); correcao do dono em 410b49d, prova do dono provas/aceitacao_e51_a_e53.py imprime NAO CONFIRMADO para E51, E52 e E53.",
+      "dissenso": "Sem dissenso: _codigo_dos_simbolos_do_plano envia o codigo dos simbolos citados no plano; o contrato em instrucoes continua util para o que nao esta no plano."
     },
     {
       "numero": 86,
@@ -884,9 +884,9 @@
       "titulo": "E54: plano do pacote 023 exige teste de E53 que as instrucoes do mesmo pacote nao pedem",
       "autor": "Claude",
       "evidencia": "prototipo/governanta_github.py:904",
-      "descricao": "pacote_de_engenharia deriva fugas de dados.escapes; o pacote 023 (escrito pelo Claude) listava E51, E52 e E53 em dados.escapes e as instrucoes nomeavam so test_aceitacao_E51 e test_aceitacao_E52. planejar aprovou o plano com tres testes e montar_mensagens mandou ao modelo 'inclua os testes de aceitacao nomeados' com E53. Pacote incoerente consigo mesmo; defeito do pacote do Claude, nao da Governanta. Item R3 do ataque 023. Corrigido no pacote 024 (dados.escapes so com E51 e E52; planejar aprova dois arquivos e dois testes).",
+      "descricao": "pacote_de_engenharia deriva fugas de dados.escapes; o pacote 023 (escrito pelo Claude) listava E51, E52 e E53 em dados.escapes e as instrucoes nomeavam so test_aceitacao_E51 e test_aceitacao_E52. planejar aprovou o plano com tres testes e montar_mensagens mandou ao modelo 'inclua os testes de aceitacao nomeados' com E53. Pacote incoerente consigo mesmo; defeito do pacote do Claude, nao da Governanta. Item R3 do ataque 023. Corrigido no pacote 024 (ids de teste do plano iguais aos nomeados nas instrucoes: E55, E56 e E57).",
       "estado": "fechada",
-      "reproducao": "python3 -I prototipo/rodadas/rodada-023-claude-ataque.py (item E54 R3 CONFIRMADO contra o pacote 023 congelado em aa7d055; planejar(pacote 024 gravado) devolve plano aprovado com testes_aceitacao ['test_aceitacao_E51','test_aceitacao_E52'])",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-023-claude-ataque.py (item E54 R3 CONFIRMADO contra o pacote 023 congelado em aa7d055; planejar(pacote 024 vigente) aprova com testes_aceitacao ['test_aceitacao_E55','test_aceitacao_E56','test_aceitacao_E57'], iguais aos nomeados nas instrucoes)",
       "dissenso": null
     },
     {
@@ -894,10 +894,40 @@
       "titulo": "Objecoes O1 a O4 do Gemini (interpelacao 019) sobre a entrega da rodada 023",
       "autor": "Claude",
       "evidencia": "prototipo/rodadas/interpelacao-gemini-019.md:9",
-      "descricao": "O1: entrega nula e suite em colapso (resultado-muse-rodada-023, arquivo que nao existe; o resultado e da Governanta). O2: plano com test_aceitacao_E53 (fato verdadeiro, causa no pacote 023: E54). O3: test_item_fora_do_escopo_reprova_o_fechamento (arquivo testes/test_aceitacao_viva.py inexistente; o teste mora em testes/test_portoes_conexao_viva.py e passa com os portoes). O4: test_1_aplicativo_reunioes_ponta_a_ponta (passa com os portoes). Falhas de ambiente: o governanta.yml do commit c873e6b nao instalava anti-surto e conexao-viva; corrigido pelo dono em 7448338.",
+      "descricao": "O1: entrega nula e suite em colapso (resultado-muse-rodada-023, arquivo que nao existe; o resultado e da Governanta). O2: plano com test_aceitacao_E53 (fato verdadeiro, causa no pacote 023: E54). O3: test_item_fora_do_escopo_reprova_o_fechamento (arquivo testes/test_aceitacao_viva.py inexistente; o teste mora em testes/test_portoes_conexao_viva.py e passa com os portoes). O4: test_1_aplicativo_reunioes_ponta_a_ponta (passa com os portoes). Falhas de ambiente: o governanta.yml do commit c873e6b nao instalava anti-surto e conexao-viva; corrigido pelo dono em 7448338. Em 410b49d e fe59c61 o dono corrigiu tambem E51, E52 e E53; a suite do HEAD agora tem 1 falha (E55), que nao e a citada por O3 e O4.",
       "estado": "fechada",
       "reproducao": "python3 -I prototipo/rodadas/rodada-023-claude-ataque.py (itens O1 R5, O1 R6 e O3-O4 R7 NAO CONFIRMADO: fluxo antigo sem portoes e HEAD com; arquivos citados ausentes e entrega descartada pela barreira; suite 773 testes OK com os portoes). O2 vira E54 (R3 CONFIRMADO).",
       "dissenso": "Gemini sustenta, na 019, que a entrega nula prova construcao em colapso e que o plano alucinou E53. O Claude registra: os fatos (construido vazio, 11 falhas, E53 no plano) sao verdadeiros, mas as citacoes a resultado-muse-rodada-023 e a testes/test_aceitacao_viva.py nao resolvem; as falhas de suite sao ambiente do fluxo antigo e o E53 no plano nasceu do pacote do Claude, nao de alucinacao da Governanta. Os 26 erros alem das 13 falhas de ambiente nao se reproduzem (saida_testes truncada em 1000 caracteres, arquivos descartados): limite declarado. Dissenso preservado."
+    },
+    {
+      "numero": 90,
+      "titulo": "E55: teste do dono le o pacote vigente e deixa a suite vermelha",
+      "autor": "Claude",
+      "evidencia": "testes/test_escapes_e51_e52_e53.py:62",
+      "descricao": "test_pacote_real_da_rodada_021_gera_plano le prototipo/rodadas/pacote-muse.json vigente e espera os arquivos do pacote 021 (provas/aceitacao_e26_a_e30.py e e45_a_e50.py). O pacote vigente e outro, a suite do HEAD fe59c61 tem 1 falha em 787 e a falha ja existia em origin/semente-001 antes de qualquer commit desta rodada. Regra 30c: prova de formato nao le o pacote vigente. Efeito: nenhuma construcao da Governanta fica testes_ok enquanto a suite estiver vermelha. Correcao e do dono (arquivo existente, regra 27), com fixture congelada de 7bb93db verificada em worktree (787 OK). Item R9 do ataque 023.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 91,
+      "titulo": "E56: planejar lanca excecao crua com caminho do plano fora do formato",
+      "autor": "Claude",
+      "evidencia": "prototipo/governanta_github.py:1130",
+      "descricao": "planejar(pacote) devolve (plano, recusas) por contrato, mas um caminho em dados.plano.tarefas[].arquivos com './', '//', '..' ou absoluto faz conferir_plano lancar CaminhoRepetido, SubidaDePasta ou CaminhoAbsoluto (subclasses de EscopoErro de prototipo/escopo_positivo.py) em vez de recusa nomeada. main chama planejar sem try em prototipo/governanta_github.py:1330, entao o fluxo cai com traceback e sem resultado gravado. A escrita em si nao fura (interpretar_resposta recusa os mesmos caminhos). Item R10 do ataque 023.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
+    },
+    {
+      "numero": 92,
+      "titulo": "E57: campo desconhecido dentro de dados.plano.tarefas some em silencio",
+      "autor": "Claude",
+      "evidencia": "prototipo/governanta_github.py:1049",
+      "descricao": "A correcao de E51 recusa campo desconhecido no topo, em dados, em dados.plano e em escopo_positivo, mas dados.plano.tarefas[0].campo_inventado e aceito (plano aprovado, recusas vazias). A regra 29 diz que campo desconhecido do pacote recusa com o nome dele, nunca some em silencio. Item R11 do ataque 023.",
+      "estado": "aberta",
+      "reproducao": null,
+      "dissenso": null
     }
   ]
 }

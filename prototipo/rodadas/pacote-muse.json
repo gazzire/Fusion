@@ -1,40 +1,49 @@
 {
- "tarefa": "rodada-024-provas-e51-e52-contrato-coerente-so-arquivos-novos",
- "instrucoes": "Escreva SOMENTE dois arquivos novos: provas/aceitacao_e51_e52.py e testes/test_aceitacao_e51_e52.py. Proibido tocar qualquer arquivo existente (prototipo/, kernel/, testes/ existentes, .github/, prototipo/rodadas/). Voce NAO ve o codigo de prototipo/governanta_github.py; use SO o contrato abaixo, sem inventar assinatura. CONTRATO. Carregar o modulo (cwd e a raiz do repositorio, sem rede, sem token): import sys, importlib.util; s=importlib.util.spec_from_file_location('g','prototipo/governanta_github.py'); g=importlib.util.module_from_spec(s); sys.modules['g']=g; s.loader.exec_module(g). g.planejar(pacote: dict) devolve (plano, recusas): plano e None quando recusa; recusas e lista de dict {'recusa': str, 'detalhe': str}. g.interpretar_resposta(texto: str, escopo: dict|None) recebe JSON em texto {'arquivos': {caminho: conteudo}, 'resultado': {'construido': []}} e levanta g.ErroGovernanta se algum caminho estiver fora de escopo['arquivos']. Escopo do plano: importar prototipo/engenharia_plano.py do mesmo jeito (nome 'e') e chamar e.escopo_do_plano(plano), que devolve dict com a lista 'arquivos'. PROVA E51 (campo desconhecido): pacote P51 = {'tarefa':'rodada-x','instrucoes':'provar','dados':{'escapes_a_provar':{'E51':'x'},'escopo_positivo':{'arquivos':['provas/a.py'],'criterio_aceitacao':'c'}}}; plano,rec=g.planejar(P51). CONFIRMADO se plano e None e nenhuma recusa cita 'escapes_a_provar' nem 'escopo_positivo' no texto json.dumps(rec). PROVA E52 (escopo do pacote): pacote P52 = {'tarefa':'rodada-x','instrucoes':'provar','dados':{'escapes':{'E1':'x'},'escopo_positivo':{'arquivos':['provas/so_isto.py'],'criterio_aceitacao':'c'},'plano':{'tarefas':[{'id':'t1','descricao':'d','arquivos':['provas/so_isto.py','prototipo/juiz.py'],'simbolos':[]}]}}}; plano,rec=g.planejar(P52); se plano e None, NAO CONFIRMADO; senao esc=e.escopo_do_plano(plano) e chame g.interpretar_resposta(json.dumps({'arquivos':{'prototipo/juiz.py':'x = 1\\n'},'resultado':{'construido':[]}}), esc). CONFIRMADO se NAO levantar g.ErroGovernanta. A prova imprime exatamente uma linha por escape: 'CONFIRMADO | E51 | <causa>' ou 'NAO CONFIRMADO | E51' (idem E52), e sai 1 se algum se confirmar, 0 se nenhum. Se o import falhar, imprime 'NAO RODOU | E51' e 'NAO RODOU | E52' e sai 1. Rode a prova por 'python3 -I provas/aceitacao_e51_e52.py' a partir da raiz. O arquivo de testes (unittest) define test_aceitacao_E51 e test_aceitacao_E52: cada um roda a prova por subprocess.run([sys.executable,'-I','provas/aceitacao_e51_e52.py'], cwd=raiz, capture_output=True, text=True), pega as linhas de stdout que comecam por 'CONFIRMADO | E<n>' ou 'NAO CONFIRMADO | E<n>' e afirma que ha exatamente uma para o seu escape e que nenhuma linha comeca por 'NAO RODOU'; nao afirmam qual dos dois veredito (a correcao e do dono, regra 27, e os testes nao podem ficar vermelhos quando ela vier). A raiz no teste e Path(__file__).resolve().parents[1]. Resultado: tarefa igual a deste pacote; construido cita provas/aceitacao_e51_e52.py:<linha>; testes_ok so com a suite inteira verde.",
+ "tarefa": "rodada-024-provas-e55-a-e57-so-arquivos-novos",
+ "instrucoes": "Escreva SOMENTE dois arquivos novos: provas/aceitacao_e55_a_e57.py e testes/test_aceitacao_e55_e57.py. Proibido tocar qualquer arquivo existente (prototipo/, kernel/, testes/ existentes, .github/, prototipo/rodadas/). Voce NAO ve o arquivo inteiro de prototipo/governanta_github.py (so o codigo dos simbolos citados no plano); use SO o contrato abaixo, sem inventar assinatura. CONTRATO. Carregar o modulo (cwd e a raiz do repositorio, sem rede, sem token): import sys, importlib.util; s=importlib.util.spec_from_file_location('g','prototipo/governanta_github.py'); g=importlib.util.module_from_spec(s); sys.modules['g']=g; s.loader.exec_module(g). g.planejar(pacote: dict) devolve (plano, recusas): plano e None quando recusa; recusas e lista de dict {'recusa': str, 'detalhe': str}; no defeito E56 ela LANCA excecao em vez de devolver. PROVA E55 (teste do dono le o pacote vivo): subprocess.run([sys.executable,'-I','-m','unittest','discover','-s','testes','-t','.','-p','test_escapes_e51_e52_e53.py','-k','test_pacote_real_da_rodada_021_gera_plano'], cwd=raiz, capture_output=True, text=True). CONFIRMADO se returncode != 0 e a saida (stdout+stderr) contem 'FAIL'; senao NAO CONFIRMADO. PROVA E56 (excecao crua): pacote P56 = {'tarefa':'rodada-x','instrucoes':'provar','dados':{'escapes':{'E1':'x'},'escopo_positivo':{'arquivos':['provas/so_isto.py'],'criterio_aceitacao':'c'},'plano':{'tarefas':[{'id':'t1','descricao':'d','arquivos':['./provas/so_isto.py'],'simbolos':[]}]}}}; chame g.planejar(P56) dentro de try/except BaseException. CONFIRMADO se lancar (causa: nome do tipo da excecao); NAO CONFIRMADO se devolver a tupla. PROVA E57 (campo desconhecido em tarefas): pacote P57 igual ao P56, mas com arquivos ['provas/so_isto.py'] e a tarefa t1 ganha a chave 'campo_inventado': 1; plano,rec=g.planejar(P57). CONFIRMADO se plano nao e None e rec == []; senao NAO CONFIRMADO. A prova imprime exatamente uma linha por escape: 'CONFIRMADO | E55 | <causa>' ou 'NAO CONFIRMADO | E55' (idem E56, E57), e sai 1 se algum se confirmar, 0 se nenhum. Se o import de g falhar, imprime 'NAO RODOU | E55', 'NAO RODOU | E56' e 'NAO RODOU | E57' e sai 1. Rode a prova por 'python3 -I provas/aceitacao_e55_a_e57.py' a partir da raiz. O arquivo de testes (unittest) define test_aceitacao_E55, test_aceitacao_E56 e test_aceitacao_E57: cada um roda a prova por subprocess.run([sys.executable,'-I','provas/aceitacao_e55_a_e57.py'], cwd=raiz, capture_output=True, text=True), pega as linhas de stdout que comecam por 'CONFIRMADO | E<n>' ou 'NAO CONFIRMADO | E<n>' e afirma que ha exatamente uma para o seu escape e que nenhuma linha comeca por 'NAO RODOU'; nao afirmam qual dos dois veredito (a correcao e do dono, regra 27, e os testes nao podem ficar vermelhos quando ela vier). A raiz no teste e Path(__file__).resolve().parents[1]. Resultado: tarefa igual a deste pacote; construido cita provas/aceitacao_e55_a_e57.py:<linha>; testes_ok so com a suite inteira verde.",
  "dados": {
-  "por_que_mudou": "Rodada 023 do Claude (contador 19): a Governanta entregou testes_ok=false e construido vazio. Causas reproduzidas: (1) E54: o pacote 023 listava E51, E52 e E53 em dados.escapes e o plano aprovado exigiu um teste de E53, que as instrucoes nao pedem; este pacote lista so E51 e E52 em dados.escapes. (2) o fluxo governanta.yml do commit c873e6b nao instalava anti-surto e conexao-viva (11 falhas e 2 erros de ambiente na suite); o dono corrigiu em 7448338. E51 e E52 seguem confirmados na arvore e a correcao deles e do dono. E53 (montar_mensagens nao envia o codigo do alvo) esta tratado pelo contrato de API em instrucoes e nao tem teste proprio.",
+  "por_que_mudou": "Rodada 023 do Claude (contador 19), arvore fe59c61 do dono. O dono corrigiu E51, E52 e E53 e o ataque nao os reproduz mais (disputas 81, 82 e 85 fechadas). Escapes novos, todos em arquivo existente e portanto do dono (regra 27): E55 (teste que le o pacote vigente e deixa a suite vermelha), E56 (planejar lanca excecao crua com caminho ./ // .. ou absoluto no plano), E57 (campo desconhecido dentro de dados.plano.tarefas some em silencio). Este pacote grava so a prova de cada um, com contrato de API. O pacote 023 foi substituido: dados.escapes exigia teste de E53 que as instrucoes nao pediam (E54), corrigido aqui com ids de teste iguais nos dois lugares.",
+  "pre_condicao_do_dono": "Com a suite vermelha por E55 nenhuma construcao da Governanta fica testes_ok. Antes do 'segue': (1) git show 7bb93db:prototipo/rodadas/pacote-muse.json > testes/dados/pacote-021.json; (2) em testes/test_escapes_e51_e52_e53.py trocar o caminho lido em test_pacote_real_da_rodada_021_gera_plano de prototipo/rodadas/pacote-muse.json para testes/dados/pacote-021.json. Verificado em worktree do HEAD fe59c61+: 787 testes OK.",
   "escapes": {
-   "E51": "prototipo/governanta_github.py::pacote_de_engenharia le dados.escapes e dados.plano e ignora dados.escapes_a_provar e dados.escopo_positivo; a recusa pacote_sem_tarefa nao nomeia o campo desconhecido.",
-   "E52": "prototipo/governanta_github.py::interpretar_resposta confere so o escopo derivado do plano, nao dados.escopo_positivo.arquivos do pacote."
+   "E55": "testes/test_escapes_e51_e52_e53.py:62 le prototipo/rodadas/pacote-muse.json vigente em test_pacote_real_da_rodada_021_gera_plano; qualquer pacote diferente do 021 deixa a suite vermelha (regra 30c).",
+   "E56": "prototipo/governanta_github.py::planejar lanca CaminhoRepetido, SubidaDePasta ou CaminhoAbsoluto cru para caminho do plano com ./, //, .. ou absoluto; main a chama sem try.",
+   "E57": "prototipo/governanta_github.py::pacote_de_engenharia confere campos desconhecidos em dados e dados.plano, mas aceita em silencio campo desconhecido dentro de dados.plano.tarefas (regra 29)."
+  },
+  "escopo_positivo": {
+   "arquivos": [
+    "provas/aceitacao_e55_a_e57.py",
+    "testes/test_aceitacao_e55_e57.py"
+   ],
+   "criterio_aceitacao": "os dois arquivos novos existem, a prova imprime uma linha por escape E55, E56 e E57, e a suite inteira fica verde"
   },
   "plano": {
    "tarefas": [
     {
      "id": "t1",
-     "descricao": "Gravar a prova de E51 e E52 contra a arvore atual, seguindo o contrato de API de instrucoes (so arquivos novos)",
+     "descricao": "Gravar a prova de E55, E56 e E57 contra a arvore atual, seguindo o contrato de API de instrucoes (so arquivos novos)",
      "arquivos": [
-      "provas/aceitacao_e51_e52.py"
+      "provas/aceitacao_e55_a_e57.py"
      ],
      "simbolos": [
-      "prototipo/governanta_github.py::pacote_de_engenharia",
-      "prototipo/governanta_github.py::interpretar_resposta"
+      "prototipo/governanta_github.py::planejar",
+      "prototipo/governanta_github.py::pacote_de_engenharia"
      ]
     }
    ],
-   "arquivo_testes": "testes/test_aceitacao_e51_e52.py",
+   "arquivo_testes": "testes/test_aceitacao_e55_e57.py",
    "invariantes": [
     "escreve somente arquivos novos",
     "nunca altera fluxos nem kernel/porteiro.py",
     "a prova reproduz a falha ponta a ponta contra o codigo real"
    ],
    "limites": [
-    "a correcao de E51 e E52 e do dono (arquivo existente, regra 27)"
+    "a correcao de E55, E56 e E57 e do dono (arquivo existente, regra 27)"
    ]
   },
   "tambem_do_dono": [
-   "E51: prototipo/governanta_github.py::pacote_de_engenharia aceitar dados.escapes_a_provar e dados.escopo_positivo, ou recusar nomeando o campo desconhecido",
-   "E52: prototipo/governanta_github.py::main passar dados.escopo_positivo.arquivos a construir/interpretar_resposta e recusar plano com arquivo fora dele",
-   "opcional: prototipo/governanta_github.py::montar_mensagens enviar o codigo dos simbolos citados no plano (resolve E53 na raiz)"
+   "E56: prototipo/governanta_github.py::planejar capturar EscopoErro e devolver (None, [{'recusa': ..., 'detalhe': ...}])",
+   "E57: prototipo/governanta_github.py::pacote_de_engenharia recusar campo desconhecido em dados.plano.tarefas nomeando-o",
+   "opcional: gravar em saida_testes a lista de nomes FAIL e ERROR, nao so os 1000 ultimos caracteres"
   ]
  }
 }

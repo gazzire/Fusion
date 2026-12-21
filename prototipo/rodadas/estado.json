@@ -2,7 +2,7 @@
   "avisos": [
     "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
   ],
-  "cabeca_base_zero_cartao": "41eeff558d47568f2809f90b873a8746532cc165",
+  "cabeca_base_zero_cartao": "65b6c8419e8482681f84a8f6e1e5085565ca412b",
   "estado": "aguardando_correcao_muse",
   "motivo_parada": "rodada 021 do Claude (contador 17): 2 escapes confirmados, E51 (pacote no formato do 021 nao vira plano na Governanta) e E52 (escopo do pacote nao e o escopo aplicado), em prototipo/governanta_github.py; correcao e do dono (arquivo existente, regra 27). Pacote rodada-022 grava so as provas, em arquivos novos. Objecoes O1 a O3 do Gemini (016) nao confirmadas na arvore nova.",
   "reapreciacoes": [

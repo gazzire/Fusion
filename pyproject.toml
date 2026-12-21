@@ -18,5 +18,7 @@ mcp = ["mcp"]
 [project.scripts]
 fusion = "gift_fusion.cli:main"
 
-[tool.setuptools]
-packages = ["gift_fusion"]
+# Somente o pacote gift_fusion entra na distribuição (motor importável e
+# comando fusion). prototipo/, testes/, kernel/ e evolve/ ficam fora.
+[tool.setuptools.packages.find]
+include = ["gift_fusion*"]

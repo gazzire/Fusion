@@ -77,7 +77,9 @@ class TestOQueNaoMudou(unittest.TestCase):
 
     def test_tetos_intactos(self):
         self.assertEqual(self.wd.LIMITES_JOB_MIN, {"ataca": 65, "interpela": 20, "guarda": 10,
-                                                   "juiz": 150, "julgar": 150, "sentinela": 20})
+                                                   "juiz": 150, "julgar": 150, "sentinela": 20,
+                                                   # fatia 1 (21/12): teto nomeado da governanta
+                                                   "governanta": 75})
         self.assertEqual(self.wd.DEFAULT_JOB_LIMITE_MIN, 45)
 
     def test_fluxo_nao_cancela_execucao_na_fila_e_o_teto_do_job_continua(self):

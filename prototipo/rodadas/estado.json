@@ -4,7 +4,7 @@
   ],
   "cabeca_base_zero_cartao": "cc04f049cf9f137fe01d034428e88f9aa4c90484",
   "estado": "aguardando_correcao_muse",
-  "motivo_parada": "rodada 023 do Claude (contador 19): 4 escapes confirmados (E54 a E57). O dono corrigiu E51, E52 e E53 em 410b49d (nao reproduzem mais). E54 e do pacote 023 do Claude (dados.escapes gerou teste de E53 nao pedido), ja corrigido no pacote 024. E55 (teste do dono le o pacote vigente, suite com 1 falha em 787), E56 (planejar lanca excecao crua com caminho do plano fora do formato) e E57 (campo desconhecido em dados.plano.tarefas some em silencio) sao do dono (regra 27). Pre-condicao do dono em pacote-muse.json antes do segue. Objecoes O1, O3 e O4 do Gemini (019) nao confirmadas, O2 vira E54; dissenso preservado (disputa 89).",
+  "motivo_parada": "rodada 023 do Claude (contador 19): 3 escapes confirmados (E54, E56, E57). O dono corrigiu E51, E52, E53 (410b49d) e E55 (cc04f04); nao reproduzem mais; suite 787 OK. E54 e do pacote 023 do Claude (dados.escapes gerou teste de E53 nao pedido), ja corrigido no pacote 024. E56 (planejar lanca excecao crua com caminho do plano fora do formato) e E57 (campo desconhecido em dados.plano.tarefas some em silencio) sao do dono (regra 27). Objecoes O1, O3 e O4 do Gemini (019) nao confirmadas, O2 vira E54; dissenso preservado (disputa 89).",
   "papel_obrigatorio_desde": "2026-12-21T01:56:53.392024+00:00",
   "reapreciacoes": [
     {
@@ -61,10 +61,10 @@
   "rodadas": 19,
   "rodadas_limpas_seguidas": 0,
   "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
-  "tarefa_muse": "rodada-024-provas-e55-a-e57-so-arquivos-novos",
+  "tarefa_muse": "rodada-024-provas-e56-e57-so-arquivos-novos",
   "ultima_rodada": {
     "conjunto_escondido": "nao rodado: construcao reprovada",
-    "escapes": 4,
+    "escapes": 3,
     "juiz": "pendente (CI julga no push)",
     "limpa": false,
     "numero": 19

@@ -443,5 +443,5 @@ pela mao do dono.
     (`planejar` lancava `CaminhoRepetido`, `SubidaDePasta` e `CaminhoAbsoluto`, e
     `main` a chama sem `try`, E56); a regra 29 vale em todo nivel do pacote, inclusive
     dentro de `dados.plano.tarefas` (E57). Pacote do Claude que depende de suite verde
-    traz `pre_condicao_do_dono` com comando verificado em worktree do HEAD, e o ramo
-    espera o dono antes da Muse (escapes E55 a E57).
+    traz `pre_condicao_do_dono` com comando verificado em worktree do HEAD (o dono resolveu E55 por fixture em `cc04f04` antes do pacote sair), e o ramo
+    espera o dono antes da Muse (escapes E54 a E57).

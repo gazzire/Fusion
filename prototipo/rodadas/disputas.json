@@ -878,6 +878,26 @@
       "reproducao": null,
       "dissenso": null,
       "motivo_estacionamento": "ambiente local sem as dependencias declaradas; nao e escape do FUSION; sem reproducao no CI"
+    },
+    {
+      "numero": 88,
+      "titulo": "E54: plano do pacote 023 exige teste de E53 que as instrucoes do mesmo pacote nao pedem",
+      "autor": "Claude",
+      "evidencia": "prototipo/governanta_github.py:904",
+      "descricao": "pacote_de_engenharia deriva fugas de dados.escapes; o pacote 023 (escrito pelo Claude) listava E51, E52 e E53 em dados.escapes e as instrucoes nomeavam so test_aceitacao_E51 e test_aceitacao_E52. planejar aprovou o plano com tres testes e montar_mensagens mandou ao modelo 'inclua os testes de aceitacao nomeados' com E53. Pacote incoerente consigo mesmo; defeito do pacote do Claude, nao da Governanta. Item R3 do ataque 023. Corrigido no pacote 024 (dados.escapes so com E51 e E52; planejar aprova dois arquivos e dois testes).",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-023-claude-ataque.py (item E54 R3 CONFIRMADO contra o pacote 023 congelado em aa7d055; planejar(pacote 024 gravado) devolve plano aprovado com testes_aceitacao ['test_aceitacao_E51','test_aceitacao_E52'])",
+      "dissenso": null
+    },
+    {
+      "numero": 89,
+      "titulo": "Objecoes O1 a O4 do Gemini (interpelacao 019) sobre a entrega da rodada 023",
+      "autor": "Claude",
+      "evidencia": "prototipo/rodadas/interpelacao-gemini-019.md:9",
+      "descricao": "O1: entrega nula e suite em colapso (resultado-muse-rodada-023, arquivo que nao existe; o resultado e da Governanta). O2: plano com test_aceitacao_E53 (fato verdadeiro, causa no pacote 023: E54). O3: test_item_fora_do_escopo_reprova_o_fechamento (arquivo testes/test_aceitacao_viva.py inexistente; o teste mora em testes/test_portoes_conexao_viva.py e passa com os portoes). O4: test_1_aplicativo_reunioes_ponta_a_ponta (passa com os portoes). Falhas de ambiente: o governanta.yml do commit c873e6b nao instalava anti-surto e conexao-viva; corrigido pelo dono em 7448338.",
+      "estado": "fechada",
+      "reproducao": "python3 -I prototipo/rodadas/rodada-023-claude-ataque.py (itens O1 R5, O1 R6 e O3-O4 R7 NAO CONFIRMADO: fluxo antigo sem portoes e HEAD com; arquivos citados ausentes e entrega descartada pela barreira; suite 773 testes OK com os portoes). O2 vira E54 (R3 CONFIRMADO).",
+      "dissenso": "Gemini sustenta, na 019, que a entrega nula prova construcao em colapso e que o plano alucinou E53. O Claude registra: os fatos (construido vazio, 11 falhas, E53 no plano) sao verdadeiros, mas as citacoes a resultado-muse-rodada-023 e a testes/test_aceitacao_viva.py nao resolvem; as falhas de suite sao ambiente do fluxo antigo e o E53 no plano nasceu do pacote do Claude, nao de alucinacao da Governanta. Os 26 erros alem das 13 falhas de ambiente nao se reproduzem (saida_testes truncada em 1000 caracteres, arquivos descartados): limite declarado. Dissenso preservado."
     }
   ]
 }

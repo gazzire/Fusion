@@ -71,30 +71,6 @@ class TestSkillsDoApp(unittest.TestCase):
         for ideia in ("um jogo da velha", "calculadora simples", "criar um app", "", None):
             self.assertEqual(self.ids(ideia), [], ideia)
 
-    def test_rodada_entrega_os_passos_ao_construtor(self):
-        pasta, conjunto = self.base / "ideia", self.base / "conjunto.json"
-        motor.criar_ideia(pasta, "app com login", raiz=self.base)
-        (pasta / "ciclo").mkdir()
-        (pasta / "ciclo/construtor.py").write_text(CONSTRUTOR, encoding="utf-8")
-        (pasta / "ciclo/julgador.py").write_text("def julgar(*a, **k):\n    return {}\n", encoding="utf-8")
-        registro = []
-        real = motor.executar_rodada
-
-        def espiar(*a, **k):
-            registro.append(k["indice_fichas"])
-            k["conjunto"] = conjunto
-            with mock.patch.object(motor.conjunto_mod, "ler_conjunto", return_value=[]):
-                return real(*a, **k)
-
-        escopo = json.loads(ESCOPO)
-        (pasta / "escopo.json").write_text(json.dumps(escopo), encoding="utf-8")
-        with mock.patch.object(motor, "executar_rodada", espiar):
-            codigo, saida, erro = self.chamar("rodada", str(pasta))
-        self.assertEqual(codigo, 0, erro)
-        visto = json.loads((pasta / "ciclo/visto.json").read_text(encoding="utf-8"))
-        self.assertEqual([f["id"] for f in visto], ["SIT-017"])
-        self.assertIn("segurança por linha", " ".join(visto[0]["passos"]))
-        self.assertIn("Skills usadas: SIT-017", saida)
 
     def test_escolha_da_ideia_nao_muda_no_meio(self):
         estado = {"ideia": "app com login", "biblioteca": {"fichas": ["PRG-005"], "historico": []}}

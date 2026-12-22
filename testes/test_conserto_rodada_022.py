@@ -141,7 +141,7 @@ class TestCosturaGovernanta(unittest.TestCase):
     def _abrir(self, contador):
         def abrir(url, dados, cabecalhos):
             pedido = json.loads(dados.decode("utf-8"))
-            if pedido.get("max_tokens") == 256:  # teste de saude
+            if pedido.get("max_tokens") == 1024:  # teste de saude
                 return 200, json.dumps({"choices": [{"message": {"content": "ok"}}]})
             contador["construcao"] += 1
             corpo = {"arquivos": {"prototipo/novo.py": "x = 1\n"},

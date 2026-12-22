@@ -1,0 +1,82 @@
+{
+  "construido": [],
+  "testes": "construcao rapida reprovada",
+  "custo_medido": {
+    "rodada_id": "rodada-025-prova-e56-e57-codigo-de-saida-so-arquivos-novos",
+    "total_chamadas": 1,
+    "total_fichas": 11997,
+    "total_custo_usd": 0.0,
+    "teto_fichas": null,
+    "teto_custo_usd": null,
+    "medicao_completa": true,
+    "alertas": [],
+    "registros": [
+      {
+        "etapa": "construcao:testes/test_aceitacao_e56_e57_v2.py",
+        "modelo": "openrouter-livre",
+        "arquivo": "testes/test_aceitacao_e56_e57_v2.py",
+        "fichas_entrada": 6216,
+        "fichas_saida": 5781,
+        "fichas_total": 11997,
+        "custo_usd": 0.0,
+        "status": "medido"
+      }
+    ]
+  },
+  "plano": {
+    "aprovado": true,
+    "recusas": [],
+    "arquivos": [
+      "provas/aceitacao_e56_e57_v2.py",
+      "testes/test_aceitacao_e56_e57_v2.py"
+    ],
+    "fichas": [],
+    "lacunas": [
+      {
+        "problema": "Escreva SOMENTE dois arquivos NOVOS: provas/aceitacao_e56_e57_v2.py e testes/test_aceitacao_e56_e57_v2.py. Proibido tocar qualquer arquivo existente (inclusive provas/aceitacao_e56_e57.py e testes/test_aceitacao_e56_e57.py, que ficam como estao). Voce NAO ve o codigo de prototipo/governanta_github.py; use SO o contrato abaixo, sem inventar assinatura. CONTRATO. Carregar o modulo (cwd e a raiz): import sys, importlib.util; s=importlib.util.spec_from_file_location('g','prototipo/governanta_github.py'); g=importlib.util.module_from_spec(s); sys.modules['g']=g; s.loader.exec_module(g) (NAO atribua o retorno de exec_module a sys.modules). g.planejar(pacote) devolve (plano, recusas); plano e None quando recusa; recusas e lista de dict {'recusa','detalhe'}. No defeito E56 ela LANCA CaminhoRepetido (ou SubidaDePasta, CaminhoAbsoluto, EscopoErro). P56 = {'tarefa':'rodada-x','instrucoes':'provar','dados':{'escapes':{'E1':'x'},'escopo_positivo':{'arquivos':['provas/so_isto.py'],'criterio_aceitacao':'c'},'plano':{'tarefas':[{'id':'t1','descricao':'d','arquivos':['./provas/so_isto.py'],'simbolos':[]}]}}}. P57 = igual a P56, com arquivos ['provas/so_isto.py'] e a chave 'campo_inventado': 1 na tarefa t1. PROVA (python3 -I provas/aceitacao_e56_e57_v2.py, uma linha por escape). E56: chame g.planejar(P56) em try/except Exception as e. Devolveu tupla: 'NAO CONFIRMADO | E56'. Lancou e type(e).__name__ esta em {CaminhoRepetido, SubidaDePasta, CaminhoAbsoluto, EscopoErro}: 'CONFIRMADO | E56 | <nome do tipo>'. Lancou qualquer outro tipo (KeyError, TypeError...): 'NAO RODOU | E56 | <nome do tipo>' (excecao de contrato ou ambiente nao e o defeito E56). E57: plano,rec=g.planejar(P57) em try/except Exception. plano nao e None e rec==[]: 'CONFIRMADO | E57'; senao 'NAO CONFIRMADO | E57'; qualquer excecao: 'NAO RODOU | E57 | <nome do tipo>'. Falha no import de g: 'NAO RODOU | E56' e 'NAO RODOU | E57'. CODIGO DE SAIDA, exato e sem sys.exit incondicional: 2 se alguma linha for NAO RODOU; senao 1 se alguma for CONFIRMADO; senao 0. TESTE (unittest): defina exatamente UM metodo de nome test_aceitacao_E59 e nenhum outro test_aceitacao_E*. Ele (1) roda a prova real por subprocess.run([sys.executable,'-I','provas/aceitacao_e56_e57_v2.py'], cwd=raiz, capture_output=True, text=True), com raiz=Path(__file__).resolve().parents[1], e afirma coerencia SEM afirmar qual veredito: exatamente uma linha por escape; returncode==2 se ha NAO RODOU, ==1 se ha CONFIRMADO e nenhum NAO RODOU, ==0 se so ha NAO CONFIRMADO; (2) prova a regra do codigo de saida com arvore temporaria (tempfile.TemporaryDirectory, copie a prova para <tmp>/provas/ e grave <tmp>/prototipo/governanta_github.py com um planejar de mentira) e roda a prova com cwd=<tmp>: planejar que devolve (None,[{'recusa':'x','detalhe':'y'}]) para os dois pacotes gera duas linhas NAO CONFIRMADO e returncode 0; planejar que lanca KeyError gera 'NAO RODOU | E56 | KeyError' e returncode 2; planejar que lanca uma classe CaminhoRepetido(Exception) definida no stub em P56 e devolve (None,[...]) em P57 gera 'CONFIRMADO | E56 | CaminhoRepetido' e returncode 1. RESULTADO: tarefa igual a deste pacote. Cada item de construido tem a forma exata <arquivo>:<NUMERO> com NUMERO inteiro de uma linha existente do arquivo gravado (ex.: provas/aceitacao_e56_e57_v2.py:12, a linha do def ou da instrucao que prova a regra); palavra no lugar do numero (como ':execucao') e recusada pela conferencia por maquina. testes_ok so com a suite inteira verde.",
+        "motivo": "nenhuma_ficha_cobre"
+      }
+    ],
+    "testes_aceitacao": [
+      "test_aceitacao_E59"
+    ]
+  },
+  "orcamento": {
+    "estado_medicao": "ok",
+    "motivo": null,
+    "fichas_entrada": 6216,
+    "fichas_saida": 5781,
+    "fichas_total": 11997,
+    "chamadas": 1,
+    "tempo_segundos": 621.050083158,
+    "custo_usd": 0.0,
+    "fontes": [
+      "governanta"
+    ],
+    "declaracoes": 1,
+    "ausentes": 0
+  },
+  "tempo_por_etapa": [
+    [
+      {
+        "etapa": "saude",
+        "inicio": "2026-12-22T00:46:05.881706+00:00",
+        "fim": "2026-12-22T00:46:26.899087+00:00",
+        "duracao_s": 21.017
+      },
+      {
+        "etapa": "construcao_rapida",
+        "inicio": "2026-12-22T00:46:26.900079+00:00",
+        "fim": "2026-12-22T00:56:26.906729+00:00",
+        "duracao_s": 600.007
+      }
+    ]
+  ],
+  "alertas_de_medicao": [],
+  "tarefa": "rodada-025-prova-e56-e57-codigo-de-saida-so-arquivos-novos",
+  "gravado_em": "2026-12-22T00:56:26.914431+00:00",
+  "governanta": "governanta-github",
+  "modelo": null,
+  "testes_ok": false,
+  "saida_testes": "construcao rapida reprovada: construcao rapida nao fechou: provas/aceitacao_e56_e57_v2.py: Nenhum modelo saudavel respondeu: openrouter-livre: nenhum modelo respondeu: openrouter-livre: conteúdo vazio; timeout apos 600.00s; pendentes: provas/aceitacao_e56_e57_v2.py"
+}

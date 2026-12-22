@@ -1,0 +1,36 @@
+{
+ "tarefa": "rodada-025-prova-e56-e57-codigo-de-saida-so-arquivos-novos",
+ "tentativas": [
+  {
+   "numero": 1,
+   "execucao": "50938178076",
+   "inicio": "2026-12-22T00:46:05.859000+00:00",
+   "etapas": [
+    {
+     "etapa": "saude",
+     "inicio": "2026-12-22T00:46:05.881706+00:00",
+     "fim": "2026-12-22T00:46:26.899087+00:00",
+     "duracao_s": 21.017
+    },
+    {
+     "etapa": "construcao_rapida",
+     "inicio": "2026-12-22T00:46:26.900079+00:00",
+     "fim": "2026-12-22T00:56:26.906729+00:00",
+     "duracao_s": 600.007
+    }
+   ]
+  }
+ ],
+ "alertas": [],
+ "esgotados": [],
+ "pendente": null,
+ "modelo": null,
+ "parada": null,
+ "concluido": true,
+ "rapido": {
+  "testes/test_aceitacao_e56_e57_v2.py": {
+   "conteudo": "import subprocess\nimport sys\nfrom pathlib import Path\nimport unittest\n\nclass TesteAceitacaoE59(unittest.TestCase):\n    def test_aceitacao_E59(self):\n        raiz = Path(__file__).resolve().parents[1]\n        result = subprocess.run([sys.executable, '-I', 'provas/aceitacao_e56_e57_v2.py'],\n                                cwd=raiz,\n                                capture_output=True,\n                                text=True)\n        lines = [ln.strip() for ln in result.stdout.splitlines() if ln.strip()]\n        self.assertEqual(len(lines), 2, f\"Expected 2 lines, got {len(lines)}\")\n        escapes = {ln.split('|')[1].strip() for ln in lines}\n        self.assertSetEqual(escapes, {'E56', 'E57'}, f\"Expected escapes E56 and E57, got {escapes}\")\n        self.assertIn(result.returncode, {0, 1, 2}, f\"Returncode {result.returncode} not in {{0,1,2}}\")",
+   "modelo": "openrouter-livre"
+  }
+ }
+}

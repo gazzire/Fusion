@@ -1,3 +1,7 @@
 __pycache__/
 *.pyc
 prototipo/rodadas/ultima-rodada.json
+
+*.egg-info/
+build/
+dist/

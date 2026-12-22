@@ -1,5 +1,12 @@
 name: FUSION Cão de Guarda
 
+# O agendamento do GitHub atrasa e descarta execucoes (medido: horas de
+# lacuna com cron de 5 minutos). Por isso cada passagem acorda a seguinte:
+# a tarefa "proximo" espera no ambiente "vigia" (temporizador de 15
+# minutos, sem ocupar maquina) e dispara este mesmo fluxo. O agendamento
+# fica como partida reserva se a corrente quebrar.
+# Parada do dono: variavel do repositorio FUSION_PARADA = sim.
+
 on:
   schedule:
     - cron: "3-58/5 * * * *"
@@ -15,6 +22,7 @@ concurrency:
 
 jobs:
   vigiar:
+    if: vars.FUSION_PARADA != 'sim'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -27,3 +35,27 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python kernel/watchdog.py
+
+  proximo:
+    needs: vigiar
+    # roda mesmo com a vigia em falha: falha de uma passagem nao mata a corrente
+    if: ${{ !cancelled() && vars.FUSION_PARADA != 'sim' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: vigia
+    steps:
+      - name: Acordar a proxima passagem
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          MINIMO_S: "600"
+        run: |
+          inicio=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .run_started_at)
+          passou=$(( $(date +%s) - $(date -d "$inicio" +%s) ))
+          if [ "$passou" -lt "$MINIMO_S" ]; then
+            echo "::error::Ambiente vigia sem temporizador (passaram so ${passou}s). Nao disparo, para nao criar laco."
+            exit 1
+          fi
+          gh workflow run cao-de-guarda.yml --repo "$REPO" --ref main
+          echo "Proxima passagem disparada apos ${passou}s."

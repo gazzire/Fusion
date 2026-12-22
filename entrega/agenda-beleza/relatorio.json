@@ -1,0 +1,141 @@
+{
+ "ideia": "Quero uma agenda para salão de beleza: marcar cliente com serviço, dia e hora, sem deixar dois clientes no mesmo horário, cancelar e ver a agenda do dia. Tem que ficar salvo quando eu fechar.",
+ "nome": "agenda_beleza",
+ "veredito": "pronto",
+ "motivo": "14 testes passaram; 14 deles caem num programa vazio",
+ "correcoes": 3,
+ "testes": 14,
+ "falhas": {},
+ "testes_retirados": [],
+ "skills": [
+  "VEN-014",
+  "FUS-011",
+  "NEG-024"
+ ],
+ "historico": [
+  {
+   "total": 14,
+   "falhas": [
+    "test_data_invalida",
+    "test_hora_invalida"
+   ]
+  },
+  {
+   "total": 14,
+   "falhas": [
+    "test_data_invalida",
+    "test_hora_invalida"
+   ]
+  },
+  {
+   "total": 14,
+   "falhas": [
+    "test_data_invalida",
+    "test_hora_invalida"
+   ]
+  },
+  {
+   "total": 14,
+   "falhas": []
+  }
+ ],
+ "equipe": {
+  "constroi": "google",
+  "testa": "anthropic"
+ },
+ "chamadas": [
+  {
+   "papel": "constroi",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 2065,
+   "segundos": 2.6
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 3853,
+   "segundos": 3.1
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 2774,
+   "segundos": 15.3
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 198,
+   "segundos": 2.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.1
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.9
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 58.3
+  },
+  {
+   "papel": "constroi",
+   "quem": "gemini-2.5-flash",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.1
+  },
+  {
+   "papel": "constroi",
+   "quem": "gemini-flash-lite",
+   "ok": true,
+   "fichas": 5775,
+   "segundos": 3.7
+  },
+  {
+   "papel": "constroi",
+   "quem": "gemini-flash-lite",
+   "ok": true,
+   "fichas": 5780,
+   "segundos": 9.0
+  },
+  {
+   "papel": "constroi",
+   "quem": "gemini-flash-lite",
+   "ok": true,
+   "fichas": 5746,
+   "segundos": 11.2
+  }
+ ],
+ "fichas": 26191,
+ "segundos": 104
+}

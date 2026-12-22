@@ -1,0 +1,85 @@
+{
+ "nome": "agenda_beleza",
+ "resumo": "Agenda simples para salão de beleza com marcação, cancelamento e visualização diária, persistindo em arquivo.",
+ "confirmado": [
+  "marcar cliente com serviço, dia e hora",
+  "não permitir dois clientes no mesmo horário",
+  "cancelar marcação",
+  "ver agenda do dia",
+  "dados devem ficar salvos ao fechar"
+ ],
+ "inferido": [
+  "os dados serão armazenados em um arquivo JSON especificado pelo usuário",
+  "as datas serão no formato YYYY-MM-DD e horas no formato HH:MM (24h)",
+  "as funções que gravam recebem o caminho do arquivo como parâmetro",
+  "o programa será usado via linha de comando"
+ ],
+ "pendente": [
+  "definir se o programa aceita múltiplos arquivos de agenda ou apenas um padrão",
+  "decidir mensagens de ajuda detalhadas para o usuário"
+ ],
+ "conflito": [],
+ "funcoes": [
+  {
+   "assinatura": "carregar_agenda(caminho: str) -> dict",
+   "faz": "Lê o arquivo JSON indicado e devolve o dicionário da agenda; cria agenda vazia se o arquivo não existir.",
+   "exemplos": [
+    "carregar_agenda('agenda.json') -> {}",
+    "carregar_agenda('dados.json') -> {'2023-10-05': {'14:00': {'cliente': 'Ana', 'servico': 'Corte'}}}"
+   ]
+  },
+  {
+   "assinatura": "salvar_agenda(agenda: dict, caminho: str) -> None",
+   "faz": "Grava o dicionário da agenda no arquivo JSON indicado, sobrescrevendo o conteúdo anterior.",
+   "exemplos": [
+    "salvar_agenda({'2023-10-05': {'14:00': {'cliente': 'Ana', 'servico': 'Corte'}}}, 'agenda.json') -> None"
+   ]
+  },
+  {
+   "assinatura": "marcar_cliente(agenda: dict, cliente: str, servico: str, data: str, hora: str) -> None",
+   "faz": "Adiciona uma marcação à agenda, garantindo que não haja outro cliente no mesmo dia e hora; levanta ValueError se houver conflito ou formato inválido.",
+   "exemplos": [
+    "marcar_cliente(agenda, 'Bruno', 'Manicure', '2023-10-05', '15:30') -> None",
+    "marcar_cliente(agenda, 'Clara', 'Corte', '2023-10-05', '14:00') -> ValueError('Horário já ocupado')"
+   ]
+  },
+  {
+   "assinatura": "cancelar_marcacao(agenda: dict, cliente: str, data: str, hora: str) -> None",
+   "faz": "Remove a marcação existente; levanta KeyError se não houver marcação correspondente.",
+   "exemplos": [
+    "cancelar_marcacao(agenda, 'Ana', '2023-10-05', '14:00') -> None",
+    "cancelar_marcacao(agenda, 'Pedro', '2023-10-06', '10:00') -> KeyError('Marcação não encontrada')"
+   ]
+  },
+  {
+   "assinatura": "ver_agenda_dia(agenda: dict, data: str) -> list[tuple]",
+   "faz": "Retorna lista ordenada de tuplas (hora, cliente, servico) para o dia solicitado; devolve lista vazia se não houver marcações.",
+   "exemplos": [
+    "ver_agenda_dia(agenda, '2023-10-05') -> [('14:00', 'Ana', 'Corte'), ('15:30', 'Bruno', 'Manicure')]",
+    "ver_agenda_dia(agenda, '2023-12-01') -> []"
+   ]
+  },
+  {
+   "assinatura": "main() -> None",
+   "faz": "Parseia argumentos da linha de comando e chama as funções acima; aceita subcomandos: marcar, cancelar, ver.",
+   "exemplos": [
+    "python app.py marcar agenda.json \"Diana\" \"Pintura\" 2023-11-02 09:00 -> Marca a cliente Diana",
+    "python app.py cancelar agenda.json \"Diana\" 2023-11-02 09:00 -> Cancela a marcação",
+    "python app.py ver agenda.json 2023-11-02 -> Lista as marcações do dia"
+   ]
+  }
+ ],
+ "criterios": [
+  "Data deve estar no formato YYYY-MM-DD; caso contrário, levantar ValueError('Data inválida').",
+  "Hora deve estar no formato HH:MM 24h; caso contrário, levantar ValueError('Hora inválida').",
+  "Não pode existir duas marcações para o mesmo dia e hora; tentativa gera ValueError('Horário já ocupado').",
+  "Ao marcar, se o cliente já possuir marcação no mesmo dia em horário diferente, a operação é permitida.",
+  "Cancelar marcação que não existe gera KeyError('Marcação não encontrada').",
+  "Funções que recebem o caminho do arquivo não devem modificar o caminho; apenas ler ou escrever.",
+  "salvar_agenda deve criar o arquivo se ele não existir e garantir que o JSON seja bem‑formado.",
+  "carregar_agenda deve retornar um dicionário vazio se o arquivo não existir ou estiver vazio.",
+  "main deve imprimir mensagens de erro amigáveis e retornar código de saída 1 em caso de exceção.",
+  "Qualquer exceção não prevista deve ser capturada e exibida como 'Erro inesperado: <mensagem>'."
+ ],
+ "uso": "No terminal, execute python app.py <subcomando> <caminho_arquivo> [parâmetros]. Subcomandos disponíveis:\n- marcar <caminho> \"Cliente\" \"Serviço\" <data> <hora>\n- cancelar <caminho> \"Cliente\" <data> <hora>\n- ver <caminho> <data>\nExemplo: python app.py marcar agenda.json \"Laura\" \"Escova\" 2023-10-07 11:30"
+}

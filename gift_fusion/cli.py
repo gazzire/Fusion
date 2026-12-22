@@ -75,21 +75,63 @@ def _cmd_rodada(args):
             pass
         else:
             raise conjunto_mod.CaminhoDentroDaIdeia("o conjunto escondido não pode ficar dentro da pasta da ideia")
-    registro = motor.executar_rodada(pasta, construtor, julgador, escopo=escopo,
+    from . import skills
+
+    fichas, aviso = skills.da_ideia(motor.ler_estado(pasta))
+    if aviso:
+        print(aviso, file=sys.stderr)
+    registro = motor.executar_rodada(pasta, construtor, julgador, escopo=escopo, indice_fichas=fichas or None,
                                      conjunto=conjunto, impressao_conjunto=impressao)
+    if registro["fichas"]:
+        print(f"Skills usadas: {', '.join(registro['fichas'])}.")
+    if registro["veredito"] == motor.APROVADO:
+        try:
+            skills.registrar_acerto(registro["fichas"])
+        except skills.SkillsErro as exc:  # a rodada já fechou; a contagem é só um extra
+            print(f"Aviso: {exc}", file=sys.stderr)
     print(f"Rodada {registro['numero']} fechada: {registro['veredito']}.")
     print(motor.resumo(pasta)["texto"])
     return 0
 
 
-COMANDOS = {"nova-ideia": _cmd_nova_ideia, "estado": _cmd_estado, "rodada": _cmd_rodada}
+def _cmd_skills(args):
+    from . import skills
+
+    if args == ["--atualizar"]:
+        print(f"{skills.atualizar()} skills baixadas e conferidas.")
+        return 0
+    if args and args[0].startswith("--"):
+        print("Uso: fusion skills [\"<o que você quer criar>\"] | fusion skills --atualizar", file=sys.stderr)
+        return 2
+    fichas, aviso = skills.carregar()
+    if aviso:
+        print(aviso, file=sys.stderr)
+    if not args:
+        for f in sorted(fichas, key=lambda f: (f.get("area", ""), f["id"])):
+            print(f"{f['id']}  {f.get('area', '')}: {f['titulo']}")
+        print(f"{len(fichas)} skills. Para ver as que servem à sua ideia: fusion skills \"<ideia>\"")
+        return 0
+    escolhidas = skills.escolher(" ".join(args), fichas)
+    if not escolhidas:
+        print("Nenhuma skill desse assunto ainda. A ideia pode seguir sem elas.")
+    for f in escolhidas:
+        print(f"\n{f['id']}  {f['titulo']}")
+        for n, passo in enumerate(f["passos"], 1):
+            print(f"  {n}. {passo}")
+        if f.get("cuidado"):
+            print(f"  Cuidado: {f['cuidado']}")
+        print(f"  Origem: {f.get('origem', '')} ({f.get('licenca', '')})")
+    return 0
+
+
+COMANDOS = {"skills": _cmd_skills, "nova-ideia": _cmd_nova_ideia, "estado": _cmd_estado, "rodada": _cmd_rodada}
 
 
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] in ("-h", "--help", "help"):
         print("Gift FUSION: divergent rounds between artificial intelligences, judged by executable proof.")
-        print("Commands: plant <seed.yaml> | status | merge <run_id> | nova-ideia <pasta> <ideia> | estado [pasta] | rodada [pasta]")
+        print("Commands: plant <seed.yaml> | status | merge <run_id> | nova-ideia <pasta> <ideia> | estado [pasta] | rodada [pasta] | skills [ideia]")
         return 0
     if args[0] == "status":
         print("No run found in this folder yet. Plant a seed first: fusion plant seed.yaml")

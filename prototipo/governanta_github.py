@@ -427,6 +427,7 @@ def montar_mensagens(pacote, estado, desenho, falha_anterior=None,
                                    "invariantes": plano["invariantes"],
                                    "ordem": plano["ordem"]},
                                   ensure_ascii=False)[:4000])
+        contexto += _texto_das_fichas(plano, raiz)
         contexto += _codigo_dos_simbolos_do_plano(plano, raiz)
     mensagens = [{"role": "system", "content": instrucao},
                  {"role": "user", "content": contexto}]
@@ -1151,10 +1152,45 @@ def fichas_da_biblioteca(problema, raiz=RAIZ):
     try:
         ponte = _carregar("_ponte", "biblioteca_ponte.py")
         indice = ponte.carregar_indice(raiz / "prototipo/dados/fichas.json")
-        return [c["ficha"] for c in
-                ponte.buscar_por_problema(indice, problema, 3)]
-    except Exception:  # índice inutilizável: vira lacuna, nunca ficha inventada
+        acertos = _acertos_por_ficha(raiz)
+        for ficha in indice:
+            ficha["usos_provados"] += acertos.get(ficha["id"], 0)
+        # uma palavra em comum nao e assunto em comum
+        return [c["ficha"] for c in ponte.buscar_por_problema(indice, problema, 50)
+                if c["encontros"] >= 2][:3]
+    except Exception as exc:  # índice inutilizável: vira lacuna, nunca ficha inventada
+        print("[BIBLIOTECA] sem fichas: %s: %s" % (type(exc).__name__, exc))
         return []
+
+
+def _acertos_por_ficha(raiz):
+    """Devolucoes com resultado funcionou: e o uso provado que ordena a busca."""
+    try:
+        historico = json.loads((raiz / ARQUIVO_EMPRESTIMOS).read_text(encoding="utf-8"))["historico"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+    acertos = {}
+    for e in historico:
+        if e.get("resultado") == "funcionou":
+            acertos[e["ficha_id"]] = acertos.get(e["ficha_id"], 0) + 1
+    return acertos
+
+
+def _texto_das_fichas(plano, raiz):
+    """A ficha so ajuda se quem constroi a le: titulo e licao entram no pedido."""
+    if not plano.get("fichas"):
+        return ""
+    try:
+        indice = _carregar("_ponte", "biblioteca_ponte.py").carregar_indice(
+            raiz / "prototipo/dados/fichas.json")
+    except Exception:
+        return ""
+    linhas = ["%s, %s: %s" % (f["id"], f.get("titulo", ""), f["licao"])
+              for f in indice if f["id"] in plano["fichas"] and f.get("licao")]
+    if not linhas:
+        return ""
+    return ("\n\nFICHAS DA BIBLIOTECA (o que rodadas anteriores provaram; siga):\n"
+            + "\n".join(linhas))[:2500]
 
 
 def planejar(pacote, raiz=RAIZ):
@@ -1315,9 +1351,9 @@ def barreira_de_gravacao(raiz=RAIZ, executar=None):
     dados = _ler_resultado_gravado(raiz / recente)
     if dados is not None and dados.get("testes_ok") is True:
         return {"decisao": "gravar_tudo", "descartados": [], "resultado": recente}
-    # o orcamento ja entrou no registro do Porteiro: descartar aqui faria a
+    # o orcamento e os emprestimos ja entraram no registro do Porteiro: descartar aqui faria a
     # prova de zero cartao reprovar toda construcao reprovada
-    manter = {recente, REGISTRO, ARQUIVO_ORCAMENTO}
+    manter = {recente, REGISTRO, ARQUIVO_ORCAMENTO, ARQUIVO_EMPRESTIMOS}
     manter.update(c.relative_to(raiz).as_posix() for c in pasta.glob("ponto-*.json"))
     saida = executar(["git", "status", "--porcelain", "--untracked-files=all"],
                      cwd=str(raiz), capture_output=True, text=True, timeout=60).stdout or ""

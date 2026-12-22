@@ -2,7 +2,7 @@
   "avisos": [
     "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
   ],
-  "cabeca_base_zero_cartao": "1daf98f18e70936ad14846e6887187c0c220a8e2",
+  "cabeca_base_zero_cartao": "5d0fe470cb65610140af0399d28b22c1380064b6",
   "estado": "aguardando_correcao_muse",
   "motivo_parada": "rodada 025 do Claude (contador 20, sem rodada nova): a Governanta nao entregou o pacote 025 (construcao_rapida parou em 600,007 s por falha de provedor; construido vazio, testes_ok falso, nenhum arquivo na arvore); nenhum escape novo, codigo inalterado desde 9a03786, suite 792 OK. E58 e E59 (disputas 93 e 94) seguem abertos. O mesmo nome de tarefa nao se reexecuta (governanta_github.py:1350, limite L3, disputa 97), entao o pacote 026 repete a tarefa com nome novo. Objecoes O1 a O4 do Gemini (021) nao confirmadas como defeito; dissenso preservado (disputa 96).",
   "papel_obrigatorio_desde": "2026-12-21T01:56:53.392024+00:00",

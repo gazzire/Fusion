@@ -1,10 +1,307 @@
 {
-  "COD-1": {
-    "codigo": "COD-1",
-    "descricao": "desc"
+ "fichas": [
+  {
+   "id": "FUS-001",
+   "titulo": "Prova de escape com tres saidas",
+   "problema": "escrever prova executavel de escape com veredito e codigo de saida",
+   "termos": [
+    "prova",
+    "escape",
+    "veredito",
+    "confirmado",
+    "rodou",
+    "returncode",
+    "saida"
+   ],
+   "licao": "Use tres saidas: CONFIRMADO sai 1, NAO CONFIRMADO sai 0, NAO RODOU sai 2. Nunca termine em sys.exit fixo. So a excecao que o defeito promete vira CONFIRMADO; qualquer outra e NAO RODOU.",
+   "origem": "regra 32",
+   "licenca": "mit",
+   "usos_provados": 0
   },
-  "VID-2": {
-    "codigo": "VID-2",
-    "descricao": "cat���"
+  {
+   "id": "FUS-002",
+   "titulo": "Teste liga veredito e codigo de saida",
+   "problema": "escrever teste unittest que roda a prova por subprocess e confere stdout e returncode",
+   "termos": [
+    "teste",
+    "unittest",
+    "subprocess",
+    "returncode",
+    "stdout",
+    "aceitacao"
+   ],
+   "licao": "No teste, rode a prova com subprocess.run([sys.executable, '-I', caminho], cwd=raiz, capture_output=True, text=True), com raiz = Path(__file__).resolve().parents[1]. Confira o returncode e exatamente uma linha de veredito por escape.",
+   "origem": "regra 32 e falha da construcao 022",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-003",
+   "titulo": "Contrato do codigo que voce nao ve",
+   "problema": "chamar funcao de modulo existente sem ver o codigo dele",
+   "termos": [
+    "contrato",
+    "assinatura",
+    "importlib",
+    "carregar",
+    "modulo",
+    "exec_module"
+   ],
+   "licao": "Use so as assinaturas dadas no pacote. Nao invente parametro nem retorno. Com importlib: guarde o modulo em sys.modules antes de exec_module e nao use o retorno de exec_module, que e None.",
+   "origem": "regra 30",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-004",
+   "titulo": "Escreva so os arquivos do escopo",
+   "problema": "criar somente arquivos novos dentro do escopo do pacote",
+   "termos": [
+    "arquivos",
+    "novos",
+    "somente",
+    "escopo",
+    "proibido",
+    "existente"
+   ],
+   "licao": "Entregue exatamente os caminhos listados, sem ./, // ou .., e com o conteudo completo. Nao reescreva arquivo existente: o que faltar nele some.",
+   "origem": "regras 27 e 28",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-005",
+   "titulo": "Evidencia com linha de verdade",
+   "problema": "preencher construido com evidencia de arquivo e linha",
+   "termos": [
+    "construido",
+    "evidencia",
+    "linha",
+    "numero",
+    "simbolo"
+   ],
+   "licao": "Cada item de construido e arquivo:NUMERO, com numero de linha existente no arquivo entregue. Palavra no lugar do numero e recusada.",
+   "origem": "regras 9 e 32, escape E58",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-006",
+   "titulo": "Teste nao le o pacote vigente",
+   "problema": "testar formato de pacote sem depender do arquivo que muda a cada rodada",
+   "termos": [
+    "pacote",
+    "formato",
+    "fixture",
+    "sintetico",
+    "vigente"
+   ],
+   "licao": "Monte um pacote sintetico dentro do teste ou use fixture congelada. Nunca leia pacote-muse.json: ele muda a cada rodada e a suite fica vermelha.",
+   "origem": "regras 30c e 31, escape E55",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-007",
+   "titulo": "Correcao reproduz a falha antes",
+   "problema": "corrigir defeito com teste que falha antes e passa depois",
+   "termos": [
+    "corrigir",
+    "correcao",
+    "defeito",
+    "falha",
+    "reproduz"
+   ],
+   "licao": "O teste da correcao faz o caso original quebrar no codigo antigo e passar no novo. Teste que passa nos dois nao prova nada.",
+   "origem": "regra 10",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-008",
+   "titulo": "Portao compara com True",
+   "problema": "validar campo de resposta que decide o caminho",
+   "termos": [
+    "portao",
+    "campo",
+    "tipo",
+    "booleano",
+    "validar",
+    "resposta"
+   ],
+   "licao": "Valor que abre portao compara com is True: o texto 'false' e verdadeiro em Python. Confira que a resposta e um dict antes de qualquer .get.",
+   "origem": "regras 17 e 18",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-009",
+   "titulo": "Gravacao atomica com trava",
+   "problema": "gravar arquivo compartilhado por varios processos",
+   "termos": [
+    "gravar",
+    "concorrencia",
+    "trava",
+    "flock",
+    "atomica",
+    "processos"
+   ],
+   "licao": "Leia, decida e grave dentro da mesma trava (fcntl.flock). Escreva em temporario de nome unico e troque com os.replace. Falha de disco vira erro nomeado do modulo.",
+   "origem": "regras 19, 21 e 22",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-010",
+   "titulo": "Texto de fora e normalizado",
+   "problema": "gravar ou imprimir texto que veio de ia ou de erro externo",
+   "termos": [
+    "texto",
+    "normalizar",
+    "unicode",
+    "utf",
+    "substituto",
+    "imprimir"
+   ],
+   "licao": "Troque caractere nao gravavel por U+FFFD antes de gravar ou imprimir. Capture UnicodeEncodeError junto de OSError.",
+   "origem": "regras 14, 16 e 25",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-011",
+   "titulo": "Falha dentro do tratamento da falha",
+   "problema": "tratar erro de rede ou leitura sem deixar excecao crua sair",
+   "termos": [
+    "excecao",
+    "except",
+    "erro",
+    "rede",
+    "tratamento",
+    "fallback"
+   ],
+   "licao": "O corpo do except tambem falha: ler o corpo do erro, imprimir e gravar ficam protegidos e testados com o caso que quebra ali dentro.",
+   "origem": "regras 12, 13 e 14",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-012",
+   "titulo": "Caminho normalizado antes de decidir",
+   "problema": "validar caminho de arquivo contra lista permitida",
+   "termos": [
+    "caminho",
+    "normalizar",
+    "permitidos",
+    "absoluto",
+    "subida",
+    "pasta"
+   ],
+   "licao": "Decida pelo caminho normalizado e por lista de permitidos. Recuse se a normalizacao mudar o texto; ./x, x//y e ../x nao passam.",
+   "origem": "regra 28, escapes E47 e E56",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-001",
+   "titulo": "Teste primeiro, prova depois",
+   "problema": "corrigir bug ou mudar comportamento comecando pelo teste",
+   "termos": [
+    "teste",
+    "bug",
+    "corrigir",
+    "comportamento",
+    "suite"
+   ],
+   "licao": "Reproduza o defeito com um teste que falha, escreva so o codigo que o faz passar e rode a suite inteira antes de dizer pronto. Cubra caso de borda e caminho de erro.",
+   "origem": "Biblioteca Geral PRG-001",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-005",
+   "titulo": "Valor esperado de fonte independente",
+   "problema": "escrever teste que confere comportamento pela interface publica",
+   "termos": [
+    "teste",
+    "esperado",
+    "interface",
+    "publica",
+    "comportamento",
+    "assert"
+   ],
+   "licao": "O valor esperado e um literal conhecido ou vem da especificacao, nunca recalculado do jeito que o codigo faz. Teste pela interface publica, uma fatia por vez.",
+   "origem": "Biblioteca Geral PRG-005",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-006",
+   "titulo": "Ler o real antes de alterar",
+   "problema": "alterar trecho de codigo existente sem quebrar o resto",
+   "termos": [
+    "alterar",
+    "trecho",
+    "patch",
+    "existente",
+    "codigo",
+    "ancora"
+   ],
+   "licao": "Confira que cada nome usado existe ou e definido antes do uso e limite a troca ao bloco exato. Exercite o caminho principal e uma falha esperada, com mensagem clara e sem traceback.",
+   "origem": "Biblioteca Geral PRG-006",
+   "licenca": "propria",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-007",
+   "titulo": "Verificar antes de concluir",
+   "problema": "concluir tarefa grande com varias partes e criterio de pronto",
+   "termos": [
+    "concluir",
+    "tarefa",
+    "partes",
+    "plano",
+    "criterio",
+    "pronto"
+   ],
+   "licao": "Divida em partes com criterio de pronto fechado. So declare pronto com a saida real do teste lida; resultado estimado nao conta.",
+   "origem": "Biblioteca Geral PRG-007",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-027",
+   "titulo": "Codigo minimo",
+   "problema": "implementar funcao nova sem inchar o codigo",
+   "termos": [
+    "implementar",
+    "funcao",
+    "nova",
+    "minimo",
+    "reusar",
+    "duplicado"
+   ],
+   "licao": "Reuse o que ja existe e escreva o minimo que resolve. Sem abstracao para necessidade que o pacote nao pediu; mantenha teste no codigo de risco.",
+   "origem": "Biblioteca Geral PRG-027",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-089",
+   "titulo": "Nao enfraquecer o teste",
+   "problema": "ajustar teste existente que esta falhando",
+   "termos": [
+    "teste",
+    "falhando",
+    "enfraquecer",
+    "assert",
+    "pular",
+    "cobertura"
+   ],
+   "licao": "Nunca troque conferencia de valor exato por conferencia vaga, nem pule ou apague teste para ficar verde. Reescrita so vale se mantiver a mesma exigencia.",
+   "origem": "Biblioteca Geral PRG-089",
+   "licenca": "mit",
+   "usos_provados": 0
   }
+ ]
 }

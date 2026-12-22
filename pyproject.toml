@@ -23,3 +23,6 @@ fusion = "gift_fusion.cli:main"
 
 [tool.setuptools]
 packages = ["gift_fusion"]
+
+[tool.setuptools.package-data]
+gift_fusion = ["skills.json"]

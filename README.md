@@ -49,6 +49,18 @@ Famílias diferentes por papel, sempre: quem constrói não ataca o próprio tra
 
 Sem credencial, o motor roda em modo simulado e nomeia o que falta. Com as credenciais nos segredos, a interligação real liga.
 
+## Skills que vêm com o app
+
+A Gift FUSION traz uma biblioteca de skills: métodos curtos, em passos, para criar sites, aplicativos, código, conteúdo e vendas. Cada uma mostra a origem e a licença.
+
+```
+fusion skills                      # lista todas
+fusion skills "app com login"      # mostra as que servem à sua ideia
+fusion skills --atualizar          # baixa as novas, sem esperar outra versão
+```
+
+Na rodada, até três skills do assunto da ideia chegam ao construtor em `contexto["fichas"]`, com `titulo`, `passos` e `cuidado`. Se não houver skill do assunto, a rodada segue sem nenhuma. As que participam de rodada aprovada ganham preferência nas próximas ideias, e essa contagem fica só no seu computador.
+
 ## Regra de fronteira
 
 O repositório da Sentinela não é alterado pela FUSION: nada de commit, branch ou mudança lá. A FUSION é projeto e repositório separados e consome a Sentinela como dependência em versão fixada, só leitura. O mesmo vale para o Anti Surto e a Conexão Viva: dependências publicadas, consumidas, nunca alteradas daqui.

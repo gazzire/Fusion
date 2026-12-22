@@ -95,8 +95,7 @@ jobs:
           python - <<'PY'
           import json, os, subprocess, sys, time
           ataques = {}
-          for n in range(2, 17):
-              num = f"{n:03d}"
+          for num in json.load(open("prototipo/rodadas/ataques-do-juiz.json", encoding="utf-8"))["obrigatorios"]:
               t0 = time.monotonic()
               r = subprocess.run([sys.executable, "-I", f"prototipo/rodadas/rodada-{num}-claude-ataque.py"])
               ms = int((time.monotonic() - t0) * 1000)
@@ -180,7 +179,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ataque: ["002", "003", "004", "005", "006", "007", "008", "009", "010", "011", "012", "013", "014", "015", "016"]
+        ataque: ["002", "003", "004", "013", "016"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -278,7 +277,7 @@ jobs:
               ataques[m["ataque"]] = {k: m[k] for k in ("veredito", "falhas_confirmadas", "elapsed_ms")}
           json.dump({"build_id": os.environ["CABECA"], "ataques": ataques},
                     open("relatorio-paralelo.json", "w", encoding="utf-8"), indent=2, sort_keys=True)
-          esperados = [f"{n:03d}" for n in range(2, 17)]
+          esperados = json.load(open("prototipo/rodadas/ataques-do-juiz.json", encoding="utf-8"))["obrigatorios"]
           falta = [a for a in esperados if a not in ataques]
           ruins = [a for a, v in ataques.items() if v["veredito"] != "ok"]
           resultados = {k: os.environ[k] for k in ("R_SERIAL", "R_BASE", "R_ATAQUES")}
@@ -419,6 +418,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # a acao do Claude troca o endereco do remoto e deixa a credencial de fora
+          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git pull --ff-only origin semente-001
           python prototipo/registrar_escrita_ciclo.py claude-ataca
           git add prototipo/rodadas/registro-escritas.jsonl

@@ -1,0 +1,77 @@
+{
+ "ideia": "Quero um app de lista de compras do mercado, com quantidade, marcar o que já peguei e limpar os comprados.",
+ "nome": "ListaCompras",
+ "tipo": "web",
+ "veredito": "pronto",
+ "motivo": "23 testes passaram; 23 deles caem num programa vazio",
+ "correcoes": 0,
+ "testes": 23,
+ "falhas": {},
+ "testes_retirados": [],
+ "skills": [],
+ "historico": [
+  {
+   "total": 23,
+   "falhas": []
+  }
+ ],
+ "equipe": {
+  "especifica": "openai",
+  "revisa": "anthropic",
+  "constroi": "anthropic",
+  "testa": "nvidia"
+ },
+ "chamadas": [
+  {
+   "papel": "especifica",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "especifica",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "especifica",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 3016,
+   "segundos": 3.6
+  },
+  {
+   "papel": "revisa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 684,
+   "segundos": 5.8
+  },
+  {
+   "papel": "especifica",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 5089,
+   "segundos": 4.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 5689,
+   "segundos": 30.3
+  },
+  {
+   "papel": "testa",
+   "quem": "openrouter-nemotron",
+   "ok": true,
+   "fichas": 9632,
+   "segundos": 79.1
+  }
+ ],
+ "fichas": 24110,
+ "segundos": 129
+}

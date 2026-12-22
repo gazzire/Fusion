@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lista de Compras</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #f1f6f2;
+    color: #14211a;
+    overflow-wrap: anywhere;
+  }
+  header { background: #14633a; color: #fff; padding: 20px 16px; }
+  header div, main { max-width: 520px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 1.6rem; }
+  #resumo { margin: 4px 0 0; }
+  main { padding: 16px; }
+  .cartao {
+    background: #fff;
+    border: 1px solid #c5d8cb;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  label { display: block; font-weight: 600; margin-bottom: 6px; }
+  input[type="text"], select {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 12px;
+    font: inherit;
+    color: inherit;
+    background: #fff;
+    border: 2px solid #6d8a77;
+    border-radius: 10px;
+  }
+  .campo { margin-bottom: 14px; }
+  .dupla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  button {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 16px;
+    font: inherit;
+    font-weight: 700;
+    border: 2px solid #14633a;
+    border-radius: 10px;
+    background: #14633a;
+    color: #fff;
+    cursor: pointer;
+  }
+  button.secundario { background: #fff; color: #14633a; }
+  :focus-visible { outline: 3px solid #b45f00; outline-offset: 2px; }
+  #mensagem:not(:empty), #aviso {
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 16px;
+    background: #dcf1e2;
+    border: 2px solid #14633a;
+    font-weight: 600;
+  }
+  #mensagem p { margin: 0; }
+  #mensagem.erro:not(:empty), #aviso { background: #fdeaea; border-color: #a31818; color: #7d0f0f; }
+  #aviso p { margin: 0 0 12px; }
+  [hidden] { display: none !important; }
+  ul { list-style: none; margin: 0 0 16px; padding: 0; }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #fff;
+    border: 1px solid #c5d8cb;
+    border-radius: 12px;
+    padding: 0 14px;
+    margin-bottom: 8px;
+  }
+  li input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #14633a; }
+  li label {
+    flex: 1;
+    min-width: 0;
+    min-height: 52px;
+    margin: 0;
+    padding: 14px 0;
+    white-space: pre-wrap;
+    cursor: pointer;
+  }
+  li.comprado { background: #e4ece6; }
+  li.comprado label { color: #435249; text-decoration: line-through; }
+  #vazia { text-align: center; color: #435249; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Lista de Compras</h1>
+    <p id="resumo"></p>
+  </div>
+</header>
+<main>
+  <div id="aviso" role="alert" hidden>
+    <p>Não foi possível ler a lista salva. Nada será gravado por cima dela até você decidir recomeçar.</p>
+    <button type="button" id="recomecar">Apagar dados estragados e recomeçar</button>
+  </div>
+
+  <form id="formulario" class="cartao" novalidate>
+    <div class="campo">
+      <label for="nome">Nome do item</label>
+      <input type="text" id="nome" autocomplete="off">
+    </div>
+    <div class="dupla">
+      <div class="campo">
+        <label for="quantidade">Quantidade</label>
+        <input type="text" id="quantidade" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="campo">
+        <label for="unidade">Unidade</label>
+        <select id="unidade">
+          <option value="">Sem unidade</option>
+          <option value="un">un</option>
+          <option value="kg">kg</option>
+          <option value="g">g</option>
+          <option value="L">L</option>
+        </select>
+      </div>
+    </div>
+    <button type="submit">Adicionar</button>
+  </form>
+
+  <div id="mensagem" role="status" aria-live="polite"></div>
+
+  <ul id="lista"></ul>
+  <p id="vazia">Sua lista está vazia.</p>
+  <button type="button" id="limpar" class="secundario">Limpar comprados</button>
+</main>
+
+<script src="logica.js"></script>
+<script>
+(function () {
+  var CHAVE = 'listaCompras';
+  var lista = [];
+  var estragado = false;
+
+  var el = function (id) { return document.getElementById(id); };
+
+  function mostrarMensagem(textos, erro) {
+    var caixa = el('mensagem');
+    caixa.textContent = '';
+    caixa.className = erro ? 'erro' : '';
+    textos.forEach(function (texto) {
+      var p = document.createElement('p');
+      p.textContent = texto;
+      caixa.appendChild(p);
+    });
+  }
+
+  function carregar() {
+    lista = [];
+    estragado = false;
+    try {
+      var texto = localStorage.getItem(CHAVE);
+      if (texto !== null) {
+        var dados = JSON.parse(texto);
+        if (!listaValida(dados)) {
+          throw new Error('formato');
+        }
+        lista = dados;
+      }
+    } catch (e) {
+      estragado = true;
+    }
+  }
+
+  function bloqueado() {
+    if (estragado) {
+      mostrarMensagem(['A lista salva não pôde ser lida. Toque em "Apagar dados estragados e recomeçar".'], true);
+    }
+    return estragado;
+  }
+
+  function salvar(nova) {
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify(nova));
+    } catch (e) {
+      mostrarMensagem(['Não foi possível salvar a lista neste aparelho.'], true);
+      return false;
+    }
+    lista = nova;
+    return true;
+  }
+
+  function desenhar() {
+    var ul = el('lista');
+    ul.textContent = '';
+    lista.forEach(function (item, i) {
+      var li = document.createElement('li');
+      if (item.marcado) {
+        li.className = 'comprado';
+      }
+      var caixa = document.createElement('input');
+      caixa.type = 'checkbox';
+      caixa.id = 'item-' + i;
+      caixa.checked = item.marcado;
+      caixa.addEventListener('change', function () {
+        if (!bloqueado() && salvar(marcarItem(lista, i))) {
+          mostrarMensagem([], false);
+        }
+        desenhar();
+        var atual = el('item-' + i);
+        if (atual) {
+          atual.focus();
+        }
+      });
+      var rotulo = document.createElement('label');
+      rotulo.htmlFor = caixa.id;
+      rotulo.textContent = formatarItem(item);
+      li.appendChild(caixa);
+      li.appendChild(rotulo);
+      ul.appendChild(li);
+    });
+    el('aviso').hidden = !estragado;
+    el('vazia').hidden = estragado || lista.length > 0;
+    var total = totalItens(lista);
+    el('resumo').textContent = estragado ? '' :
+      total + (total === 1 ? ' item' : ' itens') + ' · ' + totalPendentes(lista) + ' para pegar';
+  }
+
+  el('formulario').addEventListener('submit', function (evento) {
+    evento.preventDefault();
+    if (bloqueado()) {
+      return;
+    }
+    var quantidade = el('quantidade').value;
+    var nova;
+    try {
+      nova = adicionarItem(lista, el('nome').value, quantidade, el('unidade').value || null);
+    } catch (e) {
+      mostrarMensagem([e.message], true);
+      return;
+    }
+    if (!salvar(nova)) {
+      return;
+    }
+    var textos = ['Item adicionado!'];
+    if (quantidadeVazia(quantidade)) {
+      textos.push('Quantidade vazia assumida como 1.');
+    }
+    mostrarMensagem(textos, false);
+    el('formulario').reset();
+    desenhar();
+    el('nome').focus();
+  });
+
+  el('limpar').addEventListener('click', function () {
+    if (bloqueado()) {
+      return;
+    }
+    var nova = limparComprados(lista);
+    if (nova.length === lista.length) {
+      mostrarMensagem(['Nenhum item marcado para limpar.'], false);
+      return;
+    }
+    if (salvar(nova)) {
+      mostrarMensagem(['Lista limpa!'], false);
+      desenhar();
+    }
+  });
+
+  el('recomecar').addEventListener('click', function () {
+    try {
+      localStorage.removeItem(CHAVE);
+    } catch (e) {
+      mostrarMensagem(['Não foi possível apagar os dados neste aparelho.'], true);
+      return;
+    }
+    carregar();
+    mostrarMensagem([], false);
+    desenhar();
+  });
+
+  carregar();
+  desenhar();
+})();
+</script>
+</body>
+</html>

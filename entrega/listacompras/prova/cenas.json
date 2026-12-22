@@ -1,0 +1,180 @@
+[
+ {
+  "nome": "Adicionar item apenas com nome",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome do item",
+    "valor": "Maçã"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "ver",
+    "texto": "[ ] Maçã (1)"
+   }
+  ]
+ },
+ {
+  "nome": "Adicionar item com quantidade e unidade",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome do item",
+    "valor": "Carne"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Quantidade",
+    "valor": "1,5"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Unidade",
+    "valor": "kg"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "ver",
+    "texto": "[ ] Carne (1.5 kg)"
+   }
+  ]
+ },
+ {
+  "nome": "Marcar item como comprado",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome do item",
+    "valor": "Pão"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "marcar",
+    "campo": "Pão"
+   },
+   {
+    "acao": "ver",
+    "texto": "[x] Pão (1)"
+   }
+  ]
+ },
+ {
+  "nome": "Limpar comprados remove apenas marcados",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome do item",
+    "valor": "Leite"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Nome do item",
+    "valor": "Ovos"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "marcar",
+    "campo": "Leite"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Limpar comprados"
+   },
+   {
+    "acao": "ver",
+    "texto": "[ ] Ovos (1)",
+    "na_linha": "Ovos"
+   },
+   {
+    "acao": "nao_ver",
+    "texto": "Leite"
+   }
+  ]
+ },
+ {
+  "nome": "Nome vazio mostra erro",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome do item",
+    "valor": ""
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "ver",
+    "texto": "Nome do item não pode ser vazio"
+   },
+   {
+    "acao": "nao_ver",
+    "texto": "(1)"
+   }
+  ]
+ },
+ {
+  "nome": "Quantidade inválida mostra erro",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome do item",
+    "valor": "Arroz"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Quantidade",
+    "valor": "abc"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "ver",
+    "texto": "Quantidade deve ser número positivo"
+   },
+   {
+    "acao": "nao_ver",
+    "texto": "Arroz"
+   }
+  ]
+ },
+ {
+  "nome": "Persistência ao recarregar",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome do item",
+    "valor": "Feijão"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "recarregar"
+   },
+   {
+    "acao": "ver",
+    "texto": "[ ] Feijão (1)"
+   }
+  ]
+ }
+]

@@ -1,0 +1,154 @@
+{
+ "nome": "ListaCompras",
+ "resumo": "App simples para criar, marcar e limpar itens da lista de compras, com quantidade decimal e unidade opcional.",
+ "confirmado": [
+  "lista de compras do mercado",
+  "quantidade",
+  "marcar o que já peguei",
+  "limpar os comprados"
+ ],
+ "inferido": [
+  "o app abre no navegador e no celular sem necessidade de servidor",
+  "os dados são guardados localmente no aparelho (localStorage)",
+  "a primeira tela exibida é a lista de compras",
+  "o usuário é leigo e precisa de interface mínima",
+  "os itens permanecem marcados entre sessões",
+  "a quantidade pode ser decimal com vírgula e a unidade é opcional"
+ ],
+ "pendente": [
+  "exportar ou compartilhar a lista",
+  "sincronização entre dispositivos"
+ ],
+ "conflito": [],
+ "perguntas": [
+  {
+   "pergunta": "Como ordenar a lista: alfabeticamente ou pela ordem de inserção?",
+   "adotado": "ordem de inserção"
+  }
+ ],
+ "funcoes": [
+  {
+   "assinatura": "adicionarItem(lista, nome, quantidade, unidade)",
+   "faz": "Retorna nova lista com o item {nome, quantidade, unidade, marcado:false} ao final. Se quantidade for string vazia ou null, assume 1. Lança Error se nome vazio ou quantidade inválida.",
+   "exemplos": [
+    "adicionarItem([], 'Maçã', '3', null) -> [{\"nome\":\"Maçã\",\"quantidade\":3,\"unidade\":null,\"marcado\":false}]",
+    "adicionarItem([], 'Carne', '1,5', 'kg') -> [{\"nome\":\"Carne\",\"quantidade\":1.5,\"unidade\":\"kg\",\"marcado\":false}]",
+    "adicionarItem([], 'Pão', '', 'un') -> [{\"nome\":\"Pão\",\"quantidade\":1,\"unidade\":\"un\",\"marcado\":false}]"
+   ]
+  },
+  {
+   "assinatura": "marcarItem(lista, indice)",
+   "faz": "Retorna nova lista com o campo marcado do item no índice invertido (true/false). Lança Error se índice fora do intervalo.",
+   "exemplos": [
+    "marcarItem([{\"nome\":\"Maçã\",\"quantidade\":3,\"unidade\":null,\"marcado\":false}], 0) -> [{\"nome\":\"Maçã\",\"quantidade\":3,\"unidade\":null,\"marcado\":true}]",
+    "marcarItem([{\"nome\":\"Pão\",\"quantidade\":1,\"unidade\":\"un\",\"marcado\":true}], 0) -> [{\"nome\":\"Pão\",\"quantidade\":1,\"unidade\":\"un\",\"marcado\":false}]"
+   ]
+  },
+  {
+   "assinatura": "limparComprados(lista)",
+   "faz": "Retorna nova lista contendo apenas os itens cujo campo marcado é false.",
+   "exemplos": [
+    "limparComprados([{\"nome\":\"Maçã\",\"quantidade\":3,\"unidade\":null,\"marcado\":true},{\"nome\":\"Pão\",\"quantidade\":1,\"unidade\":\"un\",\"marcado\":false}]) -> [{\"nome\":\"Pão\",\"quantidade\":1,\"unidade\":\"un\",\"marcado\":false}]"
+   ]
+  },
+  {
+   "assinatura": "totalItens(lista)",
+   "faz": "Retorna número total de itens na lista.",
+   "exemplos": [
+    "totalItens([]) -> 0",
+    "totalItens([{\"nome\":\"Maçã\",\"quantidade\":3,\"unidade\":null,\"marcado\":false},{\"nome\":\"Pão\",\"quantidade\":1,\"unidade\":\"un\",\"marcado\":true}]) -> 2"
+   ]
+  },
+  {
+   "assinatura": "totalPendentes(lista)",
+   "faz": "Retorna quantidade de itens ainda não marcados.",
+   "exemplos": [
+    "totalPendentes([{\"nome\":\"Maçã\",\"quantidade\":3,\"unidade\":null,\"marcado\":true},{\"nome\":\"Pão\",\"quantidade\":1,\"unidade\":\"un\",\"marcado\":false}]) -> 1"
+   ]
+  },
+  {
+   "assinatura": "formatarItem(item)",
+   "faz": "Retorna string no formato \"[ ] Nome (Qtd unidade)\" ou \"[x] Nome (Qtd unidade)\". Se unidade for null, omite‑a.",
+   "exemplos": [
+    "formatarItem({\"nome\":\"Maçã\",\"quantidade\":3,\"unidade\":null,\"marcado\":false}) -> \"[ ] Maçã (3)\"",
+    "formatarItem({\"nome\":\"Carne\",\"quantidade\":1.5,\"unidade\":\"kg\",\"marcado\":true}) -> \"[x] Carne (1.5 kg)\""
+   ]
+  },
+  {
+   "assinatura": "validarNome(nome)",
+   "faz": "Retorna true se nome for string não vazia após trim; caso contrário lança Error com mensagem \"Nome do item não pode ser vazio\".",
+   "exemplos": [
+    "validarNome('Leite') -> true",
+    "validarNome('   ') -> Error('Nome do item não pode ser vazio')"
+   ]
+  },
+  {
+   "assinatura": "validarQuantidade(q)",
+   "faz": "Aceita número ou string com vírgula decimal. Converte para número float > 0. Lança Error com mensagem \"Quantidade deve ser número positivo\" se inválido.",
+   "exemplos": [
+    "validarQuantidade('2') -> true",
+    "validarQuantidade('1,5') -> true",
+    "validarQuantidade('0') -> Error('Quantidade deve ser número positivo')",
+    "validarQuantidade('abc') -> Error('Quantidade deve ser número positivo')"
+   ]
+  }
+ ],
+ "telas": [
+  {
+   "nome": "Lista de Compras",
+   "campos": [
+    {
+     "rotulo": "Nome do item",
+     "tipo": "texto",
+     "opcoes": null
+    },
+    {
+     "rotulo": "Quantidade",
+     "tipo": "texto",
+     "opcoes": null
+    },
+    {
+     "rotulo": "Unidade",
+     "tipo": "seleção",
+     "opcoes": [
+      "un",
+      "kg",
+      "g",
+      "L"
+     ]
+    }
+   ],
+   "botoes": [
+    "Adicionar",
+    "Limpar comprados"
+   ],
+   "mostra": [
+    "lista de itens formatados com caixa de seleção ao lado",
+    "botão \"Adicionar\" lê os campos acima e adiciona o item",
+    "botão \"Limpar comprados\" remove itens marcados",
+    "cada item exibe o texto retornado por formatarItem"
+   ]
+  }
+ ],
+ "mensagens": [
+  "Item adicionado!",
+  "Lista limpa!",
+  "Nenhum item marcado para limpar.",
+  "Quantidade vazia assumida como 1."
+ ],
+ "criterios": [
+  "Nome do item não pode ser vazio; caso contrário, exibir erro e não adicionar.",
+  "Quantidade pode ser número inteiro ou decimal com vírgula; se vazia, assume 1; valores <=0 ou não numéricos exibem erro.",
+  "Unidade é opcional; se preenchida, deve ser uma das opções \"un\", \"kg\", \"g\", \"L\".",
+  "Ao abrir o app, carregar lista salva em localStorage (chave \"listaCompras\").",
+  "Após cada operação de adicionar, marcar/desmarcar ou limpar, salvar lista atual em localStorage.",
+  "Marcar/desmarcar item altera apenas o campo \"marcado\" e persiste no próximo acesso.",
+  "Botão \"Limpar comprados\" remove somente itens marcados; se nenhum estiver marcado, mostrar mensagem \"Nenhum item marcado para limpar.\".",
+  "A lista permanece na ordem de inserção (conforme pergunta adotada).",
+  "Todas as datas (se houver) seguem o formato DD/MM/AAAA.",
+  "Qualquer entrada inválida lança Error com mensagem descrita nas funções de validação.",
+  "O app funciona offline; não requer conexão nem login."
+ ],
+ "uso": "Abra o app no celular ou navegador. Preencha o nome do produto; se quiser, informe a quantidade (pode usar vírgula para decimais) e escolha a unidade ou deixe em branco. Toque em \"Adicionar\". Cada item aparecerá com uma caixa de seleção; marque quando já o tiver pegado. Quando quiser remover os itens já marcados, toque em \"Limpar comprados\". A lista é salva automaticamente após cada ação e estará disponível na próxima vez que abrir o app.",
+ "tipo": "web"
+}

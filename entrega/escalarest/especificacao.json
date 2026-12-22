@@ -1,0 +1,176 @@
+{
+ "nome": "EscalaRest",
+ "resumo": "Organiza turnos semanais dos funcionários do restaurante, permitindo horários que atravessam a meia‑noite e mostrando as horas trabalhadas.",
+ "confirmado": [
+  "organizar turnos dos funcionários do restaurante na semana",
+  "não escalar a mesma pessoa em dois turnos no mesmo horário",
+  "ver quantas horas cada um vai trabalhar"
+ ],
+ "inferido": [
+  "app funciona offline no navegador e no celular",
+  "dados são guardados localmente no aparelho",
+  "há tela para cadastrar funcionários",
+  "há tela para selecionar a semana (data da segunda‑feira)",
+  "há tela para criar turnos (dia, início, fim, funcionário)",
+  "validação impede sobreposição de turnos para o mesmo funcionário, inclusive quando o turno atravessa a meia‑noite ou é adjacente",
+  "cálculo automático de total de horas por funcionário por semana",
+  "visualização de resumo semanal das horas",
+  "possibilidade de editar ou remover turnos"
+ ],
+ "pendente": [],
+ "conflito": [],
+ "perguntas": [],
+ "funcoes": [
+  {
+   "assinatura": "formatarHorario(horario)",
+   "faz": "Valida que o parâmetro seja uma string no padrão HH:MM (00‑23 para horas, 00‑59 para minutos) e devolve a mesma string; lança Error('Formato de horário inválido') caso contrário.",
+   "exemplos": [
+    "formatarHorario('09:30') -> '09:30'",
+    "formatarHorario('9:30') -> Error('Formato de horário inválido')"
+   ]
+  },
+  {
+   "assinatura": "somarDuracao(dur1, dur2)",
+   "faz": "Soma duas durações no formato HH:MM e devolve a soma também em HH:MM; lança Error('Formato de duração inválido') se algum parâmetro estiver errado.",
+   "exemplos": [
+    "somarDuracao('02:15','01:45') -> '04:00'",
+    "somarDuracao('10:30','05:45') -> '16:15'"
+   ]
+  },
+  {
+   "assinatura": "duracaoTurno(turno)",
+   "faz": "Recebe um objeto turno {dia, inicio, fim, func} e devolve a duração em minutos, considerando que o fim pode ser menor que o início (turno atravessa a meia‑noite). Lança Error('Formato de horário inválido') se os horários não forem válidos.",
+   "exemplos": [
+    "duracaoTurno({dia:'Sex', inicio:'18:00', fim:'01:00', func:'Ana'}) -> 420",
+    "duracaoTurno({dia:'Seg', inicio:'09:00', fim:'12:00', func:'Bruno'}) -> 180"
+   ]
+  },
+  {
+   "assinatura": "validarSobreposicao(turnos, novoTurno, indiceEditado=null)",
+   "faz": "Retorna true se novoTurno não conflita com nenhum turno já existente para o mesmo funcionário; considera sobreposição mesmo quando um turno atravessa a meia‑noite e ignora o turno cujo índice é indiceEditado (uso ao editar). Lança Error('Horário inválido') se parâmetros mal‑formados.",
+   "exemplos": [
+    "validarSobreposicao([{dia:'Seg', inicio:'09:00', fim:'12:00', func:'Ana'}], {dia:'Seg', inicio:'11:00', fim:'14:00', func:'Ana'}) -> false",
+    "validarSobreposicao([{dia:'Seg', inicio:'09:00', fim:'12:00', func:'Ana'}], {dia:'Seg', inicio:'12:00', fim:'15:00', func:'Ana'}) -> true",
+    "validarSobreposicao([{dia:'Sex', inicio:'18:00', fim:'01:00', func:'Ana'}], {dia:'Dom', inicio:'00:30', fim:'02:00', func:'Ana'}) -> false"
+   ]
+  },
+  {
+   "assinatura": "calcularHorasTotais(turnos)",
+   "faz": "Recebe a lista de turnos de uma semana e devolve um objeto cujas chaves são nomes de funcionários e os valores são strings no formato 'HH:MM' representando o total de horas da semana. Usa duracaoTurno para cada turno.",
+   "exemplos": [
+    "calcularHorasTotais([{dia:'Seg', inicio:'09:00', fim:'12:00', func:'Ana'},{dia:'Ter', inicio:'13:00', fim:'17:00', func:'Ana'}]) -> {\"Ana\":\"07:00\"}",
+    "calcularHorasTotais([]) -> {}"
+   ]
+  }
+ ],
+ "telas": [
+  {
+   "nome": "Funcionários",
+   "campos": [
+    {
+     "rotulo": "Nome",
+     "tipo": "texto",
+     "opcoes": null
+    }
+   ],
+   "botoes": [
+    "Adicionar",
+    "Salvar"
+   ],
+   "mostra": [
+    "lista de nomes cadastrados em texto simples"
+   ]
+  },
+  {
+   "nome": "Semana",
+   "campos": [
+    {
+     "rotulo": "Data da segunda‑feira",
+     "tipo": "data",
+     "opcoes": null
+    }
+   ],
+   "botoes": [
+    "Carregar"
+   ],
+   "mostra": [
+    "exibe a semana selecionada (DD/MM/AAAA a DD/MM/AAAA)"
+   ]
+  },
+  {
+   "nome": "Escala",
+   "campos": [
+    {
+     "rotulo": "Dia",
+     "tipo": "select",
+     "opcoes": [
+      "Seg",
+      "Ter",
+      "Qua",
+      "Qui",
+      "Sex",
+      "Sab",
+      "Dom"
+     ]
+    },
+    {
+     "rotulo": "Início",
+     "tipo": "tempo",
+     "opcoes": null
+    },
+    {
+     "rotulo": "Fim",
+     "tipo": "tempo",
+     "opcoes": null
+    },
+    {
+     "rotulo": "Funcionário",
+     "tipo": "select",
+     "opcoes": "[lista de funcionários cadastrados]"
+    }
+   ],
+   "botoes": [
+    "Adicionar Turno",
+    "Salvar Escala"
+   ],
+   "mostra": [
+    "tabela com colunas Dia, Início, Fim, Funcionário e ações 'Editar' e 'Remover' para cada turno"
+   ]
+  },
+  {
+   "nome": "Resumo",
+   "campos": [],
+   "botoes": [
+    "Atualizar"
+   ],
+   "mostra": [
+    "lista de funcionários com total de horas da semana no formato 'Nome: HH:MM'"
+   ]
+  }
+ ],
+ "mensagens": [
+  "Turno adicionado com sucesso.",
+  "Turno editado com sucesso.",
+  "Turno removido com sucesso.",
+  "Erro: funcionário já tem turno neste horário.",
+  "Erro: horário de fim deve ser posterior ao início ou o turno deve atravessar a meia‑noite.",
+  "Erro: horários devem estar no formato HH:MM.",
+  "Dados salvos localmente.",
+  "Nenhum turno cadastrado ainda."
+ ],
+ "criterios": [
+  "O horário deve ser informado no formato HH:MM (24h).",
+  "Se o horário de fim for menor que o de início, o turno é considerado atravessando a meia‑noite e deve ter duração positiva.",
+  "Um funcionário não pode ter dois turnos que se sobreponham, mesmo quando um deles atravessa a meia‑noite; turnos que terminam exatamente quando outro começa não são sobreposição.",
+  "Ao editar um turno, a validação ignora o próprio turno (índiceEditado).",
+  "Os dados são armazenados em localStorage (ou IndexedDB) por semana; a chave inclui a data da segunda‑feira selecionada.",
+  "Ao abrir o app, se houver dados para a semana corrente, eles são carregados automaticamente.",
+  "A tela Resumo calcula as horas totais usando apenas turnos da semana selecionada.",
+  "Os nomes dos funcionários não podem ser vazios; caso contrário, exibe 'Erro: nome do funcionário obrigatório'.",
+  "A aplicação funciona sem conexão à internet.",
+  "Todas as mensagens são exibidas em português simples.",
+  "Ao mudar a semana, a escala e o resumo são atualizados para os turnos da nova semana."
+ ],
+ "uso": "1. Abra o app no celular ou no navegador. 2. Na tela Funcionários, toque em 'Adicionar', digite o nome e pressione 'Salvar' para cadastrar cada colaborador. 3. Na tela Semana, escolha a data da segunda‑feira da semana que deseja organizar e toque 'Carregar'. 4. Na tela Escala, escolha o dia, informe o horário de início e fim (HH:MM) – o fim pode ser menor que o início para turnos que passam da meia‑noite – e selecione o funcionário; toque 'Adicionar Turno'. O app avisa se houver sobreposição. 5. Se precisar mudar um turno, use os botões 'Editar' ou 'Remover' na linha correspondente. 6. Quando terminar, toque 'Salvar Escala' para gravar tudo localmente. 7. Na tela Resumo, pressione 'Atualizar' para ver quantas horas cada funcionário trabalhará na semana selecionada.",
+ "tipo": "web"
+}

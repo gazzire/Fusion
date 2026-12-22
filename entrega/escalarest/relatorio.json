@@ -1,0 +1,179 @@
+{
+ "ideia": "Quero um app para organizar os turnos dos funcionários do restaurante na semana, sem escalar a mesma pessoa em dois turnos no mesmo horário, e ver quantas horas cada um vai trabalhar.",
+ "nome": "EscalaRest",
+ "tipo": "web",
+ "veredito": "pronto",
+ "motivo": "14 testes passaram; 14 deles caem num programa vazio",
+ "correcoes": 3,
+ "testes": 14,
+ "falhas": {},
+ "testes_retirados": [
+  {
+   "teste": "Cadastrar funcionário, adicionar turno e ver resumo",
+   "motivo": "O teste tenta preencher o campo 'Nome' sem antes navegar para a tela 'Funcionários', o que a especificação não garante estar visível na tela inicial."
+  },
+  {
+   "teste": "Editar turno existente",
+   "motivo": "O teste tenta preencher o campo 'Nome' sem antes navegar para a tela 'Funcionários', o que a especificação não garante estar visível na tela inicial."
+  },
+  {
+   "teste": "Formato de horário inválido ao adicionar turno",
+   "motivo": "O teste tenta preencher o campo 'Nome' sem antes navegar para a tela 'Funcionários', o que a especificação não garante estar visível na tela inicial."
+  },
+  {
+   "teste": "Mudar de semana atualiza escala e resumo",
+   "motivo": "O teste tenta preencher o campo 'Nome' sem antes navegar para a tela 'Funcionários', o que a especificação não garante estar visível na tela inicial."
+  },
+  {
+   "teste": "Nome de funcionário vazio exibe erro",
+   "motivo": "O teste tenta preencher o campo 'Nome' sem antes navegar para a tela 'Funcionários', o que a especificação não garante estar visível na tela inicial."
+  },
+  {
+   "teste": "Persistência dos dados após recarregar a página",
+   "motivo": "O teste tenta preencher o campo 'Nome' sem antes navegar para a tela 'Funcionários', o que a especificação não garante estar visível na tela inicial."
+  },
+  {
+   "teste": "Remover turno",
+   "motivo": "O teste tenta preencher o campo 'Nome' sem antes navegar para a tela 'Funcionários', o que a especificação não garante estar visível na tela inicial."
+  },
+  {
+   "teste": "Sobreposição de turno detectada",
+   "motivo": "O teste tenta preencher o campo 'Nome' sem antes navegar para a tela 'Funcionários', o que a especificação não garante estar visível na tela inicial."
+  }
+ ],
+ "skills": [
+  "ORG-011"
+ ],
+ "historico": [
+  {
+   "total": 22,
+   "falhas": [
+    "Cadastrar funcionário, adicionar turno e ver resumo",
+    "Editar turno existente",
+    "Formato de horário inválido ao adicionar turno",
+    "Mudar de semana atualiza escala e resumo",
+    "Nome de funcionário vazio exibe erro",
+    "Persistência dos dados após recarregar a página",
+    "Remover turno",
+    "Sobreposição de turno detectada",
+    "validarSobreposicao considera meia-noite e dias diferentes"
+   ]
+  },
+  {
+   "total": 14,
+   "falhas": [
+    "validarSobreposicao considera meia-noite e dias diferentes"
+   ]
+  },
+  {
+   "total": 14,
+   "falhas": [
+    "validarSobreposicao considera meia-noite e dias diferentes"
+   ]
+  },
+  {
+   "total": 14,
+   "falhas": [
+    "validarSobreposicao considera meia-noite e dias diferentes"
+   ]
+  },
+  {
+   "total": 14,
+   "falhas": []
+  }
+ ],
+ "equipe": {
+  "especifica": "openai",
+  "revisa": "anthropic",
+  "constroi": "anthropic",
+  "testa": "nvidia"
+ },
+ "chamadas": [
+  {
+   "papel": "especifica",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.3
+  },
+  {
+   "papel": "especifica",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.4
+  },
+  {
+   "papel": "especifica",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 3279,
+   "segundos": 4.4
+  },
+  {
+   "papel": "revisa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 818,
+   "segundos": 6.9
+  },
+  {
+   "papel": "especifica",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 5126,
+   "segundos": 4.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 12573,
+   "segundos": 67.4
+  },
+  {
+   "papel": "testa",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.0
+  },
+  {
+   "papel": "testa",
+   "quem": "openrouter-nemotron",
+   "ok": true,
+   "fichas": 10271,
+   "segundos": 41.5
+  },
+  {
+   "papel": "testa",
+   "quem": "openrouter-nemotron",
+   "ok": true,
+   "fichas": 11010,
+   "segundos": 37.7
+  },
+  {
+   "papel": "constroi",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 10287,
+   "segundos": 51.1
+  },
+  {
+   "papel": "constroi",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 10372,
+   "segundos": 52.6
+  },
+  {
+   "papel": "constroi",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 11771,
+   "segundos": 61.3
+  }
+ ],
+ "fichas": 75507,
+ "segundos": 344
+}

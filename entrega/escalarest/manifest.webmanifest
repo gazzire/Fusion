@@ -1,0 +1,19 @@
+{
+ "name": "EscalaRest",
+ "short_name": "EscalaRest",
+ "description": "Organiza turnos semanais dos funcionários do restaurante, permitindo horários que atravessam a meia‑noite e mostrando as horas trabalhadas.",
+ "lang": "pt-BR",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#1f5f8b",
+ "icons": [
+  {
+   "src": "icone.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

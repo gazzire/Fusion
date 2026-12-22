@@ -1,0 +1,661 @@
+[
+ {
+  "nome": "Cadastrar funcionário, adicionar turno e ver resumo",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome",
+    "valor": "Ana"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar"
+   },
+   {
+    "acao": "ver",
+    "texto": "Ana"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Semana"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Data da segunda‑feira",
+    "valor": "09/03/2026"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Carregar"
+   },
+   {
+    "acao": "ver",
+    "texto": "09/03/2026 a 15/03/2026"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Escala"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Dia",
+    "valor": "Seg"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Início",
+    "valor": "09:00"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Fim",
+    "valor": "12:00"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Funcionário",
+    "valor": "Ana"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar Turno"
+   },
+   {
+    "acao": "ver",
+    "texto": "Turno adicionado com sucesso."
+   },
+   {
+    "acao": "ver",
+    "texto": "Seg 09:00 12:00 Ana"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar Escala"
+   },
+   {
+    "acao": "ver",
+    "texto": "Dados salvos localmente."
+   },
+   {
+    "acao": "clicar",
+    "botao": "Resumo"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Atualizar"
+   },
+   {
+    "acao": "ver",
+    "texto": "Ana: 03:00"
+   }
+  ]
+ },
+ {
+  "nome": "Editar turno existente",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome",
+    "valor": "Bruno"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Semana"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Data da segunda‑feira",
+    "valor": "09/03/2026"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Carregar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Escala"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Dia",
+    "valor": "Ter"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Início",
+    "valor": "14:00"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Fim",
+    "valor": "18:00"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Funcionário",
+    "valor": "Bruno"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar Turno"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar Escala"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Editar",
+    "na_linha": "Ter 14:00 18:00 Bruno"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Fim",
+    "valor": "19:00"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar Escala"
+   },
+   {
+    "acao": "ver",
+    "texto": "Turno editado com sucesso."
+   },
+   {
+    "acao": "ver",
+    "texto": "Ter 14:00 19:00 Bruno"
+   }
+  ]
+ },
+ {
+  "nome": "Remover turno",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome",
+    "valor": "Carlos"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Semana"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Data da segunda‑feira",
+    "valor": "09/03/2026"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Carregar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Escala"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Dia",
+    "valor": "Qua"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Início",
+    "valor": "10:00"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Fim",
+    "valor": "14:00"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Funcionário",
+    "valor": "Carlos"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar Turno"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar Escala"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Remover",
+    "na_linha": "Qua 10:00 14:00 Carlos"
+   },
+   {
+    "acao": "ver",
+    "texto": "Turno removido com sucesso."
+   },
+   {
+    "acao": "nao_ver",
+    "texto": "Qua 10:00 14:00 Carlos"
+   }
+  ]
+ },
+ {
+  "nome": "Sobreposição de turno detectada",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome",
+    "valor": "Diana"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Semana"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Data da segunda‑feira",
+    "valor": "09/03/2026"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Carregar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Escala"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Dia",
+    "valor": "Qui"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Início",
+    "valor": "08:00"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Fim",
+    "valor": "12:00"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Funcionário",
+    "valor": "Diana"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar Turno"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar Escala"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Dia",
+    "valor": "Qui"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Início",
+    "valor": "11:00"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Fim",
+    "valor": "15:00"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Funcionário",
+    "valor": "Diana"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar Turno"
+   },
+   {
+    "acao": "ver",
+    "texto": "Erro: funcionário já tem turno neste horário."
+   }
+  ]
+ },
+ {
+  "nome": "Persistência dos dados após recarregar a página",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome",
+    "valor": "Eduardo"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Semana"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Data da segunda‑feira",
+    "valor": "09/03/2026"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Carregar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Escala"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Dia",
+    "valor": "Sex"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Início",
+    "valor": "18:00"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Fim",
+    "valor": "01:00"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Funcionário",
+    "valor": "Eduardo"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar Turno"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar Escala"
+   },
+   {
+    "acao": "recarregar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Funcionários"
+   },
+   {
+    "acao": "ver",
+    "texto": "Eduardo"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Semana"
+   },
+   {
+    "acao": "ver",
+    "texto": "09/03/2026 a 15/03/2026"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Escala"
+   },
+   {
+    "acao": "ver",
+    "texto": "Sex 18:00 01:00 Eduardo"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Resumo"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Atualizar"
+   },
+   {
+    "acao": "ver",
+    "texto": "Eduardo: 07:00"
+   }
+  ]
+ },
+ {
+  "nome": "Formato de horário inválido ao adicionar turno",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome",
+    "valor": "Fernanda"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Semana"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Data da segunda‑feira",
+    "valor": "09/03/2026"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Carregar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Escala"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Dia",
+    "valor": "Sab"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Início",
+    "valor": "9:00"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Fim",
+    "valor": "13:00"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Funcionário",
+    "valor": "Fernanda"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar Turno"
+   },
+   {
+    "acao": "ver",
+    "texto": "Erro: horários devem estar no formato HH:MM."
+   }
+  ]
+ },
+ {
+  "nome": "Nome de funcionário vazio exibe erro",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome",
+    "valor": ""
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "ver",
+    "texto": "Erro: nome do funcionário obrigatório"
+   }
+  ]
+ },
+ {
+  "nome": "Mudar de semana atualiza escala e resumo",
+  "passos": [
+   {
+    "acao": "preencher",
+    "campo": "Nome",
+    "valor": "Gabriel"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Semana"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Data da segunda‑feira",
+    "valor": "09/03/2026"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Carregar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Escala"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Dia",
+    "valor": "Dom"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Início",
+    "valor": "10:00"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Fim",
+    "valor": "14:00"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Funcionário",
+    "valor": "Gabriel"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Adicionar Turno"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar Escala"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Resumo"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Atualizar"
+   },
+   {
+    "acao": "ver",
+    "texto": "Gabriel: 04:00"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Semana"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Data da segunda‑feira",
+    "valor": "16/03/2026"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Carregar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Escala"
+   },
+   {
+    "acao": "ver",
+    "texto": "Nenhum turno cadastrado ainda."
+   },
+   {
+    "acao": "clicar",
+    "botao": "Resumo"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Atualizar"
+   },
+   {
+    "acao": "ver",
+    "texto": "Nenhum turno cadastrado ainda."
+   },
+   {
+    "acao": "clicar",
+    "botao": "Semana"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Data da segunda‑feira",
+    "valor": "09/03/2026"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Carregar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Escala"
+   },
+   {
+    "acao": "ver",
+    "texto": "Dom 10:00 14:00 Gabriel"
+   }
+  ]
+ }
+]

@@ -1,0 +1,84 @@
+{
+ "nome": "gerenciador_tarefas",
+ "resumo": "App de tarefas da equipe com responsável, prazo e prioridade, que exibe atrasadas e conta concluídas por pessoa.",
+ "confirmado": [
+  "preciso de um app de tarefas da equipe",
+  "cada tarefa tem responsável, prazo e prioridade",
+  "deve mostrar as tarefas atrasadas",
+  "deve informar quantas tarefas cada pessoa concluiu"
+ ],
+ "inferido": [
+  "o programa deve permitir adicionar tarefas",
+  "o programa deve permitir marcar tarefa como concluída",
+  "as datas serão digitadas no formato DD/MM/AAAA",
+  "os dados serão armazenados em um arquivo padrão (tarefas.json)",
+  "as prioridades serão números de 1 a 5",
+  "o usuário interage por menu numerado em português",
+  "as funções que gravam recebem o caminho do arquivo como parâmetro"
+ ],
+ "pendente": [
+  "definir se o usuário pode editar ou remover tarefas",
+  "decidir se o relatório de concluídas será ordenado",
+  "escolher se a prioridade será exibida como texto ou número"
+ ],
+ "conflito": [],
+ "funcoes": [
+  {
+   "assinatura": "carregar_dados(caminho: str) -> list[dict]",
+   "faz": "Lê o arquivo JSON de tarefas e devolve a lista de dicionários; cria lista vazia se o arquivo não existir.",
+   "exemplos": [
+    "carregar_dados('tarefas.json') -> []",
+    "carregar_dados('tarefas.json') -> [{'id':1,'descricao':'Revisar relatório','responsavel':'Ana','prazo':'15/09/2024','prioridade':2,'concluida':False}]"
+   ]
+  },
+  {
+   "assinatura": "salvar_dados(caminho: str, dados: list[dict]) -> None",
+   "faz": "Grava a lista de tarefas no arquivo JSON indicado, usando indentação legível.",
+   "exemplos": [
+    "salvar_dados('tarefas.json', [{'id':1,'descricao':'Revisar relatório','responsavel':'Ana','prazo':'15/09/2024','prioridade':2,'concluida':False}]) -> None"
+   ]
+  },
+  {
+   "assinatura": "adicionar_tarefa(caminho: str, descricao: str, responsavel: str, prazo: str, prioridade: int) -> int",
+   "faz": "Valida os parâmetros, cria um novo registro com id único e o salva; devolve o id da tarefa criada.",
+   "exemplos": [
+    "adicionar_tarefa('tarefas.json', 'Revisar relatório', 'Ana', '15/09/2024', 2) -> 1",
+    "adicionar_tarefa('tarefas.json', 'Enviar email', 'Bruno', '10/09/2024', 3) -> 2"
+   ]
+  },
+  {
+   "assinatura": "marcar_concluida(caminho: str, id_tarefa: int) -> None",
+   "faz": "Marca a tarefa com o id informado como concluída e salva o arquivo.",
+   "exemplos": [
+    "marcar_concluida('tarefas.json', 1) -> None"
+   ]
+  },
+  {
+   "assinatura": "listar_atrasadas(caminho: str, data_atual: str) -> list[dict]",
+   "faz": "Retorna as tarefas não concluídas cujo prazo é anterior à data_atual fornecida.",
+   "exemplos": [
+    "listar_atrasadas('tarefas.json', '20/09/2024') -> [{'id':2,'descricao':'Enviar email','responsavel':'Bruno','prazo':'10/09/2024','prioridade':3,'concluida':False}]"
+   ]
+  },
+  {
+   "assinatura": "contar_concluidas_por_pessoa(caminho: str) -> dict[str, int]",
+   "faz": "Calcula quantas tarefas concluídas cada responsável tem e devolve um dicionário nome → quantidade.",
+   "exemplos": [
+    "contar_concluidas_por_pessoa('tarefas.json') -> {'Ana': 1, 'Bruno': 0}"
+   ]
+  }
+ ],
+ "criterios": [
+  "Data deve ser informada no formato DD/MM/AAAA; caso contrário, a função levanta ValueError.",
+  "Prioridade deve ser inteiro entre 1 e 5; fora desse intervalo, levanta ValueError.",
+  "Se o arquivo de dados não existir, carregar_dados retorna lista vazia sem erro.",
+  "Se o conteúdo do arquivo não for JSON válido ou não representar uma lista de dicionários, carregar_dados levanta ValueError.",
+  "marcar_concluida levanta KeyError se o id informado não existir nas tarefas carregadas.",
+  "adicionar_tarefa gera id único incremental baseado no maior id já presente; se não houver tarefas, o id começa em 1.",
+  "Todas as funções verificam o tipo dos parâmetros e levantam TypeError para tipos incompatíveis.",
+  "salvar_dados sobrescreve o arquivo apenas após a serialização bem‑sucedida; em caso de erro de escrita, o arquivo original permanece intacto.",
+  "listar_atrasadas considera apenas tarefas com campo 'concluida' igual a False e prazo anterior à data_atual passada.",
+  "contar_concluidas_por_pessoa devolve zero para responsáveis que ainda não concluíram nenhuma tarefa."
+ ],
+ "uso": "Execute o programa com `python app.py`. Um menu numerado será exibido:\n1) Adicionar tarefa\n2) Marcar tarefa como concluída\n3) Listar tarefas atrasadas\n4) Mostrar quantidade de tarefas concluídas por pessoa\n5) Sair\nDigite o número da opção desejada e siga as instruções na tela, informando datas como DD/MM/AAAA. Todos os dados são gravados automaticamente no arquivo padrão `tarefas.json`."
+}

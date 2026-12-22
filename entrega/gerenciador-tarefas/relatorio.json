@@ -1,0 +1,98 @@
+{
+ "ideia": "Quero um app de tarefas da equipe com responsável, prazo e prioridade, que mostre as atrasadas e quantas cada pessoa concluiu.",
+ "nome": "gerenciador_tarefas",
+ "veredito": "pronto",
+ "motivo": "19 testes passaram; 19 deles caem num programa vazio",
+ "correcoes": 1,
+ "testes": 19,
+ "falhas": {},
+ "testes_retirados": [],
+ "skills": [
+  "ORG-011",
+  "PRG-004"
+ ],
+ "historico": [
+  {
+   "total": 19,
+   "falhas": [
+    "test_adicionar_data_formato_invalido",
+    "test_atrasadas_data_invalida"
+   ]
+  },
+  {
+   "total": 19,
+   "falhas": []
+  }
+ ],
+ "equipe": {
+  "constroi": "nvidia",
+  "testa": "anthropic"
+ },
+ "chamadas": [
+  {
+   "papel": "constroi",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.3
+  },
+  {
+   "papel": "constroi",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 2974,
+   "segundos": 3.9
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 4892,
+   "segundos": 4.9
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 3590,
+   "segundos": 19.7
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 160,
+   "segundos": 3.0
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.1
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.5
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": true,
+   "fichas": 9791,
+   "segundos": 30.9
+  }
+ ],
+ "fichas": 21407,
+ "segundos": 61
+}

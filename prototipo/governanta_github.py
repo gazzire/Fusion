@@ -72,7 +72,7 @@ MODELOS = (
      "nvidia/nemotron-3-ultra-550b-a55b:free"),
     ("groq", "GROQ_API_KEY",
      "https://api.groq.com/openai/v1/chat/completions",
-     "llama-3.3-70b-versatile"),
+     "openai/gpt-oss-120b"),
     ("mistral", "MISTRAL_API_KEY",
      "https://api.mistral.ai/v1/chat/completions",
      "mistral-small-latest"),
@@ -464,7 +464,7 @@ def saude_modelos(ambiente=None, abrir=None):
                 "model": modelo,
                 "messages": mensagens,
                 "temperature": 0,
-                "max_tokens": 256,
+                "max_tokens": 1024,
             }
         else:
             mensagens = [
@@ -475,7 +475,7 @@ def saude_modelos(ambiente=None, abrir=None):
                 "model": modelo,
                 "messages": mensagens,
                 "temperature": 0,
-                "max_tokens": 256,
+                "max_tokens": 1024,
                 "response_format": {"type": "json_object"},
             }
         corpo = json.dumps(pedido).encode("utf-8")
@@ -1341,6 +1341,15 @@ def barreira_de_gravacao(raiz=RAIZ, executar=None):
     return {"decisao": "so_resultado", "descartados": sorted(descartados), "resultado": recente}
 
 
+def falta_de_provedor(modelo, ok, saida, tentativas):
+    """Construcao que parou porque nenhum modelo respondeu nao e reprovacao: na
+    primeira vez vira tentativa interrompida, com o ponto salvo, e a vigia tenta
+    de novo. Gravar resultado gastaria um julgamento e um ataque sem codigo novo.
+    Na segunda vez grava o resultado, para o ciclo nunca repetir sem fim."""
+    return (not ok and modelo is None and tentativas < 2
+            and "Nenhum modelo saudavel respondeu" in (saida or ""))
+
+
 def main():
     if "--barreira" in sys.argv[1:]:
         decisao = barreira_de_gravacao()
@@ -1388,6 +1397,9 @@ def main():
     arquivos, resultado, modelo, ok, saida = construir(
         pacote, estado, desenho, plano=plano, medicao=medicao, ponto=ponto,
         medidor=medidor, livro=livro, usar_paralelo=True)
+    if falta_de_provedor(modelo, ok, saida, len(ponto.dados["tentativas"])):
+        raise ErroGovernanta("falta de provedor, tentativa guardada no ponto: "
+                             + saida[-400:])
     resultado = dict(resultado)
     resultado["plano"] = resumo_do_plano(plano, [])
     resultado["orcamento"] = declarar_orcamento(
@@ -1415,5 +1427,22 @@ def main():
     return 0
 
 
+def executar_e_sair(funcao):
+    """Encerra o processo assim que o trabalho acaba. A saida comum do Python
+    espera as chamadas de modelo que perderam a corrida: o resultado ficava
+    pronto e o fluxo seguia preso (13 minutos na 025, 22 na 026)."""
+    try:
+        codigo = int(funcao() or 0)
+    except SystemExit as exc:
+        codigo = exc.code if isinstance(exc.code, int) else int(exc.code is not None)
+    except BaseException:
+        import traceback
+        traceback.print_exc()
+        codigo = 1
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(codigo)
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    executar_e_sair(main)

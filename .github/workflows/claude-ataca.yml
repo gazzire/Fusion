@@ -425,3 +425,25 @@ jobs:
           git add prototipo/rodadas/registro-escritas.jsonl
           git commit -m "FUSION: registro de escrita do Porteiro (ataque)" || echo "sem registro novo"
           git push origin HEAD:semente-001
+
+  proximo-passo:
+    needs: claude-ataca
+    if: ${{ needs.claude-ataca.result == 'success' && vars.FUSION_PARADA != 'sim' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: semente-001
+      - name: Construir ja o pacote novo, sem esperar a vigia
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          decisao=$(python3 -I prototipo/proximo_passo.py)
+          echo "$decisao"
+          if [ "$decisao" = "construir" ]; then
+            gh workflow run governanta.yml --repo "$GITHUB_REPOSITORY" --ref semente-001
+          fi

@@ -1,16 +1,23 @@
 name: FUSION Cão de Guarda
 
-# O agendamento do GitHub atrasa e descarta execucoes (medido: horas de
-# lacuna com cron de 5 minutos). Por isso cada passagem acorda a seguinte:
-# a tarefa "proximo" espera no ambiente "vigia" (temporizador de 15
-# minutos, sem ocupar maquina) e dispara este mesmo fluxo. O agendamento
-# fica como partida reserva se a corrente quebrar.
-# Parada do dono: variavel do repositorio FUSION_PARADA = sim.
+# Funciona por start: o dono clica em "Run workflow" e a vigia liga. Enquanto
+# ha construcao, ataque ou nova tentativa marcada, cada passagem acorda a
+# seguinte (tarefa "proximo", que espera 15 minutos no ambiente "vigia" sem
+# ocupar maquina). Terminou, travou ou passou do limite de passagens: desliga
+# sozinha e diz o motivo. Nao ha relogio: sem start, nada roda.
+# Parada imediata do dono: variavel do repositorio FUSION_PARADA = sim.
 
 on:
-  schedule:
-    - cron: "3-58/5 * * * *"
   workflow_dispatch:
+    inputs:
+      inicio:
+        description: "Deixe vazio para dar o start (uso interno da corrente)"
+        required: false
+        default: ""
+      passagem:
+        description: "Deixe como esta (uso interno da corrente)"
+        required: false
+        default: "1"
 
 permissions:
   actions: write
@@ -25,21 +32,32 @@ jobs:
     if: vars.FUSION_PARADA != 'sim'
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    outputs:
+      continuar: ${{ steps.vigia.outputs.continuar }}
+      inicio: ${{ steps.start.outputs.inicio }}
     steps:
+      - name: Marcar o start
+        id: start
+        env:
+          INICIO: ${{ inputs.inicio }}
+        run: echo "inicio=${INICIO:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Executar Cão de Guarda
+        id: vigia
         env:
+          FUSION_INICIO: ${{ steps.start.outputs.inicio }}
+          FUSION_PASSAGEM: ${{ inputs.passagem }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python kernel/watchdog.py
 
   proximo:
     needs: vigiar
-    # roda mesmo com a vigia em falha: falha de uma passagem nao mata a corrente
-    if: ${{ !cancelled() && vars.FUSION_PARADA != 'sim' }}
+    # so existe se ainda ha trabalho; passagem que quebrou antes de decidir nao mata a corrente
+    if: ${{ !cancelled() && vars.FUSION_PARADA != 'sim' && needs.vigiar.outputs.continuar != 'nao' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     environment: vigia
@@ -50,6 +68,8 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           MINIMO_S: "600"
+          INICIO: ${{ needs.vigiar.outputs.inicio }}
+          PASSAGEM: ${{ inputs.passagem }}
         run: |
           inicio=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .run_started_at)
           passou=$(( $(date +%s) - $(date -d "$inicio" +%s) ))
@@ -57,5 +77,10 @@ jobs:
             echo "::error::Ambiente vigia sem temporizador (passaram so ${passou}s). Nao disparo, para nao criar laco."
             exit 1
           fi
-          gh workflow run cao-de-guarda.yml --repo "$REPO" --ref main
+          seguinte=$(( ${PASSAGEM:-1} + 1 ))
+          if [ "$seguinte" -gt 24 ]; then
+            echo "Limite de passagens deste start. Desligado."
+            exit 0
+          fi
+          gh workflow run cao-de-guarda.yml --repo "$REPO" --ref main -f inicio="$INICIO" -f passagem="$seguinte"
           echo "Proxima passagem disparada apos ${passou}s."

@@ -96,8 +96,9 @@ class TestFluxo(Base):
         if not real.is_file():
             self.skipTest("fluxo real ausente")
         r = da.analisar_fluxo(real)
-        self.assertTrue(r["tem_agendamento"])
-        self.assertTrue(all(a["valida"] for a in r["agendamentos"]))
+        # decisao do dono (22/12/2026, 02:08): a vigia liga por start, sem relogio
+        self.assertFalse(r["tem_agendamento"])
+        self.assertEqual(r["gatilhos"], ["workflow_dispatch"])
 
 
 class TestHigiene(unittest.TestCase):

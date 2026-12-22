@@ -334,9 +334,22 @@ def pacote_pendente(branch: str) -> str | None:
     return None
 
 
+def _depois_do_start(run: dict) -> bool:
+    """Falha de antes do start nao conta: cada start comeca com as tentativas zeradas."""
+    inicio = os.environ.get("FUSION_INICIO", "")
+    return not inicio or str(run.get("created_at") or "9") >= inicio
+
+
+def _parada_vale(parada: dict) -> bool:
+    """Parada gravada antes do start atual foi superada por ele."""
+    inicio = os.environ.get("FUSION_INICIO", "")
+    quando = str(parada.get("instante") or "")[:19] if isinstance(parada, dict) else ""
+    return not (inicio and quando and quando < inicio[:19])
+
+
 def redisparo_da_governanta(runs: list, cabeca: str | None) -> dict:
     """Disjuntor: ate MAX_REDISPAROS redisparos seguidos, esperando 10, 30 e 60 min."""
-    nossas = [r for r in runs if r.get("path", "").endswith(WORKFLOWS_GOVERNANTA)]
+    nossas = [r for r in runs if r.get("path", "").endswith(WORKFLOWS_GOVERNANTA) and _depois_do_start(r)]
     falhas = 0
     for r in nossas:
         if r.get("conclusion") in ("failure", "cancelled", "timed_out"):
@@ -436,7 +449,7 @@ def main() -> int:
     tarefa = situacao["tarefa"] if situacao and situacao["estado"] == "ausente" else None
     if tarefa:
         ponto = ler_json_ramo(TARGET_BRANCH, f"{PASTA_RODADAS}/ponto-{tarefa}.json")
-        if isinstance(ponto, dict) and ponto.get("parada"):
+        if isinstance(ponto, dict) and ponto.get("parada") and _parada_vale(ponto["parada"]):
             print(f"[PARADA DECLARADA] Pacote {tarefa}: {ponto['parada'].get('motivo')}")
             return 0
         disjuntor = redisparo_da_governanta(runs, cabeca_atual)
@@ -464,7 +477,7 @@ def main() -> int:
         print("[OK] Ciclo não está aguardando ataque. Nada a redisparar.")
         return 0
 
-    alvo_runs = [r for r in runs if r.get("path", "").endswith(TARGET_WORKFLOW)]
+    alvo_runs = [r for r in runs if r.get("path", "").endswith(TARGET_WORKFLOW) and _depois_do_start(r)]
     falhas_seguidas = 0
     for r in alvo_runs:
         if cabeca_atual and r.get("conclusion") == "cancelled" and r.get("head_sha") and r["head_sha"] != cabeca_atual:
@@ -525,5 +538,46 @@ def main() -> int:
     return 0
 
 
+# Ligado so enquanto ha trabalho: estas marcas dizem que algo esta rodando ou
+# com nova tentativa marcada. Qualquer outro desfecho desliga a corrente.
+MARCAS_DE_TRABALHO = ("[AGUARDANDO]", "[GOVERNANTA]", "[REDISPARO]", "[CANCELAR]", "[PREEMPCAO]",
+                      "execução(ões) ativa(s)", "interrompido por erro ao listar")
+MAX_PASSAGENS = 24
+
+
+def decidir_continuidade(saida: str, passagem: int) -> tuple[bool, str]:
+    linhas = [l for l in saida.splitlines() if l.strip()]
+    ultima = linhas[-1] if linhas else "sem saida"
+    if not any(m in saida for m in MARCAS_DE_TRABALHO):
+        paradas = [l for l in linhas if "[PARADA DECLARADA]" in l]
+        return False, paradas[-1] if paradas else ultima
+    if passagem >= MAX_PASSAGENS:
+        return False, f"limite de {MAX_PASSAGENS} passagens por start; dê um novo start para seguir"
+    return True, ultima
+
+
+def vigiar() -> int:
+    """Uma passagem da vigia. Diz ao fluxo se a proxima deve existir."""
+    import contextlib
+    import io
+
+    copia = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(copia):
+            codigo = main()
+    finally:
+        print(copia.getvalue(), end="")
+    passagem = os.environ.get("FUSION_PASSAGEM", "")
+    seguir, motivo = decidir_continuidade(copia.getvalue(), int(passagem) if passagem.isdigit() else 1)
+    recado = f"[LIGADO] {motivo}" if seguir else f"[DESLIGADO] {motivo}"
+    print(recado)
+    for nome, texto in (("GITHUB_OUTPUT", f"continuar={'sim' if seguir else 'nao'}\n"),
+                        ("GITHUB_STEP_SUMMARY", recado + "\n")):
+        if os.environ.get(nome):
+            with open(os.environ[nome], "a", encoding="utf-8") as f:
+                f.write(texto)
+    return codigo
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(vigiar())

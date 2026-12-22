@@ -28,7 +28,7 @@ Toda segunda-feira uma prova datada roda contra o código real e é publicada ne
 4. **Ataque:** o Claude ataca o que foi construído, e cada ataque traz reprodução executável da falha ou declaração explícita de nenhuma falha.
 5. **Interpelação:** o Gemini questiona premissas e decisões, sem perda do que foi dito.
 6. **Julgamento:** a Auditoria Sentinela julga com prova executável, em versão fixada, junto com o portão de escopo do Anti Surto e a ligação dos dois portões pela Conexão Viva. Escape confirmado bloqueia e vira correção plantada.
-7. **Vigilância:** o Cão de Guarda acorda sozinho, lê o estado e dispara a próxima etapa. O ciclo não espera ninguém clicar.
+7. **Vigilância:** você dá o start e o Cão de Guarda liga: lê o estado e dispara cada etapa sem esperar outro clique. Terminou, travou ou passou do limite, ele diz o motivo e desliga. Sem start, nada roda. O start fica em Actions, FUSION Cão de Guarda, Run workflow.
 8. **Escrita:** toda escrita do ciclo passa pelo Porteiro e fica registrada com prova. O estado tem dono único.
 9. **Entrega:** aprovado com prova, você recebe o produto no seu repositório, com instruções de uso, custo medido e o relatório final. Reprovado, recebe o problema nomeado e a correção plantada. Só duas notificações: o início e o fim.
 10. **Parada:** duas rodadas limpas seguidas, com o conjunto escondido limpo, fecham o ciclo. Fusão e publicação só com ordem do dono. Tetos de custo, de fichas e de rodadas param o motor.

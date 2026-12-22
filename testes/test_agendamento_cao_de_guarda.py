@@ -43,28 +43,16 @@ class TestProvaDaTaxa(unittest.TestCase):
         self.assertGreater(maior_lacuna_h, 3)
 
 
-class TestDefeitoNoFluxo(unittest.TestCase):
-    def setUp(self):
-        self.analise = da.analisar_fluxo(FLUXO)
-        self.expr = self.analise["agendamentos"][0]["expressao"]
+class TestSemRelogio(unittest.TestCase):
+    """O relogio saiu em 22/12/2026, por decisao do dono: a vigia liga por start."""
 
-    def test_reproduz_o_defeito_cron_nao_dispara_em_minuto_redondo(self):
-        # Reprova com "*/5 * * * *": minutos 0, 5, 10, ... todos de pico.
-        self.assertEqual(da.minutos_de_pico(self.expr), [], self.expr)
-        self.assertEqual(self.analise["agendamentos"][0]["minutos_de_pico"], [])
+    def test_o_fluxo_nao_tem_agendamento(self):
+        analise = da.analisar_fluxo(FLUXO)
+        self.assertEqual(analise["agendamentos"], [])
+        self.assertEqual(analise["gatilhos"], ["workflow_dispatch"])
 
     def test_a_deteccao_pega_o_cron_antigo(self):
         self.assertEqual(da.minutos_de_pico("*/5 * * * *"), list(range(0, 60, 5)))
-
-    def test_intervalo_continua_5_minutos_e_a_expressao_e_valida(self):
-        ag = self.analise["agendamentos"][0]
-        self.assertTrue(ag["valida"])
-        self.assertEqual(ag["intervalo_min"], 5)
-        self.assertFalse(ag["abaixo_do_minimo"])
-        self.assertEqual(len(ag["campos"]["minuto"]), 12)
-
-    def test_disparo_manual_e_agendamento_coexistem(self):
-        self.assertEqual(self.analise["gatilhos"], ["schedule", "workflow_dispatch"])
 
 
 class TestOQueNaoMudou(unittest.TestCase):

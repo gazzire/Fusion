@@ -1,0 +1,230 @@
+{
+ "nome": "EscalaRest",
+ "resumo": "App offline para montar turnos semanais de funcionários, evitar sobreposições, suportar turnos após a meia-noite e somar horas trabalhadas.",
+ "confirmado": [
+  "organizar os turnos dos funcionários do restaurante na semana",
+  "não escalar a mesma pessoa em dois turnos no mesmo horário",
+  "ver quantas horas cada um vai trabalhar",
+  "aceitar turno que passa da meia-noite",
+  "mostrar a escala em si com funcionários e horários",
+  "permitir editar e excluir um turno já salvo",
+  "permitir limpar a semana atual",
+  "normalizar nomes de funcionários (ignorando maiúsculas e espaços nas pontas)",
+  "mostrar o total em horas e minutos (ex.: 7h30)",
+  "permitir turnos encostados sem sobreposição"
+ ],
+ "inferido": [
+  "o app roda no navegador do celular sem necessidade de servidor",
+  "os dados são guardados no próprio aparelho usando localStorage",
+  "há tela para listar os turnos do dia selecionado",
+  "há tela para cadastrar ou editar um turno",
+  "há tela de resumo que mostra total de horas por funcionário formatado em horas e minutos",
+  "os dados ficam salvos no próprio aparelho para uso offline",
+  "o Google Drive e outros serviços do celular podem ser usados para salvar backups se o sistema do celular permitir, mas o app funciona inteiramente local"
+ ],
+ "pendente": [
+  "formato de exportação da escala (CSV, PDF ou nenhum)",
+  "limite máximo de horas por funcionário, se houver"
+ ],
+ "conflito": [],
+ "perguntas": [
+  {
+   "pergunta": "Deseja poder exportar a escala? Se sim, em que formato (CSV ou PDF)?",
+   "adotado": "nenhum"
+  },
+  {
+   "pergunta": "Existe um limite máximo de horas semanais por funcionário?",
+   "adotado": "nenhum"
+  }
+ ],
+ "funcoes": [
+  {
+   "assinatura": "parseHora(horaStr)",
+   "faz": "Converte string HH:MM em minutos desde 00:00; lança Error se formato inválido.",
+   "exemplos": [
+    "parseHora('08:30') -> 510",
+    "parseHora('23:59') -> 1439",
+    "parseHora('8h') -> Error('Formato de hora inválido: 8h')"
+   ]
+  },
+  {
+   "assinatura": "calcularMinutosTurno(inicio, fim)",
+   "faz": "Calcula a duração em minutos de um turno, suportando virar a noite se fim for menor ou igual a inicio (exceto se inicio igual a fim, que lança Error).",
+   "exemplos": [
+    "calcularMinutosTurno('09:00', '12:00') -> 180",
+    "calcularMinutosTurno('18:00', '02:00') -> 480",
+    "calcularMinutosTurno('12:00', '12:00') -> Error('Hora fim deve ser diferente de hora início')"
+   ]
+  },
+  {
+   "assinatura": "validarSobreposicao(turnos, novoTurno, idIgnorado)",
+   "faz": "Lança Error se novoTurno sobrepõe algum turno existente do mesmo funcionário (normalizado), ignorando o turno com id igual a idIgnorado (se fornecido). Turnos encostados (fim do primeiro igual ao início do segundo) não são sobreposição.",
+   "exemplos": [
+    "validarSobreposicao([{id:1,funcionario:'Ana',dia:'Seg',inicio:'09:00',fim:'12:00'}], {funcionario:'ana',dia:'Seg',inicio:'11:00',fim:'14:00'}) -> Error('Sobreposição de turno para Ana em Seg')",
+    "validarSobreposicao([{id:1,funcionario:'Ana',dia:'Seg',inicio:'09:00',fim:'12:00'}], {funcionario:'Ana',dia:'Seg',inicio:'12:00',fim:'15:00'}) -> true"
+   ]
+  },
+  {
+   "assinatura": "formatarHorasMinutos(minutos)",
+   "faz": "Converte quantidade total de minutos em string no formato XhYY (ex.: 450 minutos -> '7h30').",
+   "exemplos": [
+    "formatarHorasMinutos(450) -> '7h30'",
+    "formatarHorasMinutos(90) -> '1h30'",
+    "formatarHorasMinutos(0) -> '0h00'"
+   ]
+  },
+  {
+   "assinatura": "calcularHorasPorFuncionario(turnos)",
+   "faz": "Retorna um objeto onde cada chave é o nome normalizado do funcionário e o valor é o total de minutos trabalhados na semana.",
+   "exemplos": [
+    "calcularHorasPorFuncionario([{funcionario:'Ana',inicio:'09:00',fim:'12:00'},{funcionario:'Ana',inicio:'13:00',fim:'17:00'}], {}) -> {\"Ana\": 420}",
+    "calcularHorasPorFuncionario([], {}) -> {}"
+   ]
+  },
+  {
+   "assinatura": "normalizarNome(nome)",
+   "faz": "Remove espaços nas pontas e converte para o formato padrão com iniciais maiúsculas ou mantém padrão limpo, garantindo que 'ana', 'Ana' e 'Ana ' fiquem iguais.",
+   "exemplos": [
+    "normalizarNome('  ana  ') -> 'Ana'",
+    "normalizarNome('JOÃO SILVA') -> 'João Silva'"
+   ]
+  },
+  {
+   "assinatura": "salvarDados(dados)",
+   "faz": "Serializa o objeto dados em JSON e grava em localStorage sob a chave 'escalaRest'; lança Error se dados não for objeto.",
+   "exemplos": [
+    "salvarDados({turnos:[]}) -> undefined",
+    "salvarDados('texto') -> Error('Dados a salvar devem ser objeto')"
+   ]
+  },
+  {
+   "assinatura": "carregarDados()",
+   "faz": "Lê a chave 'escalaRest' de localStorage, devolve o objeto armazenado ou objeto vazio {turnos:[]} se nada existir.",
+   "exemplos": [
+    "carregarDados() -> {\"turnos\":[]}"
+   ]
+  }
+ ],
+ "telas": [
+  {
+   "nome": "ListaDias",
+   "campos": [],
+   "botoes": [
+    "Segunda",
+    "Terça",
+    "Quarta",
+    "Quinta",
+    "Sexta",
+    "Sábado",
+    "Domingo",
+    "Adicionar Turno",
+    "Resumo da Semana",
+    "Limpar Semana"
+   ],
+   "mostra": [
+    "Lista dos dias da semana com a quantidade de turnos cadastrados em cada um",
+    "Botão de cada dia leva à tela 'DetalheDia'",
+    "Botão 'Adicionar Turno' leva à tela 'EditarTurno'",
+    "Botão 'Resumo da Semana' leva à tela 'ResumoHoras'",
+    "Botão 'Limpar Semana' pede confirmação e apaga todos os turnos salvos"
+   ]
+  },
+  {
+   "nome": "DetalheDia",
+   "campos": [],
+   "botoes": [
+    "Voltar",
+    "Adicionar Turno"
+   ],
+   "mostra": [
+    "Nome do dia selecionado",
+    "Lista de turnos do dia mostrando funcionário, hora de início e hora de fim de cada turno",
+    "Ao tocar em um turno da lista, abre a tela 'EditarTurno' para editá-lo ou excluí-lo",
+    "Botão 'Voltar' leva à tela 'ListaDias'",
+    "Botão 'Adicionar Turno' leva à tela 'EditarTurno'"
+   ]
+  },
+  {
+   "nome": "EditarTurno",
+   "campos": [
+    {
+     "rotulo": "Funcionário",
+     "tipo": "texto",
+     "opcoes": null
+    },
+    {
+     "rotulo": "Dia da Semana",
+     "tipo": "select",
+     "opcoes": [
+      "Segunda",
+      "Terça",
+      "Quarta",
+      "Quinta",
+      "Sexta",
+      "Sábado",
+      "Domingo"
+     ]
+    },
+    {
+     "rotulo": "Hora Início",
+     "tipo": "time",
+     "opcoes": null
+    },
+    {
+     "rotulo": "Hora Fim",
+     "tipo": "time",
+     "opcoes": null
+    }
+   ],
+   "botoes": [
+    "Salvar",
+    "Excluir",
+    "Cancelar"
+   ],
+   "mostra": [
+    "Formulário preenchido com os dados do turno (ou vazio para novo turno)",
+    "Sugestão de nomes de funcionários já cadastrados",
+    "Botão 'Salvar' valida sobreposição e horários, grava o turno e volta para a tela anterior",
+    "Botão 'Excluir' apaga o turno atual (visível apenas ao editar um turno existente)",
+    "Botão 'Cancelar' volta sem salvar"
+   ]
+  },
+  {
+   "nome": "ResumoHoras",
+   "campos": [],
+   "botoes": [
+    "Voltar",
+    "Exportar"
+   ],
+   "mostra": [
+    "Tabela com duas colunas: Funcionário | Total de Horas (ex.: 7h30)",
+    "Botão 'Exportar' aparece apenas se a pergunta de exportação foi respondida positivamente",
+    "Botão 'Voltar' leva à tela 'ListaDias'"
+   ]
+  }
+ ],
+ "mensagens": [
+  "Turno salvo com sucesso!",
+  "Turno excluído com sucesso!",
+  "Semana limpa com sucesso!",
+  "Erro: Sobreposição de turno para {funcionario} em {dia}",
+  "Erro: Formato de hora inválido",
+  "Erro: Hora fim deve ser diferente de hora início",
+  "Nenhum turno cadastrado para este dia.",
+  "Tem certeza que deseja limpar todos os turnos da semana?"
+ ],
+ "criterios": [
+  "Os campos 'Hora Início' e 'Hora Fim' devem estar no formato HH:MM (24h); caso contrário, exibir erro 'Formato de hora inválido'.",
+  "Turnos que passam da meia-noite (fim menor que início) são aceitos e somam corretamente as horas, exceto quando início é igual a fim.",
+  "Turnos encostados (onde o fim do primeiro é exatamente o início do segundo) não geram erro de sobreposição.",
+  "Nomes de funcionários são normalizados ignorando maiúsculas e espaços nas pontas para evitar duplicidade.",
+  "Não é permitido cadastrar dois turnos que se sobreponham para o mesmo funcionário no mesmo dia, desconsiderando o próprio turno em caso de edição.",
+  "A tela de detalhes do dia exibe claramente funcionário, hora de início e hora de fim de cada turno.",
+  "É possível editar ou excluir um turno tocando nele na lista do dia.",
+  "A ação 'Limpar Semana' remove todos os turnos salvos após confirmação do usuário.",
+  "O resumo semanal exibe o total de horas trabalhadas no formato XhYY (ex.: 7h30).",
+  "Todos os turnos são salvos em localStorage no celular e continuam guardados após fechar o navegador."
+ ],
+ "uso": "Abra o app e veja os dias da semana. Toque em um dia para ver os turnos cadastrados ou toque em 'Adicionar Turno' para inserir funcionário, dia e horários. O app avisa se houver sobreposição ou horário errado. Toque em qualquer turno para editar ou excluir. Use 'Resumo da Semana' para ver quantas horas cada funcionário vai trabalhar no formato de horas e minutos. Use 'Limpar Semana' para reiniciar a escala. Tudo fica salvo no seu celular.",
+ "tipo": "web"
+}

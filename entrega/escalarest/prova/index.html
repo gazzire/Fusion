@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EscalaRest</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #fbf7f2; color: #1f1712; overflow-wrap: anywhere; line-height: 1.4; }
+  header { background: #8a2c0d; color: #fff; padding: 18px 16px; }
+  header h1 { margin: 0; font-size: 1.5rem; }
+  header p { margin: 2px 0 0; font-size: .95rem; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px; }
+  h2 { margin: 4px 0 14px; font-size: 1.3rem; }
+  ul { list-style: none; margin: 0 0 16px; padding: 0; }
+  li { margin-bottom: 8px; }
+  button { min-height: 48px; width: 100%; padding: 10px 14px; font: inherit; font-weight: 600; border-radius: 10px; border: 2px solid #8a2c0d; background: #fff; color: #8a2c0d; cursor: pointer; overflow-wrap: anywhere; }
+  button.principal { background: #8a2c0d; color: #fff; }
+  button.perigo { border-color: #a40e0e; color: #a40e0e; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  .acoes { display: grid; gap: 10px; margin-top: 16px; }
+  .dias li { display: grid; grid-template-columns: minmax(0, 1fr) 92px; align-items: center; gap: 10px; }
+  .dias button { text-align: left; }
+  .contagem { font-size: .92rem; color: #4a3b32; text-align: right; }
+  .turno { text-align: left; color: #1f1712; border-color: #c9b5a6; border-left: 6px solid #8a2c0d; }
+  .turno strong { display: block; font-size: 1.1rem; }
+  .turno span { font-weight: 500; }
+  label { display: block; font-weight: 700; margin: 14px 0 4px; }
+  input[type=text], input[type=time], select { display: block; width: 100%; min-width: 0; min-height: 48px; padding: 8px 12px; font: inherit; color: #1f1712; background: #fff; border: 2px solid #7a6558; border-radius: 10px; }
+  .pergunta { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .pergunta input { width: 24px; height: 24px; flex: none; accent-color: #8a2c0d; }
+  .pergunta label { margin: 0; padding: 10px 0; }
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; background: #fff; }
+  th, td { padding: 12px 10px; border-bottom: 1px solid #c9b5a6; text-align: left; vertical-align: top; }
+  th { background: #f3e4d8; }
+  th:last-child, td:last-child { width: 38%; text-align: right; }
+  #mensagem { padding: 12px 14px; border-radius: 10px; font-weight: 700; border: 2px solid #14612f; background: #e7f6ec; color: #0e4a23; }
+  #mensagem.erro { border-color: #a40e0e; background: #fdecec; color: #870b0b; }
+  .caixa { border: 2px solid #a40e0e; border-radius: 12px; background: #fff; padding: 14px; margin-top: 16px; }
+  .caixa p { margin-top: 0; font-weight: 700; }
+  .vazio { color: #4a3b32; }
+</style>
+</head>
+<body>
+<header>
+  <h1>EscalaRest</h1>
+  <p>Escala semanal da equipe</p>
+</header>
+<main>
+  <p id="mensagem" role="status" hidden></p>
+
+  <section id="estragado" class="caixa" hidden>
+    <p>Aviso: os dados guardados neste celular não puderam ser lidos. Nada será gravado por cima até você decidir.</p>
+    <button type="button" id="apagarEstragados" class="perigo">Apagar dados estragados e recomeçar</button>
+  </section>
+
+  <section id="ListaDias" hidden>
+    <h2>Dias da semana</h2>
+    <ul id="dias" class="dias"></ul>
+    <div class="acoes">
+      <button type="button" class="principal" id="adicionarLista">Adicionar Turno</button>
+      <button type="button" id="verResumo">Resumo da Semana</button>
+      <button type="button" class="perigo" id="limpar">Limpar Semana</button>
+    </div>
+    <div id="confirmacao" class="caixa" hidden>
+      <p>Tem certeza que deseja limpar todos os turnos da semana?</p>
+      <div class="acoes">
+        <button type="button" class="perigo" id="confirmarLimpar">Sim, limpar</button>
+        <button type="button" id="cancelarLimpar">Cancelar</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="DetalheDia" hidden>
+    <h2 id="nomeDia"></h2>
+    <p id="semTurnos" class="vazio">Nenhum turno cadastrado para este dia.</p>
+    <ul id="turnos"></ul>
+    <div class="acoes">
+      <button type="button" class="principal" id="adicionarDia">Adicionar Turno</button>
+      <button type="button" id="voltarDia">Voltar</button>
+    </div>
+  </section>
+
+  <section id="EditarTurno" hidden>
+    <h2 id="tituloForm"></h2>
+    <form id="form" novalidate>
+      <label for="funcionario">Funcionário</label>
+      <input type="text" id="funcionario" list="nomes" autocomplete="off">
+      <datalist id="nomes"></datalist>
+      <label for="dia">Dia da Semana</label>
+      <select id="dia">
+        <option>Segunda</option>
+        <option>Terça</option>
+        <option>Quarta</option>
+        <option>Quinta</option>
+        <option>Sexta</option>
+        <option>Sábado</option>
+        <option>Domingo</option>
+      </select>
+      <label for="inicio">Hora Início</label>
+      <input type="time" id="inicio">
+      <label for="fim">Hora Fim</label>
+      <input type="time" id="fim">
+      <div class="acoes">
+        <button type="submit" class="principal">Salvar</button>
+        <button type="button" class="perigo" id="excluir">Excluir</button>
+        <button type="button" id="cancelar">Cancelar</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="ResumoHoras" hidden>
+    <h2>Resumo da Semana</h2>
+    <table>
+      <thead><tr><th>Funcionário</th><th>Total de Horas</th></tr></thead>
+      <tbody id="totais"></tbody>
+    </table>
+    <p id="semResumo" class="vazio">Nenhum turno cadastrado na semana.</p>
+    <div class="pergunta" id="perguntaExportar">
+      <input type="checkbox" id="querExportar">
+      <label for="querExportar">Deseja exportar o resumo?</label>
+    </div>
+    <div class="acoes">
+      <button type="button" class="principal" id="exportar" hidden>Exportar</button>
+      <button type="button" id="voltarResumo">Voltar</button>
+    </div>
+  </section>
+</main>
+
+<script src="logica.js"></script>
+<script>
+(function () {
+  var DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+  var TELAS = ['ListaDias', 'DetalheDia', 'EditarTurno', 'ResumoHoras'];
+  var telaAtual = 'ListaDias';
+  var telaAnterior = 'ListaDias';
+  var diaAtual = 'Segunda';
+  var idEditando = null;
+
+  function el(id) { return document.getElementById(id); }
+
+  function criar(tag, texto, classe) {
+    var e = document.createElement(tag);
+    if (texto !== undefined) e.textContent = texto;
+    if (classe) e.className = classe;
+    return e;
+  }
+
+  function avisar(texto, erro) {
+    var m = el('mensagem');
+    m.textContent = texto;
+    m.className = erro ? 'erro' : '';
+    m.hidden = !texto;
+    if (texto) m.scrollIntoView({ block: 'nearest' });
+  }
+
+  function turnoValido(t) {
+    if (!t || typeof t !== 'object') return false;
+    if (typeof t.funcionario !== 'string' || !t.funcionario.trim()) return false;
+    if (DIAS.indexOf(t.dia) < 0 || t.id === undefined || t.id === null) return false;
+    calcularMinutosTurno(t.inicio, t.fim);
+    return true;
+  }
+
+  function mostrarEstragado() {
+    TELAS.forEach(function (t) { el(t).hidden = true; });
+    avisar('');
+    el('estragado').hidden = false;
+  }
+
+  function ler() {
+    try {
+      var dados = carregarDados();
+      if (!Array.isArray(dados.turnos) || !dados.turnos.every(turnoValido)) throw new Error('inválido');
+      return dados;
+    } catch (e) {
+      mostrarEstragado();
+      return null;
+    }
+  }
+
+  function gravar(dados) {
+    try {
+      salvarDados(dados);
+      return true;
+    } catch (e) {
+      avisar('Erro: Não foi possível salvar no celular', true);
+      return false;
+    }
+  }
+
+  function mostrar(tela) {
+    var dados = ler();
+    if (!dados) return;
+    telaAtual = tela;
+    el('estragado').hidden = true;
+    el('confirmacao').hidden = true;
+    TELAS.forEach(function (t) { el(t).hidden = t !== tela; });
+    if (tela === 'ListaDias') desenharDias(dados.turnos);
+    if (tela === 'DetalheDia') desenharDia(dados.turnos);
+    if (tela === 'ResumoHoras') desenharResumo(dados.turnos);
+    window.scrollTo(0, 0);
+  }
+
+  function ir(tela) {
+    avisar('');
+    mostrar(tela);
+  }
+
+  function desenharDias(turnos) {
+    var lista = el('dias');
+    lista.textContent = '';
+    DIAS.forEach(function (dia) {
+      var n = turnos.filter(function (t) { return t.dia === dia; }).length;
+      var li = criar('li');
+      var b = criar('button', dia);
+      b.type = 'button';
+      b.onclick = function () { diaAtual = dia; ir('DetalheDia'); };
+      li.appendChild(b);
+      li.appendChild(criar('span', n + (n === 1 ? ' turno' : ' turnos'), 'contagem'));
+      lista.appendChild(li);
+    });
+  }
+
+  function desenharDia(turnos) {
+    el('nomeDia').textContent = diaAtual;
+    var doDia = turnos.filter(function (t) { return t.dia === diaAtual; });
+    doDia.sort(function (a, b) {
+      return parseHora(a.inicio) - parseHora(b.inicio) || a.funcionario.localeCompare(b.funcionario, 'pt-BR');
+    });
+    el('semTurnos').hidden = doDia.length > 0;
+    var lista = el('turnos');
+    lista.textContent = '';
+    doDia.forEach(function (t) {
+      var li = criar('li');
+      var b = criar('button', undefined, 'turno');
+      b.type = 'button';
+      var virou = parseHora(t.fim) < parseHora(t.inicio);
+      b.appendChild(criar('strong', t.funcionario));
+      b.appendChild(criar('span', 'Início ' + t.inicio + ' · Fim ' + t.fim + (virou ? ' (dia seguinte)' : '')));
+      b.onclick = function () { abrirFormulario(t.id); };
+      li.appendChild(b);
+      lista.appendChild(li);
+    });
+  }
+
+  function abrirFormulario(id) {
+    var dados = ler();
+    if (!dados) return;
+    var turno = dados.turnos.filter(function (t) { return t.id === id; })[0];
+    if (telaAtual !== 'EditarTurno') telaAnterior = telaAtual;
+    idEditando = turno ? turno.id : null;
+    el('tituloForm').textContent = turno ? 'Editar Turno' : 'Novo Turno';
+    el('funcionario').value = turno ? turno.funcionario : '';
+    el('dia').value = turno ? turno.dia : (telaAnterior === 'DetalheDia' ? diaAtual : 'Segunda');
+    el('inicio').value = turno ? turno.inicio : '';
+    el('fim').value = turno ? turno.fim : '';
+    el('excluir').hidden = !turno;
+    var nomes = el('nomes');
+    nomes.textContent = '';
+    Object.keys(calcularHorasPorFuncionario(dados.turnos)).sort().forEach(function (nome) {
+      var o = criar('option');
+      o.value = nome;
+      nomes.appendChild(o);
+    });
+    ir('EditarTurno');
+  }
+
+  el('form').addEventListener('submit', function (evento) {
+    evento.preventDefault();
+    var dados = ler();
+    if (!dados) return;
+    var turno = {
+      id: idEditando !== null ? idEditando : Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+      funcionario: normalizarNome(el('funcionario').value),
+      dia: el('dia').value,
+      inicio: el('inicio').value,
+      fim: el('fim').value
+    };
+    if (!turno.funcionario) {
+      avisar('Erro: Informe o nome do funcionário', true);
+      return;
+    }
+    try {
+      validarSobreposicao(dados.turnos, turno, idEditando);
+    } catch (e) {
+      var texto = e.message.indexOf('Formato de hora inválido') === 0 ? 'Formato de hora inválido' : e.message;
+      avisar('Erro: ' + texto, true);
+      return;
+    }
+    var posicao = dados.turnos.map(function (t) { return t.id; }).indexOf(turno.id);
+    if (posicao >= 0) dados.turnos[posicao] = turno;
+    else dados.turnos.push(turno);
+    if (!gravar(dados)) return;
+    mostrar(telaAnterior);
+    avisar('Turno salvo com sucesso!');
+  });
+
+  el('excluir').onclick = function () {
+    var dados = ler();
+    if (!dados) return;
+    dados.turnos = dados.turnos.filter(function (t) { return t.id !== idEditando; });
+    if (!gravar(dados)) return;
+    mostrar(telaAnterior);
+    avisar('Turno excluído com sucesso!');
+  };
+
+  function desenharResumo(turnos) {
+    var totais = calcularHorasPorFuncionario(turnos);
+    var nomes = Object.keys(totais).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+    var corpo = el('totais');
+    corpo.textContent = '';
+    nomes.forEach(function (nome) {
+      var tr = criar('tr');
+      tr.appendChild(criar('td', nome));
+      tr.appendChild(criar('td', formatarHorasMinutos(totais[nome])));
+      corpo.appendChild(tr);
+    });
+    el('semResumo').hidden = nomes.length > 0;
+    el('perguntaExportar').hidden = nomes.length === 0;
+    el('querExportar').checked = false;
+    el('exportar').hidden = true;
+  }
+
+  function celula(texto) {
+    if (/^[=+\-@]/.test(texto)) texto = "'" + texto;
+    return '"' + texto.replace(/"/g, '""') + '"';
+  }
+
+  el('querExportar').onchange = function () {
+    el('exportar').hidden = !this.checked;
+  };
+
+  el('exportar').onclick = function () {
+    var dados = ler();
+    if (!dados) return;
+    var totais = calcularHorasPorFuncionario(dados.turnos);
+    var linhas = ['Funcionário;Total de Horas'];
+    Object.keys(totais).sort().forEach(function (nome) {
+      linhas.push(celula(nome) + ';' + formatarHorasMinutos(totais[nome]));
+    });
+    var url = URL.createObjectURL(new Blob(['\ufeff' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    var a = criar('a');
+    a.href = url;
+    a.download = 'escala-resumo.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    avisar('Arquivo do resumo gerado.');
+  };
+
+  el('adicionarLista').onclick = function () { abrirFormulario(null); };
+  el('adicionarDia').onclick = function () { abrirFormulario(null); };
+  el('verResumo').onclick = function () { ir('ResumoHoras'); };
+  el('voltarDia').onclick = function () { ir('ListaDias'); };
+  el('voltarResumo').onclick = function () { ir('ListaDias'); };
+  el('cancelar').onclick = function () { ir(telaAnterior); };
+
+  el('limpar').onclick = function () {
+    if (!ler()) return;
+    avisar('');
+    el('confirmacao').hidden = false;
+    el('confirmacao').scrollIntoView({ block: 'nearest' });
+  };
+  el('cancelarLimpar').onclick = function () { el('confirmacao').hidden = true; };
+  el('confirmarLimpar').onclick = function () {
+    var dados = ler();
+    if (!dados) return;
+    dados.turnos = [];
+    if (!gravar(dados)) return;
+    mostrar('ListaDias');
+    avisar('Semana limpa com sucesso!');
+  };
+
+  el('apagarEstragados').onclick = function () {
+    try {
+      localStorage.removeItem('escalaRest');
+    } catch (e) {
+      return;
+    }
+    ir('ListaDias');
+  };
+
+  window.addEventListener('storage', function () {
+    if (telaAtual !== 'EditarTurno') mostrar(telaAtual);
+  });
+
+  mostrar('ListaDias');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+{
+ "ideia": "Quero um app para organizar os turnos dos funcionários do restaurante na semana, sem escalar a mesma pessoa em dois turnos no mesmo horário, e ver quantas horas cada um vai trabalhar.",
+ "nome": "EscalaRest",
+ "tipo": "web",
+ "veredito": "pronto",
+ "motivo": "15 testes passaram; 15 deles caem num programa vazio",
+ "correcoes": 0,
+ "testes": 15,
+ "falhas": {},
+ "testes_retirados": [],
+ "skills": [
+  "ORG-011"
+ ],
+ "historico": [
+  {
+   "total": 15,
+   "falhas": []
+  }
+ ],
+ "equipe": {
+  "especifica": "google",
+  "revisa": "anthropic",
+  "constroi": "anthropic",
+  "testa": "google"
+ },
+ "chamadas": [
+  {
+   "papel": "especifica",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "especifica",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "especifica",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 3276,
+   "segundos": 4.2
+  },
+  {
+   "papel": "revisa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 841,
+   "segundos": 6.4
+  },
+  {
+   "papel": "especifica",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.0
+  },
+  {
+   "papel": "especifica",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.4
+  },
+  {
+   "papel": "especifica",
+   "quem": "openrouter-nemotron",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.1
+  },
+  {
+   "papel": "especifica",
+   "quem": "gemini-flash-lite",
+   "ok": true,
+   "fichas": 5848,
+   "segundos": 11.7
+  },
+  {
+   "papel": "constroi",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 11568,
+   "segundos": 61.7
+  },
+  {
+   "papel": "testa",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.7
+  },
+  {
+   "papel": "testa",
+   "quem": "gemini-flash-lite",
+   "ok": true,
+   "fichas": 4615,
+   "segundos": 16.3
+  }
+ ],
+ "fichas": 26148,
+ "segundos": 93
+}

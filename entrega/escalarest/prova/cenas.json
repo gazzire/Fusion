@@ -1,0 +1,182 @@
+[
+ {
+  "nome": "Adicionar e Ver Turno",
+  "passos": [
+   {
+    "acao": "clicar",
+    "botao": "Adicionar Turno"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Funcionário",
+    "valor": "Ana"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Dia da Semana",
+    "valor": "Segunda"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Hora Início",
+    "valor": "09:00"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Hora Fim",
+    "valor": "12:00"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Segunda"
+   },
+   {
+    "acao": "ver",
+    "texto": "Ana"
+   }
+  ]
+ },
+ {
+  "nome": "Validar Erro de Hora",
+  "passos": [
+   {
+    "acao": "clicar",
+    "botao": "Adicionar Turno"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Funcionário",
+    "valor": "Bruno"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Dia da Semana",
+    "valor": "Terça"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Hora Início",
+    "valor": "10:00"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Hora Fim",
+    "valor": "10:00"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar"
+   },
+   {
+    "acao": "ver",
+    "texto": "Erro: Hora fim deve ser diferente de hora início"
+   }
+  ]
+ },
+ {
+  "nome": "Resumo Semanal",
+  "passos": [
+   {
+    "acao": "clicar",
+    "botao": "Adicionar Turno"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Funcionário",
+    "valor": "Carlos"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Dia da Semana",
+    "valor": "Quarta"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Hora Início",
+    "valor": "08:00"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Hora Fim",
+    "valor": "12:00"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Resumo da Semana"
+   },
+   {
+    "acao": "ver",
+    "texto": "Carlos"
+   }
+  ]
+ },
+ {
+  "nome": "Persistencia Recarregar",
+  "passos": [
+   {
+    "acao": "clicar",
+    "botao": "Adicionar Turno"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Funcionário",
+    "valor": "Daniel"
+   },
+   {
+    "acao": "escolher",
+    "campo": "Dia da Semana",
+    "valor": "Quinta"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Hora Início",
+    "valor": "13:00"
+   },
+   {
+    "acao": "preencher",
+    "campo": "Hora Fim",
+    "valor": "17:00"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Salvar"
+   },
+   {
+    "acao": "recarregar"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Quinta"
+   },
+   {
+    "acao": "ver",
+    "texto": "Daniel"
+   }
+  ]
+ },
+ {
+  "nome": "Limpar Semana",
+  "passos": [
+   {
+    "acao": "clicar",
+    "botao": "Limpar Semana"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Segunda"
+   },
+   {
+    "acao": "ver",
+    "texto": "Nenhum turno cadastrado para este dia."
+   }
+  ]
+ }
+]

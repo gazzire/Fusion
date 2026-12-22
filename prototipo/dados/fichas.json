@@ -201,6 +201,107 @@
    "origem": "regra 28, escapes E47 e E56",
    "licenca": "mit",
    "usos_provados": 0
+  },
+  {
+   "id": "PRG-001",
+   "titulo": "Teste primeiro, prova depois",
+   "problema": "corrigir bug ou mudar comportamento comecando pelo teste",
+   "termos": [
+    "teste",
+    "bug",
+    "corrigir",
+    "comportamento",
+    "suite"
+   ],
+   "licao": "Reproduza o defeito com um teste que falha, escreva so o codigo que o faz passar e rode a suite inteira antes de dizer pronto. Cubra caso de borda e caminho de erro.",
+   "origem": "Biblioteca Geral PRG-001",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-005",
+   "titulo": "Valor esperado de fonte independente",
+   "problema": "escrever teste que confere comportamento pela interface publica",
+   "termos": [
+    "teste",
+    "esperado",
+    "interface",
+    "publica",
+    "comportamento",
+    "assert"
+   ],
+   "licao": "O valor esperado e um literal conhecido ou vem da especificacao, nunca recalculado do jeito que o codigo faz. Teste pela interface publica, uma fatia por vez.",
+   "origem": "Biblioteca Geral PRG-005",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-006",
+   "titulo": "Ler o real antes de alterar",
+   "problema": "alterar trecho de codigo existente sem quebrar o resto",
+   "termos": [
+    "alterar",
+    "trecho",
+    "patch",
+    "existente",
+    "codigo",
+    "ancora"
+   ],
+   "licao": "Confira que cada nome usado existe ou e definido antes do uso e limite a troca ao bloco exato. Exercite o caminho principal e uma falha esperada, com mensagem clara e sem traceback.",
+   "origem": "Biblioteca Geral PRG-006",
+   "licenca": "propria",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-007",
+   "titulo": "Verificar antes de concluir",
+   "problema": "concluir tarefa grande com varias partes e criterio de pronto",
+   "termos": [
+    "concluir",
+    "tarefa",
+    "partes",
+    "plano",
+    "criterio",
+    "pronto"
+   ],
+   "licao": "Divida em partes com criterio de pronto fechado. So declare pronto com a saida real do teste lida; resultado estimado nao conta.",
+   "origem": "Biblioteca Geral PRG-007",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-027",
+   "titulo": "Codigo minimo",
+   "problema": "implementar funcao nova sem inchar o codigo",
+   "termos": [
+    "implementar",
+    "funcao",
+    "nova",
+    "minimo",
+    "reusar",
+    "duplicado"
+   ],
+   "licao": "Reuse o que ja existe e escreva o minimo que resolve. Sem abstracao para necessidade que o pacote nao pediu; mantenha teste no codigo de risco.",
+   "origem": "Biblioteca Geral PRG-027",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-089",
+   "titulo": "Nao enfraquecer o teste",
+   "problema": "ajustar teste existente que esta falhando",
+   "termos": [
+    "teste",
+    "falhando",
+    "enfraquecer",
+    "assert",
+    "pular",
+    "cobertura"
+   ],
+   "licao": "Nunca troque conferencia de valor exato por conferencia vaga, nem pule ou apague teste para ficar verde. Reescrita so vale se mantiver a mesma exigencia.",
+   "origem": "Biblioteca Geral PRG-089",
+   "licenca": "mit",
+   "usos_provados": 0
   }
  ]
 }

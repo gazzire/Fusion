@@ -37,6 +37,9 @@ class TestBibliotecaViva(unittest.TestCase):
         self.assertGreaterEqual(len(fichas), 10)
         for f in fichas:
             self.assertGreater(len(f["licao"]), 60, f["id"])
+            if not f["id"].startswith("FUS-"):  # ficha da Biblioteca Geral do dono
+                self.assertEqual(f["origem"], "Biblioteca Geral " + f["id"])
+                continue
             regras = re.findall(r"\b(\d+)[a-z]?\b", f["origem"].split(",")[0])
             self.assertTrue(regras, f["id"])
             self.assertRegex(desenho, r"(?m)^%s\. " % regras[0])
@@ -56,6 +59,11 @@ class TestBibliotecaViva(unittest.TestCase):
         registro = gov.emprestar_do_plano(plano, "rodada-a", raiz=self.raiz)
         gov.devolver_do_plano(registro, plano, "rodada-a", True, raiz=self.raiz)
         self.assertEqual(gov.fichas_da_biblioteca(PROBLEMA, raiz=self.raiz)[0]["id"], ultima)
+
+    def test_ficha_da_biblioteca_geral_e_encontrada(self):
+        for pedido, ficha in (("ajustar teste existente que esta falhando sem enfraquecer o assert", "PRG-089"),
+                              ("implementar funcao nova com o minimo de codigo duplicado", "PRG-027")):
+            self.assertEqual(gov.fichas_da_biblioteca(pedido, raiz=self.raiz)[0]["id"], ficha)
 
     def test_assunto_distante_nao_recebe_ficha(self):
         self.assertEqual(gov.fichas_da_biblioteca("pintar parede azul com tinta acrilica", raiz=self.raiz), [])

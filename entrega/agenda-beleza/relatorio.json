@@ -1,0 +1,99 @@
+{
+ "ideia": "Quero uma agenda para salão de beleza: marcar cliente com serviço, dia e hora, sem deixar dois clientes no mesmo horário, cancelar e ver a agenda do dia. Tem que ficar salvo quando eu fechar.",
+ "nome": "agenda_beleza",
+ "veredito": "pronto",
+ "motivo": "19 testes passaram; 17 deles caem num programa vazio",
+ "correcoes": 1,
+ "testes": 19,
+ "falhas": {},
+ "testes_retirados": [],
+ "skills": [
+  "VEN-014",
+  "FUS-011",
+  "NEG-024"
+ ],
+ "historico": [
+  {
+   "total": 19,
+   "falhas": [
+    "test_validar_data_invalida",
+    "test_validar_hora_invalida"
+   ]
+  },
+  {
+   "total": 19,
+   "falhas": []
+  }
+ ],
+ "equipe": {
+  "constroi": "nvidia",
+  "testa": "anthropic"
+ },
+ "chamadas": [
+  {
+   "papel": "constroi",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 2800,
+   "segundos": 3.5
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 3584,
+   "segundos": 2.7
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 3655,
+   "segundos": 21.3
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 277,
+   "segundos": 3.0
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.0
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.4
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": true,
+   "fichas": 7092,
+   "segundos": 21.6
+  }
+ ],
+ "fichas": 17408,
+ "segundos": 50
+}

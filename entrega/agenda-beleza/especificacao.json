@@ -1,0 +1,90 @@
+{
+ "nome": "agenda_beleza",
+ "resumo": "Agenda simples para marcar, cancelar e consultar serviços de salão, com persistência em arquivo.",
+ "confirmado": [
+  "marcar cliente com serviço, dia e hora",
+  "não permitir dois clientes no mesmo horário",
+  "cancelar marcação",
+  "ver agenda do dia",
+  "dados permanecem salvos ao fechar"
+ ],
+ "inferido": [
+  "datas são digitadas como DD/MM/AAAA",
+  "horas são digitadas como HH:MM (formato 24h)",
+  "arquivo padrão de dados é \"agenda.json\" no diretório do programa",
+  "cancelamento é identificado por data e hora",
+  "visualização da agenda do dia devolve lista ordenada por hora",
+  "cliente e serviço são textos livres",
+  "a agenda é armazenada como dicionário {\"DD/MM/AAAA\": [{\"hora\": \"HH:MM\", \"cliente\": \"...\", \"servico\": \"...\"}, ...]}"
+ ],
+ "pendente": [
+  "definir mensagem de confirmação ao cancelar",
+  "decidir se será permitido editar uma marcação existente",
+  "definir limite de tamanho para os campos cliente e serviço"
+ ],
+ "conflito": [],
+ "funcoes": [
+  {
+   "assinatura": "carregar_agenda(caminho: str) -> dict",
+   "faz": "Lê o arquivo JSON de agenda e devolve o dicionário interno; levanta ValueError se o arquivo estiver corrompido.",
+   "exemplos": [
+    "carregar_agenda('agenda.json') -> {'12/09/2026': [{'hora': '14:00', 'cliente': 'Ana', 'servico': 'Corte'}]}",
+    "carregar_agenda('agenda.json') -> ValueError('Arquivo de agenda corrompido')"
+   ]
+  },
+  {
+   "assinatura": "salvar_agenda(caminho: str, agenda: dict) -> None",
+   "faz": "Grava o dicionário de agenda no arquivo JSON indicado, sobrescrevendo o conteúdo anterior.",
+   "exemplos": [
+    "salvar_agenda('agenda.json', {'12/09/2026': []}) -> None"
+   ]
+  },
+  {
+   "assinatura": "marcar_servico(caminho: str, cliente: str, servico: str, data: str, hora: str) -> None",
+   "faz": "Adiciona um novo compromisso à agenda, validando formato de data/hora e verificando conflito de horário; levanta ValueError nas falhas.",
+   "exemplos": [
+    "marcar_servico('agenda.json', 'Bruno', 'Manicure', '15/09/2026', '10:30') -> None",
+    "marcar_servico('agenda.json', 'Bruno', 'Manicure', '15/09/2026', '10:30') -> ValueError('Horário já ocupado')",
+    "marcar_servico('agenda.json', 'Bruno', 'Manicure', '31-09-2026', '10:30') -> ValueError('Data no formato inválido')"
+   ]
+  },
+  {
+   "assinatura": "cancelar_servico(caminho: str, data: str, hora: str) -> None",
+   "faz": "Remove o compromisso existente na data e hora informadas; levanta ValueError se não houver compromisso ou se o formato for inválido.",
+   "exemplos": [
+    "cancelar_servico('agenda.json', '15/09/2026', '10:30') -> None",
+    "cancelar_servico('agenda.json', '15/09/2026', '09:00') -> ValueError('Nenhum compromisso encontrado')"
+   ]
+  },
+  {
+   "assinatura": "agenda_do_dia(caminho: str, data: str) -> list[tuple[str, str, str]]",
+   "faz": "Retorna lista de tuplas (hora, cliente, servico) ordenadas cronologicamente para a data solicitada; devolve lista vazia se não houver compromissos.",
+   "exemplos": [
+    "agenda_do_dia('agenda.json', '15/09/2026') -> [('09:00', 'Ana', 'Corte'), ('10:30', 'Bruno', 'Manicure')]",
+    "agenda_do_dia('agenda.json', '20/09/2026') -> []"
+   ]
+  },
+  {
+   "assinatura": "validar_data_hora(data: str, hora: str) -> None",
+   "faz": "Verifica se a data está no formato DD/MM/AAAA e a hora no formato HH:MM 24h; levanta ValueError com mensagem explicativa se houver erro.",
+   "exemplos": [
+    "validar_data_hora('15/09/2026', '10:30') -> None",
+    "validar_data_hora('15-09-2026', '10:30') -> ValueError('Data no formato DD/MM/AAAA')",
+    "validar_data_hora('15/09/2026', '25:00') -> ValueError('Hora no formato HH:MM (00-23)')"
+   ]
+  }
+ ],
+ "criterios": [
+  "marcar_servico levanta ValueError se data não estiver no formato DD/MM/AAAA.",
+  "marcar_servico levanta ValueError se hora não estiver no formato HH:MM 24h.",
+  "marcar_servico levanta ValueError se já existir compromisso na mesma data e hora.",
+  "cancelar_servico levanta ValueError se não houver compromisso na data e hora informadas.",
+  "agenda_do_dia devolve lista vazia quando não há compromissos para a data solicitada.",
+  "carregar_agenda levanta ValueError se o arquivo JSON existir mas estiver malformado.",
+  "salvar_agenda nunca apaga o arquivo antes de escrever; se ocorrer erro de I/O, a exceção padrão é propagada.",
+  "validar_data_hora é usada internamente por marcar_servico e cancelar_servico para garantir formatos corretos.",
+  "Todas as funções que gravam recebem o caminho do arquivo como parâmetro explícito, sem usar variáveis globais.",
+  "O programa usa apenas módulos da biblioteca padrão (json, datetime, os, sys)."
+ ],
+ "uso": "Execute o programa com `python app.py`. Um menu numerado será exibido:\n1 - Marcar serviço\n2 - Cancelar serviço\n3 - Ver agenda do dia\n4 - Sair\nEscolha a opção digitando o número e siga as instruções (datas como DD/MM/AAAA, horas como HH:MM). O arquivo \"agenda.json\" será criado/atualizado automaticamente no diretório do programa."
+}

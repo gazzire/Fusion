@@ -48,6 +48,7 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          FUSION_PERMITIR_PAGO: ${{ vars.FUSION_PERMITIR_PAGO }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python -I prototipo/governanta_github.py
       - name: Salvar o ponto da tentativa interrompida ou a parada

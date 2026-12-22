@@ -607,7 +607,8 @@ class TestInterpelacaoGemini(unittest.TestCase):
         self.assertEqual(temporarios, [])
 
     def test_ci_julgar_exige_ataques_sem_pular_ausente(self):
-        # Mecanismo novo (juiz paralelo): a matriz cobre 002 a 016 e o
+        # Mecanismo novo (juiz paralelo): a matriz cobre os ataques
+        # obrigatorios de ataques-do-juiz.json e o
         # agregador reprova quando falta medicao de qualquer ataque.
         # Invariante preservada: ataque ausente reprova, nunca pula.
         fluxo = (RAIZ / ".github/workflows/claude-ataca.yml").read_text(
@@ -616,11 +617,16 @@ class TestInterpelacaoGemini(unittest.TestCase):
         bloco_ataques = re.search(
             r"^  julgar_ataques:\n(.*?)(?=^  \S|\Z)", fluxo, re.S | re.M
         ).group(1)
-        for numero in (
-            "002", "003", "004", "005", "006", "007", "008", "009",
-            "010", "011", "012", "013", "014", "015", "016",
-        ):
-            self.assertIn(f'"{numero}"', bloco_ataques)
+        lista = json.loads((RAIZ / "prototipo/rodadas/ataques-do-juiz.json")
+                           .read_text(encoding="utf-8"))
+        matriz = re.search(r"ataque: (\[.*\])", bloco_ataques).group(1)
+        self.assertEqual(json.loads(matriz), lista["obrigatorios"])
+        self.assertTrue(lista["obrigatorios"])
+        # nenhum ataque some em silencio: ou e obrigatorio, ou tem motivo escrito
+        self.assertEqual(
+            sorted(lista["obrigatorios"] + list(lista["historicos"])),
+            [f"{n:03d}" for n in range(2, 17)])
+        self.assertTrue(all(m.strip() for m in lista["historicos"].values()))
         bloco = re.search(
             r"^  julgar:\n(.*?)(?=^  \S|\Z)", fluxo, re.S | re.M
         ).group(1)

@@ -1,0 +1,16 @@
+{
+  "obrigatorios": ["002", "003", "004", "013", "016"],
+  "historicos": {
+    "005": "le o texto do fluxo com um interpretador proprio que nao reconhece o fluxo atual (AssertionError) e espera a escolha de resultado anterior ao E50",
+    "006": "reexecuta os ataques 002 a 005 e herda a falha do 005",
+    "007": "reexecuta o 006 e confere numero de linha fixo do fluxo (K6)",
+    "008": "reexecuta 002 a 007 e herda as falhas deles",
+    "009": "reexecuta 002 a 008 (23 minutos) e herda as falhas deles",
+    "010": "reexecuta 009 e 008 e extrai a guarda do texto antigo do fluxo (O4)",
+    "011": "reexecuta o 009 (34 minutos)",
+    "012": "reexecuta o 009 e passa do teto de 45 minutos",
+    "014": "passa do teto de 45 minutos",
+    "015": "analisa o grafo dos ataques antigos e reexecuta o 009 (33 minutos)"
+  },
+  "medicao": "execucao 50878861595 de 21/12/2026: a soma dos 15 ataques passa de 227 minutos, com teto serial de 150; o juiz nao podia aprovar rodada nenhuma"
+}

@@ -122,13 +122,23 @@ class ErroGovernanta(Exception):
 
 
 def _abrir_padrao(url, dados, cabecalhos):
-    pedido = urllib.request.Request(url, data=dados, headers=cabecalhos,
-                                    method="POST")
+    # sem User-Agent proprio o Groq recusa com 403 (error code: 1010)
+    pedido = urllib.request.Request(
+        url, data=dados, method="POST",
+        headers={"User-Agent": "fusion-governanta/1.0", **cabecalhos})
     try:
         with urllib.request.urlopen(pedido, timeout=600) as resposta:
             return resposta.status, resposta.read().decode("utf-8")
     except urllib.error.HTTPError as erro:
         return erro.code, erro.read().decode("utf-8", "replace")
+
+
+def cadeia_permitida(ambiente):
+    """Modelo pago fica fora da cadeia, inclusive do teste de saude, ate o
+    dono ligar a variavel FUSION_PERMITIR_PAGO = sim no repositorio."""
+    if ambiente.get("FUSION_PERMITIR_PAGO") == "sim":
+        return MODELOS
+    return tuple(m for m in MODELOS if not m[0].endswith("-pago"))
 
 
 def chamar_modelo_com_uso(mensagens, ambiente=None, abrir=None, modelos=None,
@@ -143,7 +153,8 @@ def chamar_modelo_com_uso(mensagens, ambiente=None, abrir=None, modelos=None,
     ambiente = os.environ if ambiente is None else ambiente
     abrir = _abrir_padrao if abrir is None else abrir
     tentativas = []
-    for nome, variavel, url, modelo in (MODELOS if modelos is None else modelos):
+    for nome, variavel, url, modelo in (
+            cadeia_permitida(ambiente) if modelos is None else modelos):
         chave = ambiente.get(variavel, "")
         if not chave:
             tentativas.append("%s: sem chave" % nome)
@@ -442,7 +453,7 @@ def saude_modelos(ambiente=None, abrir=None):
     abrir = _abrir_padrao if abrir is None else abrir
     relatorios = []
     saudaveis = []
-    for nome, variavel, url, modelo in MODELOS:
+    for nome, variavel, url, modelo in cadeia_permitida(ambiente):
         chave = ambiente.get(variavel, "")
         if not chave:
             relatorios.append("%s: sem chave" % nome)
@@ -762,7 +773,10 @@ def construir_em_paralelo(pacote, estado, desenho, ambiente=None, abrir=None,
     if not saudaveis:
         raise ErroGovernanta("nenhum modelo saudável no teste de saúde")
     por_nome = {e[0]: e for e in saudaveis}
-    nomes_modelos = [e[0] for e in saudaveis]
+    # modelo pago so entra quando nenhum gratuito esta saudavel: a corrida e
+    # paralela e chamaria (e cobraria) o pago junto com os gratuitos
+    nomes_modelos = ([e[0] for e in saudaveis if not e[0].endswith("-pago")]
+                     or [e[0] for e in saudaveis])
     arquivos_alvo = list(plano["arquivos"])
     resultados_modelo = {}
     teto_estourado = {}
@@ -1301,7 +1315,9 @@ def barreira_de_gravacao(raiz=RAIZ, executar=None):
     dados = _ler_resultado_gravado(raiz / recente)
     if dados is not None and dados.get("testes_ok") is True:
         return {"decisao": "gravar_tudo", "descartados": [], "resultado": recente}
-    manter = {recente, REGISTRO}
+    # o orcamento ja entrou no registro do Porteiro: descartar aqui faria a
+    # prova de zero cartao reprovar toda construcao reprovada
+    manter = {recente, REGISTRO, ARQUIVO_ORCAMENTO}
     manter.update(c.relative_to(raiz).as_posix() for c in pasta.glob("ponto-*.json"))
     saida = executar(["git", "status", "--porcelain", "--untracked-files=all"],
                      cwd=str(raiz), capture_output=True, text=True, timeout=60).stdout or ""

@@ -46,7 +46,9 @@ jobs:
           cfg = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
           proj = cfg["project"]
           assert proj["name"] == "gift-fusion", proj["name"]
-          assert proj["version"] == "0.2.0", proj["version"]
+          import re
+          interna = re.search(r'__version__ = "(.+?)"', Path("gift_fusion/__init__.py").read_text(encoding="utf-8")).group(1)
+          assert proj["version"] == interna, (proj["version"], interna)
           assert proj["dependencies"] == [], proj["dependencies"]
           print("OK:", proj["name"], proj["version"], "sem dependências")
           PY

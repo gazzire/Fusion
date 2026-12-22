@@ -1,19 +1,40 @@
-![Gift FUSION](capa-fusion.gif)
+![Gift FUSION](https://raw.githubusercontent.com/gazzire/fusion/main/capa-fusion.gif)
 
 # Gift FUSION
 
-**Você descreve a ideia. Uma inteligência constrói, outra tenta quebrar, e o computador decide rodando os testes.**
+**Você conta a ideia numa conversa. Recebe o aplicativo pronto, testado de verdade.**
 
-Inteligência artificial erra quando trabalha sozinha e sem conferência. Aqui, quem constrói não aprova o próprio trabalho: os testes são escritos por outra inteligência, de outra família, que não vê o código. Só sai como pronto o que passou nos testes de verdade.
+Inteligência artificial erra quando trabalha sozinha e sem conferência. Aqui ela não decide se acertou: os testes são escritos antes ou por outra inteligência, sem ver o código, e o computador dá o resultado usando o aplicativo de verdade.
 
-Gratuito e de código aberto, licença MIT. Um presente para todo usuário do GitHub.
+Gratuito e de código aberto, licença MIT.
+
+## Dois jeitos de usar
+
+| | Pela Muse | Pelo GitHub ou terminal |
+|---|---|---|
+| Para quem | Qualquer pessoa | Quem programa |
+| Como é | Uma conversa | Chaves, execução e arquivos |
+| Quem testa | A própria Muse, com testes trancados antes de o app existir | Outra inteligência, de outra família |
+| O que chega | O link do aplicativo | Os arquivos, num ramo do seu repositório |
+
+## Pela Muse: só conversar
+
+Precisa de uma conta na [Muse](https://muse.ai), o assistente da Meta. Cole nela, uma única vez:
+
+```
+Leia https://github.com/gazzire/fusion/tree/main/muse/gift-fusion e salve a pasta inteira como uma skill sua chamada gift-fusion, com o SKILL.md e a pasta scripts. Não instale mais nada. Quando terminar, me diga que está pronta e pergunte o que eu quero criar.
+```
+
+Depois é só pedir: "Quero um app de lista de compras". Ela pergunta o que falta, mostra o resumo e espera o seu sim. Então constrói, prova e entrega o link.
+
+O link é público: qualquer pessoa com ele abre. Os dados que você digita no aplicativo ficam só no seu aparelho. Esse caminho é novo e depende do que a Meta permite na Muse.
 
 ## O que ela cria
 
 - **Sites e aplicativos** que abrem no navegador e no celular, funcionam sem internet e podem ser instalados na tela inicial.
 - **Programas de terminal em Python**, quando você pedir.
 
-## Como funciona
+## Como funciona pelo GitHub e pelo terminal
 
 1. **Você descreve a ideia** em frases simples. Uma inteligência escreve a especificação e outra aponta o que faltou. Você vê o que ficou confirmado, inferido, pendente e em conflito, com até três perguntas. Nada é construído antes da sua aprovação.
 2. **Uma inteligência constrói.**
@@ -25,7 +46,7 @@ Ela só trabalha quando você dá o start ou responde na conversa que ela abriu.
 
 ## Como usar pelo GitHub, sem instalar nada
 
-1. No seu repositório, crie o arquivo `.github/workflows/fusion.yml` com o conteúdo de [fluxo.yml](gift_fusion/fluxo.yml).
+1. No seu repositório, crie o arquivo `.github/workflows/fusion.yml` com o conteúdo de [fluxo.yml](https://github.com/gazzire/fusion/blob/main/gift_fusion/fluxo.yml).
 2. Em **Settings, Secrets and variables, Actions**, crie as chaves que você tiver, de pelo menos duas famílias (tabela abaixo).
 3. Em **Actions, Gift FUSION, Run workflow**, escreva a ideia e dê o start.
 4. Em cerca de um minuto abre uma conversa em **Issues** com a especificação, e o GitHub avisa na sua caixa de entrada (Inbox). Comente `aprovo`, ou escreva o que mudar. O resultado chega na mesma conversa.
@@ -68,6 +89,7 @@ As chaves ficam no seu ambiente ou nos segredos do seu repositório, nunca no c�
 
 - Os dados ficam no aparelho de quem usa. Login, pagamento e dados compartilhados entre aparelhos precisam de servidor, e isso ela ainda não cria: aparece como pendente na especificação.
 - O aplicativo é instalado pelo navegador, não pela Play Store nem pela App Store.
+- Pela Muse, só sites e aplicativos, e quem constrói também escreve os testes. O seu sim no resumo é a proteção principal contra ideia mal entendida.
 - Passar nos testes não garante programa sem defeito. Use antes de confiar dados importantes a ele.
 
 ## Skills que vêm com o app

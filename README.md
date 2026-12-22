@@ -28,7 +28,7 @@ Ela só trabalha quando você dá o start ou responde na conversa que ela abriu.
 1. No seu repositório, crie o arquivo `.github/workflows/fusion.yml` com o conteúdo de [fluxo.yml](gift_fusion/fluxo.yml).
 2. Em **Settings, Secrets and variables, Actions**, crie as chaves que você tiver, de pelo menos duas famílias (tabela abaixo).
 3. Em **Actions, Gift FUSION, Run workflow**, escreva a ideia e dê o start.
-4. Em alguns minutos aparece uma conversa em **Issues** com a especificação. Comente `aprovo`, ou escreva o que mudar. O resultado chega na mesma conversa.
+4. Em cerca de um minuto abre uma conversa em **Issues** com a especificação, e o GitHub avisa na sua caixa de entrada (Inbox). Comente `aprovo`, ou escreva o que mudar. O resultado chega na mesma conversa.
 
 Os arquivos ficam num ramo novo, `fusion/<nome>`. Só responde a quem tem acesso ao repositório. Em repositório público, a conversa e a entrega são públicas: não escreva dados de clientes nela.
 

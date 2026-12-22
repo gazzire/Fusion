@@ -1,4 +1,5 @@
 name: Gift FUSION
+run-name: "${{ inputs.ideia && format('Ideia: {0}', inputs.ideia) || format('Resposta em {0}', github.event.issue.title) }}"
 
 # Liga so quando voce da o start (Run workflow) ou responde na conversa que ela abriu.
 # Desliga sozinho ao terminar. A fabrica roda sem permissao de escrita no repositorio.
@@ -27,6 +28,7 @@ concurrency:
   group: gift-fusion-${{ github.event.issue.number || github.run_id }}
 
 env:
+  QUEM: ${{ github.actor }}
   PACOTE: "git+https://github.com/gazzire/fusion@${{ github.repository == 'gazzire/fusion' && github.sha || 'main' }}"
 
 jobs:
@@ -97,10 +99,14 @@ jobs:
           if [ -z "$NUMERO" ]; then
             nome=$(python -c "from gift_fusion.fabrica import ler_conversa; print(ler_conversa('conversa.md')['spec']['nome'][:80])")
             endereco=$(gh issue create -R "$GITHUB_REPOSITORY" --title "Gift FUSION: $nome" --body-file conversa.md)
+            # marcar e citar a pessoa e o que faz o aviso chegar na caixa de entrada dela
+            gh issue edit "$endereco" --add-assignee "$QUEM" || true
+            gh issue comment "$endereco" --body "@$QUEM a especificação da sua ideia está pronta, no alto desta página. Responda aqui mesmo: \`aprovo\`, ou o que quer mudar."
             echo "### Falta a sua aprovacao: $endereco" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=Falta a sua resposta::Abra Issues neste repositorio e responda aprovo: $endereco"
           else
             gh issue edit "$NUMERO" -R "$GITHUB_REPOSITORY" --body-file conversa.md
-            gh issue comment "$NUMERO" -R "$GITHUB_REPOSITORY" --body "Refiz a especificação com o que você disse. Confira no alto da página e responda \`aprovo\` ou o que ainda quer mudar."
+            gh issue comment "$NUMERO" -R "$GITHUB_REPOSITORY" --body "@$QUEM refiz a especificação com o que você disse. Confira no alto da página e responda \`aprovo\` ou o que ainda quer mudar."
           fi
       - name: Avisar na conversa
         if: github.event_name == 'issue_comment' && steps.ler.outputs.passo != 'ajustar'
@@ -119,7 +125,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NUMERO: ${{ github.event.issue.number }}
-        run: gh issue comment "$NUMERO" -R "$GITHUB_REPOSITORY" --body "Não consegui desta vez, provavelmente por limite gratuito das inteligências. Nada se perdeu; escreva de novo daqui a alguns minutos."
+        run: gh issue comment "$NUMERO" -R "$GITHUB_REPOSITORY" --body "@$QUEM não consegui desta vez, provavelmente por limite gratuito das inteligências. Nada se perdeu; escreva de novo daqui a alguns minutos."
 
   fabricar:
     needs: entender
@@ -236,10 +242,10 @@ jobs:
           VEREDITO: ${{ needs.fabricar.outputs.veredito }}
         run: |
           if [ -z "$RAMO" ]; then
-            gh issue comment "$NUMERO" -R "$GITHUB_REPOSITORY" --body "Não consegui construir desta vez, provavelmente por limite gratuito das inteligências. A especificação continua aprovada aqui: responda \`aprovo\` de novo daqui a alguns minutos."
+            gh issue comment "$NUMERO" -R "$GITHUB_REPOSITORY" --body "@$QUEM não consegui construir desta vez, provavelmente por limite gratuito das inteligências. A especificação continua aprovada aqui: responda \`aprovo\` de novo daqui a alguns minutos."
             exit 0
           fi
-          { cat /tmp/entrega/*/LEIA-ME.md; echo; echo "**Arquivos:** https://github.com/$GITHUB_REPOSITORY/tree/$RAMO/entrega"
+          { echo "@$QUEM terminei."; echo; cat /tmp/entrega/*/LEIA-ME.md; echo; echo "**Arquivos:** https://github.com/$GITHUB_REPOSITORY/tree/$RAMO/entrega"
             if [ "$VEREDITO" != "pronto" ]; then echo; echo "Ainda não está pronto. Responda \`aprovo\` para tentar de novo, ou diga o que mudar."; fi; } > aviso.md
           gh issue comment "$NUMERO" -R "$GITHUB_REPOSITORY" --body-file aviso.md
           if [ "$VEREDITO" = "pronto" ]; then gh issue close "$NUMERO" -R "$GITHUB_REPOSITORY"; fi

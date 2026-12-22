@@ -464,3 +464,22 @@ pela mao do dono.
     Objecao que cita arquivo inexistente (`RESULTADO DA MUSE::`) ou o commit-base como
     diff (`f7dbeba` nao traz a prova; a construcao esta em `3e1e8a0`) se confere pelo
     que o commit traz (licao da rodada 024, escapes E58 e E59).
+33. Tentativa sem entrega nao e rodada, e falha de provedor trava o nome da tarefa:
+    a construcao 025 parou em 600,007 s (`construcao_rapida`), com `construido` vazio,
+    `testes_ok` falso e nenhum dos dois arquivos na arvore. O ataque nao tem o que
+    atacar: reproduz so a falha da tentativa com transporte simulado, nao conta rodada
+    nem limpa nem suja, e entra em `reapreciacoes` do estado. O mesmo nome de tarefa nao
+    se reexecuta: `prototipo/governanta_github.py:1350` sai com `nada a construir` quando
+    ja ha `resultado-governanta-<tarefa>.json`, inclusive com `testes_ok` falso. A nova
+    tentativa e pacote de nome novo (regras 24, 26 e 28) e quem grava o pacote confere
+    antes que nao existe resultado com aquele nome. Mensagem de falha se le pelo codigo
+    que a escreve: "erro de um modelo mais `timeout apos`"
+    (`prototipo/governanta_rodada_rapida.py::chamar_primeiro_saudavel`) so nasce com
+    futuro pendente, entao havia pelo menos dois modelos na corrida e "tentativa unica sem
+    fallback" nao se sustenta; reproduz-se a forma da mensagem antes de aceitar ou recusar
+    a objecao. Arquivo ja gerado e faturado fica no ponto de salvamento (`rapido`) e na
+    area de preparacao, nao e descarte silencioso. A lacuna `nenhuma_ficha_cobre` guarda o
+    texto cru do pacote por desenho (`prototipo/engenharia_plano.py:197`) e nao entra no
+    prompt. Limites do fluxo, do dono e nao pedidos ao modelo: segunda passada para falha
+    de provedor, resultado que nao trave o nome quando a causa e o provedor, e mensagem
+    que nomeie o modelo que travou (licao da rodada 025).

@@ -958,6 +958,26 @@
    "estado": "fechada",
    "reproducao": "python3 -I prototipo/rodadas/rodada-024-claude-ataque.py (E58 CONFIRMADO; O2, O3b e O4 LIMITE REPRODUZIDO; O3 NAO CONFIRMADO: com excecao na P57 a prova emite 'NAO CONFIRMADO | E57')",
    "dissenso": "Gemini sustenta, na 020, que os tres pontos de harness (O2, O3, O4) sao falhas da construcao. O Claude registra: os efeitos sao reais e reproduzidos, mas o texto do pacote 024 mandou exatamente esse comportamento; a falha esta no pacote e o pacote 025 a conserta. A afirmacao de O3 de que a prova 'quebra sem veredito' nao se reproduz. Dissenso preservado."
+  },
+  {
+   "numero": 96,
+   "titulo": "Objecoes O1 a O4 do Gemini (interpelacao 021) sobre a tentativa de construcao da rodada 025",
+   "autor": "Claude",
+   "evidencia": "prototipo/rodadas/interpelacao-gemini-021.md:9",
+   "descricao": "O1: timeout unico sem fallback. O2: planejar injeta o prompt cru em lacuna unica. O3: fichas gastas sem construcao, descarte silencioso. O4: E58 e E59 sem cobertura por colapso da executora. Citacoes que nao resolvem na arvore (regra 30d e 31d): governanta_github.py::executar_construcao_rapida e ::medir_custo nao existem; prototipo/disputas.py::conferir_resultado nao existe (esta em prototipo/juiz.py:211); resultado-muse-rodada-025-... nao existe (o resultado e resultado-governanta-rodada-025-...). O fato verdadeiro dentro de cada objecao foi reproduzido por conta propria.",
+   "estado": "fechada",
+   "reproducao": "python3 -I prototipo/rodadas/rodada-025-claude-ataque.py (O1 NAO CONFIRMADO: [A vazio, B pendurado, C ok] devolve C, fallback paralelo existe, e a mensagem 'erro de um + timeout' so nasce com >=2 modelos; O2 NAO CONFIRMADO como defeito: lacuna e o texto cru por desenho em prototipo/engenharia_plano.py:197, arquivos discrimina cada arquivo, lacunas nao entra no prompt; O3 NAO CONFIRMADO: arquivo pago guardado na area de preparacao e no ponto de salvamento, nada na arvore; O4 NAO CONFIRMADO: so biblioteca padrao e ~4725 fichas, falha de provedor). Fatos verdadeiros reproduzidos como limite do desenho: L1 passada unica, L2 ponto concluido=true na reprovacao, L3 resultado reprovado trava o nome da tarefa.",
+   "dissenso": "Gemini sustenta que a ausencia de segunda passada e de lacuna por arquivo sao defeitos da governanta. O Claude registra: a ausencia de segunda passada para falha de provedor e real (L1) e vai ao dono como melhoria; a lacuna com texto cru e decisao de desenho (engenharia_plano.py:197) e nao causou a falha; a objecao O3 supoe descarte que o ponto e a area de preparacao desmentem. Citacoes a simbolos e arquivos inexistentes nao abrem nem fecham disputa. Dissenso preservado."
+  },
+  {
+   "numero": 97,
+   "titulo": "Falha de provedor trava o nome da tarefa: resultado reprovado impede nova execucao do mesmo pacote",
+   "autor": "Claude",
+   "evidencia": "prototipo/governanta_github.py:1350",
+   "descricao": "main sai com 'resultado ja existe; nada a construir' quando existe resultado-governanta-<tarefa>.json, inclusive com testes_ok falso e construido vazio por falha de provedor (rodada 025, item L3: reproduzido em arvore temporaria; com nome novo a trava some). E decisao de desenho coerente com o diario (nao chamar o mesmo lado duas vezes), mas faz uma falha transitoria do provedor custar o nome do pacote. Limite declarado, nao escape; a solucao no pacote e o nome novo (regras 24, 26 e 28); a mudanca no fluxo e do dono (pacote 026, tambem_do_dono).",
+   "estado": "aberta",
+   "reproducao": null,
+   "dissenso": null
   }
  ]
 }

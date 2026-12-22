@@ -4,7 +4,7 @@
   ],
   "cabeca_base_zero_cartao": "3527331569445ec282b175ad50f82755517d73e7",
   "estado": "aguardando_correcao_muse",
-  "motivo_parada": "rodada 024 do Claude (contador 20): 2 escapes novos confirmados (E58, E59) na entrega da Governanta (3e1e8a0); escopo, tarefa e suite (789 OK) estao certos. E56 e E57 foram corrigidos pelo dono em 9a03786 e nao reproduzem mais (disputas 91 e 92 fechadas); com isso a prova v1 real sai 1 com NAO CONFIRMADO nos dois (E59 sem stub). E58: construido traz ':execucao' sem linha e o fluxo nao confere (disputa 93). E59: a prova sai 1 sempre (disputa 94). Objecoes O1 a O4 do Gemini (020): O1 confirmada (E58); O2 e O4 reproduzidas como limite do pacote 024, nao da construcao; O3 nao confirmada no que afirma; dissenso preservado (disputa 95). Pacote 025: prova v2 em arquivos novos.",
+  "motivo_parada": "rodada 025 do Claude (contador 20, sem rodada nova): a Governanta nao entregou o pacote 025 (construcao_rapida parou em 600,007 s por falha de provedor; construido vazio, testes_ok falso, nenhum arquivo na arvore); nenhum escape novo, codigo inalterado desde 9a03786, suite 792 OK. E58 e E59 (disputas 93 e 94) seguem abertos. O mesmo nome de tarefa nao se reexecuta (governanta_github.py:1350, limite L3, disputa 97), entao o pacote 026 repete a tarefa com nome novo. Objecoes O1 a O4 do Gemini (021) nao confirmadas como defeito; dissenso preservado (disputa 96).",
   "papel_obrigatorio_desde": "2026-12-21T01:56:53.392024+00:00",
   "reapreciacoes": [
     {
@@ -56,12 +56,18 @@
       "limpa": false,
       "natureza": "interpelacao do Gemini (texto de 9077397, duas objecoes sobre a analise das dez) sobre construcao inalterada desde a rodada 012; nao conta como rodada",
       "numero": 16
+    },
+    {
+      "escapes_confirmados": [],
+      "limpa": false,
+      "natureza": "tentativa de construcao da Governanta (8334174) sem entrega: construcao_rapida parou em 600,007 s por falha de provedor, construido vazio, testes_ok falso, nenhum arquivo na arvore; nao ha o que atacar, nao conta como rodada. Objecoes O1 a O4 do Gemini (021) nao confirmadas como defeito; limites L1 a L3 reproduzidos (disputas 96 e 97)",
+      "numero": 25
     }
   ],
   "rodadas": 20,
   "rodadas_limpas_seguidas": 0,
   "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
-  "tarefa_muse": "rodada-025-prova-e56-e57-codigo-de-saida-so-arquivos-novos",
+  "tarefa_muse": "rodada-026-prova-e56-e57-codigo-de-saida-so-arquivos-novos",
   "ultima_rodada": {
     "conjunto_escondido": "nao rodado: construcao reprovada",
     "escapes": 2,

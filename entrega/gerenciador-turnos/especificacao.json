@@ -1,0 +1,84 @@
+{
+ "nome": "gerenciador_turnos",
+ "resumo": "Organiza turnos semanais dos funcionários do restaurante, evita conflitos e mostra total de horas trabalhadas.",
+ "confirmado": [
+  "organizar os turnos dos funcionários do restaurante na semana",
+  "não escalar a mesma pessoa em dois turnos no mesmo horário",
+  "ver quantas horas cada um vai trabalhar"
+ ],
+ "inferido": [
+  "o programa deve ter um menu em português para leigos",
+  "as datas são digitadas como DD/MM/AAAA",
+  "os dados são guardados em um arquivo .json padrão sem perguntar o caminho",
+  "a data de hoje vem do computador",
+  "há opção para listar tudo que está guardado",
+  "arquivo de dados corrompido gera ValueError e não é apagado nem sobrescrito",
+  "funções que gravam recebem o caminho do arquivo como parâmetro",
+  "nenhuma dependência de internet ou sorteio"
+ ],
+ "pendente": [
+  "definir se os turnos podem atravessar a meia‑noite",
+  "quantos turnos por dia são permitidos",
+  "se há limite de horas semanais por funcionário"
+ ],
+ "conflito": [],
+ "funcoes": [
+  {
+   "assinatura": "carregar_dados(caminho: str) -> dict",
+   "faz": "Lê o arquivo JSON indicado e devolve o dicionário com turnos; se o arquivo não existir, retorna estrutura vazia.",
+   "exemplos": [
+    "carregar_dados('dados_turnos.json') -> {'turnos': []}"
+   ]
+  },
+  {
+   "assinatura": "salvar_dados(dados: dict, caminho: str) -> None",
+   "faz": "Grava o dicionário de dados no arquivo JSON indicado, preservando o conteúdo anterior em caso de erro.",
+   "exemplos": [
+    "salvar_dados({'turnos': []}, 'dados_turnos.json') -> None"
+   ]
+  },
+  {
+   "assinatura": "adicionar_turno(dados: dict, dia: str, inicio: str, fim: str, funcionario: str) -> bool",
+   "faz": "Inclui um novo turno na lista se não houver conflito de horário para o mesmo funcionário; devolve True quando inserido.",
+   "exemplos": [
+    "adicionar_turno(dados, '15/09/2026', '08:00', '12:00', 'Ana') -> True",
+    "adicionar_turno(dados, '15/09/2026', '11:00', '15:00', 'Ana') -> False"
+   ]
+  },
+  {
+   "assinatura": "validar_turno(dados: dict, dia: str, inicio: str, fim: str, funcionario: str) -> bool",
+   "faz": "Verifica se o horário informado está no formato correto, se o fim é depois do início e se não há sobreposição com outro turno do mesmo funcionário.",
+   "exemplos": [
+    "validar_turno(dados, '15/09/2026', '08:00', '12:00', 'Ana') -> True",
+    "validar_turno(dados, '15/09/2026', '12:00', '10:00', 'Ana') -> False"
+   ]
+  },
+  {
+   "assinatura": "calcular_horas(dados: dict) -> dict",
+   "faz": "Calcula, para cada funcionário, o total de horas trabalhadas na semana presente nos turnos armazenados.",
+   "exemplos": [
+    "calcular_horas(dados) -> {'Ana': 8.0, 'Bruno': 12.5}"
+   ]
+  },
+  {
+   "assinatura": "listar_turnos(dados: dict) -> str",
+   "faz": "Retorna uma string formatada contendo todos os turnos cadastrados, ordenados por data e horário.",
+   "exemplos": [
+    "listar_turnos(dados) -> \"15/09/2026 08:00-12:00 – Ana\\n15/09/2026 13:00-17:00 – Bruno\""
+   ]
+  }
+ ],
+ "criterios": [
+  "Data deve ser inserida no formato DD/MM/AAAA; caso contrário, levantar ValueError.",
+  "Horário deve ser inserido no formato HH:MM (24h); formato inválido levanta ValueError.",
+  "O horário de fim deve ser posterior ao de início; caso contrário, levantar ValueError.",
+  "Um funcionário não pode ter dois turnos que se sobrepõem no mesmo dia; tentativa gera retorno False em adicionar_turno.",
+  "O cálculo de horas usa a diferença em horas (ex.: 08:30 a 12:45 = 4.25).",
+  "O arquivo de dados padrão é 'dados_turnos.json' e está no mesmo diretório do script.",
+  "Se o arquivo JSON estiver corrompido (JSONDecodeError), carregar_dados levanta ValueError e não altera o arquivo.",
+  "Funções que escrevem no disco (salvar_dados) recebem o caminho do arquivo como parâmetro explícito.",
+  "Qualquer entrada que não satisfaça os critérios acima gera ValueError com mensagem explicativa.",
+  "O menu principal exibe opções numeradas e aceita apenas números inteiros válidos; entrada inválida repete a pergunta."
+ ],
+ "uso": "Execute o programa com `python app.py`. Um menu numerado será exibido:\n1 – Adicionar turno\n2 – Listar todos os turnos\n3 – Calcular total de horas por funcionário\n4 – Sair\nEscolha a opção digitando o número correspondente e siga as instruções (datas DD/MM/AAAA, horários HH:MM)."
+}

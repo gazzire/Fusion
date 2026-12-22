@@ -1,0 +1,97 @@
+{
+ "ideia": "Quero organizar os turnos dos funcionários do restaurante na semana, sem escalar a mesma pessoa em dois turnos no mesmo horário, e ver quantas horas cada um vai trabalhar.",
+ "nome": "gerenciador_turnos",
+ "veredito": "pronto",
+ "motivo": "15 testes passaram; 15 deles caem num programa vazio",
+ "correcoes": 1,
+ "testes": 15,
+ "falhas": {},
+ "testes_retirados": [],
+ "skills": [
+  "ORG-011"
+ ],
+ "historico": [
+  {
+   "total": 15,
+   "falhas": [
+    "test_data_invalida",
+    "test_horario_invalido"
+   ]
+  },
+  {
+   "total": 15,
+   "falhas": []
+  }
+ ],
+ "equipe": {
+  "constroi": "nvidia",
+  "testa": "anthropic"
+ },
+ "chamadas": [
+  {
+   "papel": "constroi",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 2128,
+   "segundos": 2.8
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 4069,
+   "segundos": 4.0
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 3527,
+   "segundos": 20.7
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 293,
+   "segundos": 3.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.1
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.5
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": true,
+   "fichas": 8741,
+   "segundos": 23.8
+  }
+ ],
+ "fichas": 18758,
+ "segundos": 55
+}

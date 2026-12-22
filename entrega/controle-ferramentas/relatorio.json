@@ -1,0 +1,105 @@
+{
+ "ideia": "Preciso controlar o empréstimo de ferramentas da obra: quem pegou, quando, quando devolveu, e o que está fora há mais de 7 dias.",
+ "nome": "controle_ferramentas",
+ "veredito": "pronto",
+ "motivo": "17 testes passaram; 17 deles caem num programa vazio",
+ "correcoes": 1,
+ "testes": 17,
+ "falhas": {},
+ "testes_retirados": [],
+ "skills": [
+  "YTB-007",
+  "FUS-011"
+ ],
+ "historico": [
+  {
+   "total": 17,
+   "falhas": [
+    "test_atrasados_referencia_invalida",
+    "test_emprestimo_data_invalida"
+   ]
+  },
+  {
+   "total": 17,
+   "falhas": []
+  }
+ ],
+ "equipe": {
+  "constroi": "openai",
+  "testa": "anthropic"
+ },
+ "chamadas": [
+  {
+   "papel": "constroi",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.3
+  },
+  {
+   "papel": "constroi",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.3
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 2769,
+   "segundos": 3.6
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.1
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.4
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": true,
+   "fichas": 3851,
+   "segundos": 11.0
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 3242,
+   "segundos": 18.0
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 291,
+   "segundos": 2.9
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 60.9
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 6636,
+   "segundos": 5.0
+  }
+ ],
+ "fichas": 16789,
+ "segundos": 99
+}

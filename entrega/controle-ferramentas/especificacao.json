@@ -1,0 +1,76 @@
+{
+ "nome": "controle_ferramentas",
+ "resumo": "Programa para registrar empréstimos e devoluções de ferramentas e identificar atrasos.",
+ "confirmado": [
+  "controlar empréstimo de ferramentas da obra",
+  "registrar quem pegou, quando",
+  "registrar quando devolveu",
+  "identificar o que está fora há mais de 7 dias"
+ ],
+ "inferido": [
+  "usar arquivo padrão (dados.json) para armazenar os registros",
+  "interagir via menu em português",
+  "datas são inseridas como DD/MM/AAAA",
+  "para checar atrasos o usuário fornece a data de referência",
+  "arquivo não é apagado nem sobrescrito se houver erro"
+ ],
+ "pendente": [],
+ "conflito": [],
+ "funcoes": [
+  {
+   "assinatura": "carregar_dados(caminho: str) -> list[dict]",
+   "faz": "Lê o arquivo JSON e devolve a lista de empréstimos; levanta ValueError se o arquivo estiver corrompido.",
+   "exemplos": [
+    "carregar_dados('dados.json') -> [{'ferramenta':'Martelo','pessoa':'João','emprestado':'01/09/2023','devolvido':null}]"
+   ]
+  },
+  {
+   "assinatura": "salvar_dados(caminho: str, dados: list[dict]) -> None",
+   "faz": "Grava a lista completa de empréstimos no arquivo JSON; se falhar, não altera o arquivo existente.",
+   "exemplos": [
+    "salvar_dados('dados.json', [{'ferramenta':'Serrote','pessoa':'Maria','emprestado':'02/09/2023','devolvido':null}]) -> None"
+   ]
+  },
+  {
+   "assinatura": "registrar_emprestimo(caminho: str, ferramenta: str, pessoa: str, data_emprestimo: str) -> None",
+   "faz": "Adiciona um novo empréstimo ativo ao arquivo; levanta ValueError se a data estiver fora do formato ou se já houver empréstimo ativo da mesma ferramenta para a mesma pessoa.",
+   "exemplos": [
+    "registrar_emprestimo('dados.json', 'Martelo', 'João', '01/09/2023') -> None"
+   ]
+  },
+  {
+   "assinatura": "registrar_devolucao(caminho: str, ferramenta: str, pessoa: str, data_devolucao: str) -> None",
+   "faz": "Marca a devolução de um empréstimo ativo; levanta ValueError se não houver registro ativo correspondente ou se a data estiver inválida.",
+   "exemplos": [
+    "registrar_devolucao('dados.json', 'Martelo', 'João', '05/09/2023') -> None"
+   ]
+  },
+  {
+   "assinatura": "listar_ativos(caminho: str) -> list[dict]",
+   "faz": "Retorna todos os empréstimos que ainda não foram devolvidos.",
+   "exemplos": [
+    "listar_ativos('dados.json') -> [{'ferramenta':'Serrote','pessoa':'Maria','emprestado':'02/09/2023','devolvido':null}]"
+   ]
+  },
+  {
+   "assinatura": "listar_atrasados(caminho: str, data_referencia: str) -> list[dict]",
+   "faz": "Retorna empréstimos ativos cujo período entre a data de empréstimo e a data de referência seja maior que 7 dias; levanta ValueError se a data de referência estiver fora do formato.",
+   "exemplos": [
+    "listar_atrasados('dados.json', '10/09/2023') -> [{'ferramenta':'Chave Inglesa','pessoa':'Pedro','emprestado':'01/09/2023','devolvido':null}]"
+   ]
+  }
+ ],
+ "criterios": [
+  "Datas devem ser strings no formato DD/MM/AAAA; formato inválido levanta ValueError.",
+  "O arquivo de dados é JSON contendo lista de objetos com as chaves: ferramenta, pessoa, emprestado, devolvido (null ou data).",
+  "Ao registrar empréstimo, se já existir registro ativo (mesma ferramenta e pessoa sem devolução), a função levanta ValueError.",
+  "Ao registrar devolução, se não houver registro ativo correspondente, a função levanta ValueError.",
+  "Funções que gravam recebem o caminho do arquivo como parâmetro e não alteram o arquivo se ocorrer exceção.",
+  "listar_atrasados calcula a diferença entre data de referência e data_emprestimo; se >7 dias e devolvido for null, inclui no resultado.",
+  "Se o arquivo de dados estiver corrompido (JSONDecodeError), carregar_dados levanta ValueError.",
+  "O programa principal exibe menu numerado em português e solicita entradas conforme o menu.",
+  "O programa nunca apaga ou sobrescreve o arquivo de dados sem antes escrever o novo conteúdo completo.",
+  "Qualquer opção de menu desconhecida exibe mensagem de erro e repete o menu."
+ ],
+ "uso": "Execute o programa com `python app.py`. Um menu numerado em português será exibido:\n1 – Registrar empréstimo\n2 – Registrar devolução\n3 – Listar empréstimos ativos\n4 – Listar empréstimos atrasados (>7 dias)\n5 – Sair\nDigite o número da opção e siga as instruções (datas no formato DD/MM/AAAA)."
+}

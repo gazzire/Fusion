@@ -542,9 +542,20 @@ def conversar(ideia="", pasta=".", aprovado=False, tipo="", equipe=None, ler=inp
 _ESTADO = re.compile(r"<!-- gift-fusion:([A-Za-z0-9+/=]+) -->")
 
 
+def so_a_resposta(texto):
+    """Tira assinatura e texto citado, que o e-mail e outros aplicativos grudam no comentário."""
+    linhas = []
+    for linha in texto.replace("\r", "").split("\n"):
+        if re.fullmatch(r"\s*(-{2,}|_{3,})\s*", linha):
+            break
+        if not linha.lstrip().startswith(">"):
+            linhas.append(linha)
+    return "\n".join(linhas).strip()
+
+
 def entender(resposta):
     """construir, cancelar ou ajustar. Só um sim limpo aprova: "sim, mas..." é ajuste."""
-    limpa = re.sub(r"[\s.!]+$", "", resposta.strip().lower())
+    limpa = re.sub(r"[\s.!]+$", "", so_a_resposta(resposta).strip("`\"'* ").lower()).strip("`\"'* ")
     if limpa in ("sim", "s", "aprovo", "aprovado", "ok", "pode construir", "pode fazer", "sim, aprovo"):
         return "construir"
     return "cancelar" if limpa in ("não", "nao", "n", "cancelar", "cancela") else "ajustar"
@@ -559,7 +570,7 @@ def pedir_por_escrito(arquivo, texto, tipo="", equipe=None, avisar=print):
     """Primeira vez: a ideia. Depois: o ajuste. Regrava o arquivo com a especificação para aprovar."""
     equipe = equipe or Equipe(avisar=avisar)
     equipe.conferir()
-    texto = texto.strip()
+    texto = so_a_resposta(texto)
     if not texto:
         raise FabricaErro("sem texto, não há o que entender")
     estado = ler_conversa(arquivo)

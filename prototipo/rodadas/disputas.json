@@ -915,9 +915,9 @@
    "autor": "Claude",
    "evidencia": "prototipo/governanta_github.py:1130",
    "descricao": "planejar(pacote) devolve (plano, recusas) por contrato, mas um caminho em dados.plano.tarefas[].arquivos com './', '//', '..' ou absoluto faz conferir_plano lancar CaminhoRepetido, SubidaDePasta ou CaminhoAbsoluto (subclasses de EscopoErro de prototipo/escopo_positivo.py) em vez de recusa nomeada. main chama planejar sem try em prototipo/governanta_github.py:1330, entao o fluxo cai com traceback e sem resultado gravado. A escrita em si nao fura (interpretar_resposta recusa os mesmos caminhos). Item R10 do ataque 023.",
-   "estado": "aberta",
-   "reproducao": null,
-   "dissenso": null
+   "estado": "fechada",
+   "reproducao": "python3 -I prototipo/rodadas/rodada-024-claude-ataque.py na arvore 9a03786 do dono (item R4: 'NAO CONFIRMADO | E56'); suite 792 testes OK. A correcao e do dono (regra 27), commit 9a03786; falha reproduzida antes em f7dbeba/3e1e8a0 (CONFIRMADO | E56, rodada 024 R4 na arvore 3e1e8a0).",
+   "dissenso": "Nenhum: dono e Claude concordam que o defeito existia e foi corrigido."
   },
   {
    "numero": 92,
@@ -925,9 +925,9 @@
    "autor": "Claude",
    "evidencia": "prototipo/governanta_github.py:1049",
    "descricao": "A correcao de E51 recusa campo desconhecido no topo, em dados, em dados.plano e em escopo_positivo, mas dados.plano.tarefas[0].campo_inventado e aceito (plano aprovado, recusas vazias). A regra 29 diz que campo desconhecido do pacote recusa com o nome dele, nunca some em silencio. Item R11 do ataque 023.",
-   "estado": "aberta",
-   "reproducao": null,
-   "dissenso": null
+   "estado": "fechada",
+   "reproducao": "python3 -I prototipo/rodadas/rodada-024-claude-ataque.py na arvore 9a03786 do dono (item R4: 'NAO CONFIRMADO | E57'); suite 792 testes OK. A correcao e do dono (regra 27), commit 9a03786; falha reproduzida antes em f7dbeba/3e1e8a0 (CONFIRMADO | E57, rodada 024 R4 na arvore 3e1e8a0).",
+   "dissenso": "Nenhum: dono e Claude concordam que o defeito existia e foi corrigido."
   },
   {
    "numero": 93,
@@ -944,7 +944,7 @@
    "titulo": "E59: a prova v1 de E56 e E57 sai 1 sempre, sem separar NAO CONFIRMADO de NAO RODOU",
    "autor": "Claude",
    "evidencia": "provas/aceitacao_e56_e57.py:76",
-   "descricao": "O pacote 024 mandava sair 1 se algum escape se confirmar e 0 se nenhum; o arquivo termina em sys.exit(1) incondicional (linha 76). Com planejar de mentira que recusa os dois pacotes (o dono ja corrigido), a prova imprime NAO CONFIRMADO nos dois e sai 1, igual ao NAO RODOU. Item E59 do ataque 024. Desvios menores reproduzidos e declarados como limite do contrato do pacote 024 (nao escape): sys.modules['g'] recebe None (linha 8), excecao espuria vira CONFIRMADO em E56 (linha 61) e NAO CONFIRMADO em E57 (linha 72), o teste nao le o returncode (testes/test_aceitacao_e56_e57.py:10). Corrigidos no pacote 025, em arquivos novos (regra 27b).",
+   "descricao": "O pacote 024 mandava sair 1 se algum escape se confirmar e 0 se nenhum; o arquivo termina em sys.exit(1) incondicional (linha 76). Com planejar de mentira que recusa os dois pacotes (o dono ja corrigido), a prova imprime NAO CONFIRMADO nos dois e sai 1, igual ao NAO RODOU. Item E59 do ataque 024. Desvios menores reproduzidos e declarados como limite do contrato do pacote 024 (nao escape): sys.modules['g'] recebe None (linha 8), excecao espuria vira CONFIRMADO em E56 (linha 61) e NAO CONFIRMADO em E57 (linha 72), o teste nao le o returncode (testes/test_aceitacao_e56_e57.py:10). Corrigidos no pacote 025, em arquivos novos (regra 27b). Reproduzido tambem sem stub na arvore 9a03786: a prova real imprime NAO CONFIRMADO | E56 e NAO CONFIRMADO | E57 e sai 1 (ataque, item R4 e E59).",
    "estado": "aberta",
    "reproducao": null,
    "dissenso": null

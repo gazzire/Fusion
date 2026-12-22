@@ -27,9 +27,9 @@ Contador do estado: 20. Alvo: entrega da Governanta (`3e1e8a0`) sobre o pacote 0
 | Id | Falha | Reproducao | Dono |
 |---|---|---|---|
 | E58 | `construido` com `provas/aceitacao_e56_e57.py:execucao`; o fluxo copia sem conferir | `CONFIRMADO \| E58 construido` | modelo (pacote pedia `:<linha>`); conferencia no fluxo e do dono (regra 27) |
-| E59 | prova sai 1 sempre; com o dono corrigido diria NAO CONFIRMADO nos dois e sairia 1, igual a NAO RODOU | `CONFIRMADO \| E59 exit code` | construcao (contrato: 0 se nenhum se confirma) |
+| E59 | prova sai 1 sempre; na arvore vigente `9a03786` imprime NAO CONFIRMADO nos dois e sai 1, igual a NAO RODOU | `CONFIRMADO \| E59 exit code` | construcao (contrato: 0 se nenhum se confirma) |
 
-Persistem, ja contados na 023 e do dono (regra 27): E56 (`PERSISTE | E56 | CaminhoRepetido`) e E57 (`PERSISTE | E57`).
+E56 e E57 (contados na 023, do dono, regra 27): persistiam em `3e1e8a0` (`PERSISTE | E56 | CaminhoRepetido`, `PERSISTE | E57`) e o dono os corrigiu em `9a03786` enquanto eu atacava; refiz o ataque na arvore vigente (regra 31): `INFO | R4 | NAO CONFIRMADO | E56` e `E57`, suite 792 OK. Disputas 91 e 92 fechadas. Na arvore vigente a prova v1 real sai 1 com NAO CONFIRMADO nos dois: o E59 reproduz sem stub.
 
 ## Limites reproduzidos, do meu pacote 024 (nao escapes)
 
@@ -41,7 +41,7 @@ Persistem, ja contados na 023 e do dono (regra 27): E56 (`PERSISTE | E56 | Camin
 
 - Escopo: so `provas/aceitacao_e56_e57.py` e `testes/test_aceitacao_e56_e57.py` de codigo no commit (`R1` NAO CONFIRMADO); o resto e sistema da Governanta.
 - `tarefa` do resultado igual a do pacote e `testes_ok` true (`R2`).
-- Suite: 789 testes OK, piso 789 (`R10`), com `anti-surto` e `conexao-viva` instalados.
+- Suite: 789 testes OK em `3e1e8a0` e 792 na arvore vigente `9a03786`, piso 789 (`R10`), com `anti-surto` e `conexao-viva` instalados.
 - Os dois testes existem nas linhas citadas (10 e 26) e a prova roda ponta a ponta contra a arvore vigente.
 
 ## Objecoes do Gemini (020)

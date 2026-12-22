@@ -62,7 +62,8 @@ Responda SOMENTE neste formato:
 
 _REVER = """Você escreveu testes a partir de uma especificação e alguns falharam. Para cada teste que falhou, decida relendo SÓ a especificação: ele exige algo que ela realmente diz?
 Responda SOMENTE com JSON: {"invalidos": [{"teste": "nome_do_metodo", "motivo": "o que ele exige que a especificação não diz ou contradiz"}]}.
-Na dúvida, o teste é válido e não entra na lista."""
+Na dúvida, o teste é válido e não entra na lista.
+Se for uma cena de tela (lista de passos) que só errou o caminho (faltou abrir a tela certa, rótulo trocado), não a descarte: acrescente ao item "passos": a cena inteira corrigida pela especificação, conferindo no mínimo o mesmo. Nunca mude o que ela espera só porque o app mostrou outra coisa."""
 
 
 _CRITICAR = """Você revisa uma especificação antes de alguém construir. Leia a IDEIA e procure só o que faria a pessoa dizer "não era isso": informação que ela vai precisar registrar e não tem campo, caso comum do dia a dia do ramo dela que a especificação recusa ou erra, pedido dela esquecido, exemplo que contradiz critério, formato que ficou sem dizer.
@@ -330,6 +331,14 @@ class Programa:
     def provam(app, testes, fora):
         return testes_que_provam(app, _sem_testes(testes, fora) if fora else testes)
 
+    @staticmethod
+    def basta(testes, fora):
+        return ""
+
+    @staticmethod
+    def consertar(testes, nome, passos):
+        return False
+
     fontes = staticmethod(_codigo_dos_testes)
     texto_codigo = texto_testes = staticmethod(lambda texto: texto)
 
@@ -409,7 +418,9 @@ def fabricar(ideia, spec, pasta, equipe, avisar=print):
             rel.update(testes=r["total"], falhas=r["falhas"])
             if not r["falhas"]:
                 provam, total = oficina.provam(codigo, testes, fora)
-                if total < MIN_TESTES or provam < total * 0.6:
+                if oficina.basta(testes, fora):
+                    rel["motivo"] = "os testes são fracos: " + oficina.basta(testes, fora)
+                elif total < MIN_TESTES or provam < total * 0.6:
                     rel["motivo"] = "os testes são fracos: só %d de %d percebem um programa vazio" % (provam, total)
                 else:
                     rel["veredito"] = PRONTO
@@ -421,10 +432,12 @@ def fabricar(ideia, spec, pasta, equipe, avisar=print):
                 revisado = True
                 falhas = "\n\n".join("%s\n%s" % (n, r["falhas"][n]) for n in sorted(nomes))
                 resposta = equipe.pedir("testa", _REVER, texto + "\n\nTESTES:\n" + oficina.texto_testes(testes) + "\n\nFALHAS:\n" + falhas, ler_json)
-                ruins = {str(i.get("teste")): str(i.get("motivo", "")) for i in resposta.get("invalidos") or []
-                         if isinstance(i, dict) and i.get("teste") in nomes}
-                if ruins:
-                    avisar("Testes retirados por pedir o que a especificação não diz: %d" % len(ruins))
+                itens = [i for i in resposta.get("invalidos") or [] if isinstance(i, dict) and i.get("teste") in nomes]
+                consertados = [i["teste"] for i in itens if i.get("passos") and oficina.consertar(testes, i["teste"], i["passos"])]
+                ruins = {i["teste"]: str(i.get("motivo", "")) for i in itens if i["teste"] not in consertados}
+                rel["testes_consertados"] = consertados
+                if itens:
+                    avisar("Quem testou reviu os próprios testes: %d consertados, %d retirados" % (len(consertados), len(ruins)))
                     rel["testes_retirados"] = [{"teste": k, "motivo": v} for k, v in sorted(ruins.items())]
                     fora = set(ruins)
                     continue

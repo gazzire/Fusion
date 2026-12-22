@@ -36,7 +36,7 @@ ORDEM = {
 }
 # Tela bonita e que funciona pede o construtor mais forte; quem testa continua sendo de outra família.
 ORDEM_WEB = dict(ORDEM, constroi=["anthropic", "mistral", "z-ai", "nvidia", "google", "openai"],
-                 testa=["openai", "nvidia", "z-ai", "google", "mistral", "anthropic"])
+                 testa=["nvidia", "z-ai", "google", "openai", "mistral", "anthropic"])
 OPOSTOS = {"constroi": "testa", "testa": "constroi"}
 MAX_SAIDA = 16000
 SAIDA_CURTA = {"groq-gpt-oss": 5000}  # o limite gratuito dele por minuto conta o tamanho pedido

@@ -51,7 +51,8 @@ mostrar();
 </script></body></html>"""
 TESTES = """teste("acrescenta", () => igual(marcar(["Bia"], "Ana"), ["Bia", "Ana"]));
 teste("recusa vazio", () => lanca(() => marcar([], " ")));
-teste("tira espaco", () => igual(marcar([], " Ana "), ["Ana"]));"""
+teste("tira espaco", () => igual(marcar([], " Ana "), ["Ana"]));
+teste("nao altera a lista recebida", () => { const l = ["Bia"]; igual(marcar(l, "Ana").length, 2); igual(l, ["Bia"]); });"""
 P = lambda acao, **k: dict(acao=acao, **k)  # noqa: E731
 MARCA = [P("preencher", campo="Cliente", valor="Ana"), P("clicar", botao="Marcar"), P("ver", texto="Ana")]
 CENAS = [
@@ -90,7 +91,7 @@ class TestNavegador(unittest.TestCase):
 
     def test_certo_de_primeira_e_entrega_instalavel(self):
         rel = self.fabricar([codigo()])
-        self.assertEqual((rel["veredito"], rel["testes"], rel["correcoes"]), ("pronto", 6, 0), rel)
+        self.assertEqual((rel["veredito"], rel["testes"], rel["correcoes"]), ("pronto", 7, 0), rel)
         html = (self.pasta / "index.html").read_text(encoding="utf-8")
         self.assertIn("function marcar", html)
         self.assertNotIn('src="logica.js"', html)
@@ -101,6 +102,30 @@ class TestNavegador(unittest.TestCase):
         rel = self.fabricar([codigo(PAGINA.replace("guardar(remover(lista, n))", "guardar([])")), codigo()])
         self.assertEqual((rel["veredito"], rel["correcoes"]), ("pronto", 1), rel)
         self.assertIn("cancela um so", self.equipe.pedidos[-1][1])
+
+    def test_cena_com_caminho_errado_e_consertada_por_quem_testou(self):
+        torta = [dict(CENAS[0], passos=[P("preencher", campo="Clientela", valor="Ana")] + CENAS[0]["passos"][1:])] + CENAS[1:]
+        reviu = json.dumps({"invalidos": [{"teste": "marca e continua", "motivo": "rótulo", "passos": CENAS[0]["passos"]}]})
+        rel = self.fabricar([codigo()], [testes(torta), reviu])
+        self.assertEqual((rel["veredito"], rel["testes_consertados"], rel["testes_retirados"]), ("pronto", ["marca e continua"], []), rel)
+
+    def test_sem_cenas_de_tela_nao_aprova(self):
+        torta = [dict(CENAS[0], passos=[P("preencher", campo="Clientela", valor="Ana")] + CENAS[0]["passos"][1:])] + CENAS[1:]
+        for reviu in ({"teste": "marca e continua"}, {"teste": "marca e continua", "passos": MARCA}):
+            rel = self.fabricar([codigo()], [testes(torta), json.dumps({"invalidos": [reviu]})])
+            self.assertEqual(rel["veredito"], "sem_prova", rel)
+            self.assertIn("cenas", rel["motivo"])
+
+    def test_arquivo_escolhido_pela_pessoa(self):
+        pagina = PAGINA.replace("<h1>", '<label for="f">Escolher músicas</label><input type="file" id="f" multiple onchange="aviso.textContent=[...this.files].map(f=>f.name).join()"><audio id="a"></audio><h1>')
+        cenas = [{"nome": "musica", "passos": [P("anexar", campo="Escolher músicas", arquivos=["um.mp3", "dois.mp3"]), P("ver", texto="um.mp3,dois.mp3")]}] + CENAS[:2]
+        oficina = web.Web(SPEC)
+        r = oficina.rodar(oficina.ler_codigo(fabrica._blocos(codigo(pagina))), oficina.ler_testes(fabrica._blocos(testes(cenas))), set())
+        self.assertEqual(r["falhas"], {})
+
+    def test_testes_que_nao_rodam_sao_recusados(self):
+        with self.assertRaisesRegex(ValueError, "não roda"):
+            web.Web.ler_testes(fabrica._blocos(testes().replace('teste("acrescenta"', 'test("acrescenta"')))
 
     def test_pagina_certa_passa_em_tudo(self):
         self.assertEqual(self.defeito(), {})

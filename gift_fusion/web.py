@@ -25,13 +25,15 @@ Responda SOMENTE com um objeto JSON, sem texto em volta, com estes campos:
 "mensagens": lista com as frases exatas que o app mostra e quando;
 "criterios": lista de 5 a 12 regras verificáveis, incluindo entrada inválida e o que continua guardado depois de fechar;
 "uso": como a pessoa usa, em português simples.
-Regras: quem usa é leigo, no celular. Funções puras não leem tela, armazenamento nem data de hoje: recebem tudo por parâmetro, não alteram o que recebem, e recusam entrada inválida lançando Error com mensagem dita na especificação. Datas aparecem como DD/MM/AAAA. Diga exatamente o formato dos objetos. Os dados ficam guardados no próprio aparelho. Não prometa login, pagamento, envio automático nem dados compartilhados entre aparelhos: se a ideia pedir, ponha em "pendente" e diga. Num site de apresentação, dado que a pessoa não deu (telefone, endereço, preço, depoimento) nunca é inventado: aparece entre colchetes, como [seu telefone], e entra em "perguntas". Todo exemplo precisa concordar com os critérios. Escreva em português."""
+O que dá para fazer: guardar dados e arquivos no aparelho, abrir arquivo que a pessoa escolhe (foto, câmera, música, PDF, planilha CSV), tocar áudio e vídeo escolhidos, baixar arquivo, imprimir, calcular, link para WhatsApp, telefone, e-mail e mapa.
+Google Drive, Dropbox e parecidos: sem login, a pessoa toca em escolher arquivos e o próprio celular oferece o Drive; diga isso em "inferido" e não prometa ler a pasta sozinho.
+Regras: quem usa é leigo, no celular. A primeira tela da lista é a que abre; em "mostra" diga o botão que leva a cada outra tela. Prefira poucas telas; o que é usado junto fica junto. Funções puras não leem tela, armazenamento nem data de hoje: recebem tudo por parâmetro, não alteram o que recebem, e recusam entrada inválida lançando Error com mensagem dita na especificação. Datas aparecem como DD/MM/AAAA. Diga exatamente o formato dos objetos. Os dados ficam guardados no próprio aparelho. Não prometa login, pagamento, envio automático nem dados compartilhados entre aparelhos: se a ideia pedir, ponha em "pendente" e diga. Num site de apresentação, dado que a pessoa não deu (telefone, endereço, preço, depoimento) nunca é inventado: aparece entre colchetes, como [seu telefone], e entra em "perguntas". Todo exemplo precisa concordar com os critérios. Escreva em português."""
 
 CONSTRUIR = """Você cria sites e aplicativos bonitos e simples para celular com HTML, CSS e JavaScript puros. Siga a especificação à risca: mesmas funções, rótulos, botões, mensagens e formatos.
 logica.js: só as funções da especificação e auxiliares, declaradas com function nome(...) no nível de cima, sem import, export, tela ou armazenamento.
 index.html: página completa em português, com <meta name="viewport">, o CSS dentro de <style>, <script src="logica.js"></script> e depois o seu <script>.
 Regras da página: nenhuma biblioteca, fonte, imagem ou endereço de fora, exceto links <a href> em que a pessoa clica. Todo campo tem <label for>. Botão é <button> com o texto exato. Cada item de lista é um <li> ou <tr>, com os botões do item dentro dele. Mostre texto digitado com textContent, nunca innerHTML. Mensagens aparecem na própria página, sem alert, confirm nem prompt. Texto comprido quebra a linha (overflow-wrap: anywhere) e nada passa da largura de 375 px. A mensagem de erro não apaga o que a pessoa digitou.
-Dados em localStorage, relidos ao abrir. Se o que está guardado não puder ser lido, avise na tela, não quebre e não grave nada por cima, em nenhum botão, até a pessoa tocar num botão chamado "Apagar dados estragados e recomeçar".
+Escolha de arquivo é <input type="file"> com <label for>, aceitando vários quando fizer sentido; arquivos escolhidos ficam no IndexedDB. Dados em localStorage, relidos ao abrir. Se o que está guardado não puder ser lido, avise na tela, não quebre e não grave nada por cima, em nenhum botão, até a pessoa tocar num botão chamado "Apagar dados estragados e recomeçar".
 Visual: cuidado, com hierarquia clara, bom espaço, botões de pelo menos 44 px de altura, contraste forte e uma cor principal que combine com o assunto.
 Responda SOMENTE neste formato:
 === ARQUIVO: logica.js ===
@@ -43,9 +45,9 @@ Responda SOMENTE neste formato:
 TESTAR = """Você tenta provar que um app está errado. Use SOMENTE a especificação; você não vê o código. Escreva dois arquivos.
 testes.js testa as funções de logica.js, que já estão carregadas. Use só isto: teste("nome", () => { ... }), igual(veio, esperado), verdade(valor), lanca(() => chamada). De 6 a 14 testes pequenos, com valores calculados à mão, casos de borda e entrada inválida. Nada de import, tela ou armazenamento.
 cenas.json descreve uma pessoa usando a tela. É uma lista de 4 a 8 cenas {"nome": "...", "passos": [...]}. Cada cena começa com o app vazio, sem nada guardado. Passos possíveis:
-{"acao": "preencher", "campo": "rótulo exato", "valor": "texto"}, {"acao": "escolher", "campo": "rótulo", "valor": "opção"}, {"acao": "marcar", "campo": "rótulo"}, {"acao": "clicar", "botao": "texto exato"}, {"acao": "ver", "texto": "trecho"}, {"acao": "nao_ver", "texto": "trecho"}, {"acao": "link", "nome": "texto do link", "contem": "trecho do endereço"}, {"acao": "recarregar"}.
+{"acao": "preencher", "campo": "rótulo exato", "valor": "texto"}, {"acao": "escolher", "campo": "rótulo", "valor": "opção"}, {"acao": "marcar", "campo": "rótulo"}, {"acao": "anexar", "campo": "rótulo", "arquivos": ["nome.mp3"]}, {"acao": "clicar", "botao": "texto exato"}, {"acao": "ver", "texto": "trecho"}, {"acao": "nao_ver", "texto": "trecho"}, {"acao": "link", "nome": "texto do link", "contem": "trecho do endereço"}, {"acao": "recarregar"}.
 Em clicar e ver, "na_linha": "trecho do item" limita ao item da lista que tem esse trecho.
-Nas cenas, hoje é 10/03/2026 e datas são digitadas como DD/MM/AAAA. Se um campo ou botão fica em outra tela, clique antes no botão que leva a ela. Inclua uma cena que recarrega e confere que o dado continua (se o app guarda dados), uma com entrada inválida e uma com cada ação principal. Em "ver", use só o que a pessoa digitou ou frases escritas na especificação, em trechos curtos; em "nao_ver", cuidado com texto que continua em campos, opções ou títulos.
+Nas cenas, hoje é 10/03/2026 e datas são digitadas como DD/MM/AAAA. A cena começa na primeira tela da especificação: se um campo ou botão fica em outra, clique antes no botão que leva a ela. Inclua uma cena que recarrega e confere que o dado continua (se o app guarda dados), uma com entrada inválida e uma com cada ação principal. Em "ver", use só o que a pessoa digitou ou frases escritas na especificação, em trechos curtos; em "nao_ver", cuidado com texto que continua em campos, opções ou títulos.
 Não invente regra, rótulo, mensagem ou formato que a especificação não diz. Nenhum nome se repete.
 Responda SOMENTE neste formato:
 === ARQUIVO: testes.js ===
@@ -54,7 +56,7 @@ Responda SOMENTE neste formato:
 (JSON)
 === FIM ==="""
 
-ACOES = {"preencher": ("campo", "valor"), "escolher": ("campo", "valor"), "marcar": ("campo",), "clicar": ("botao",),
+ACOES = {"preencher": ("campo", "valor"), "escolher": ("campo", "valor"), "marcar": ("campo",), "anexar": ("campo", "arquivos"), "clicar": ("botao",),
          "ver": ("texto",), "nao_ver": ("texto",), "link": ("nome", "contem"), "recarregar": ()}
 
 
@@ -130,8 +132,20 @@ class Web:
             raise ValueError("index.html incompleto")
         return {"logica.js": logica, "index.html": re.sub(r'src=(["\'])\./logica\.js', r"src=\1logica.js", html)}
 
+    MIN_CENAS = 3
+
     @staticmethod
-    def ler_testes(blocos):
+    def _conferir_cena(c):
+        if not c.get("nome") or not c.get("passos"):
+            raise ValueError("cena sem nome ou sem passos")
+        if not any(s.get("acao") in ("ver", "nao_ver", "link") for s in c["passos"]):
+            raise ValueError("a cena %s não confere nada" % c["nome"])
+        for s in c["passos"]:
+            if s.get("acao") not in ACOES or any(k not in s for k in ACOES[s["acao"]]):
+                raise ValueError("passo inválido em %s: %s" % (c["nome"], json.dumps(s, ensure_ascii=False)[:90]))
+
+    @classmethod
+    def ler_testes(cls, blocos):
         if not {"testes.js", "cenas.json"} <= set(blocos):
             raise ValueError("a resposta não trouxe testes.js e cenas.json")
         cenas = json.loads(blocos["cenas.json"])
@@ -143,19 +157,39 @@ class Web:
         if len(set(nomes)) != len(nomes):
             raise ValueError("há testes com o mesmo nome")
         for c in cenas:
-            if not c.get("nome") or not c.get("passos"):
-                raise ValueError("cena sem nome ou sem passos")
-            if not any(s.get("acao") in ("ver", "nao_ver", "link") for s in c["passos"]):
-                raise ValueError("a cena %s não confere nada" % c["nome"])
-            for s in c["passos"]:
-                if s.get("acao") not in ACOES or any(k not in s for k in ACOES[s["acao"]]):
-                    raise ValueError("passo inválido em %s: %s" % (c["nome"], json.dumps(s, ensure_ascii=False)[:90]))
+            cls._conferir_cena(c)
+        # arquivo de testes quebrado é erro de quem testa, não de quem construiu
+        abre = _navegador({"logica": "", "html": "", "testes": blocos["testes.js"], "cenas": []})
+        quebra = [m for n, m in abre["falhas"].items() if n.startswith("(")]
+        if quebra or abre["total"] < 4:
+            raise ValueError("testes.js não roda: %s" % (quebra[0][:90] if quebra else "menos de quatro testes"))
         return {"testes.js": blocos["testes.js"], "cenas": cenas}
 
     @staticmethod
     def _pedido(codigo, testes, fora, **extra):
         return dict(logica=codigo["logica.js"], html=codigo["index.html"], testes=testes["testes.js"], cenas=testes["cenas"],
                     pular=sorted(fora), **extra)
+
+    @classmethod
+    def consertar(cls, testes, nome, passos):
+        """Cena que quem testou reescreveu, por ter errado o caminho. Não pode conferir menos que antes."""
+        def confere(lista):
+            return sum(1 for s in lista if s.get("acao") in ("ver", "nao_ver", "link"))
+        nova = {"nome": nome, "passos": passos}
+        for i, c in enumerate(testes["cenas"]):
+            if c["nome"] == nome and isinstance(passos, list) and confere(passos) >= confere(c["passos"]):
+                try:
+                    cls._conferir_cena(nova)
+                except (ValueError, AttributeError):
+                    return False
+                testes["cenas"][i] = nova
+                return True
+        return False
+
+    def basta(self, testes, fora):
+        """Sem cenas de uso da tela, teste de lógica sozinho não aprova app."""
+        vivas = [c for c in testes["cenas"] if c["nome"] not in fora]
+        return "" if len(vivas) >= self.MIN_CENAS else "só %d cenas de uso da tela valeram; preciso de %d" % (len(vivas), self.MIN_CENAS)
 
     def rodar(self, codigo, testes, fora):
         r = _navegador(self._pedido(codigo, testes, fora))

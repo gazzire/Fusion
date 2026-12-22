@@ -10,6 +10,16 @@ const ORIGEM = "http://app.teste/";
 const HOJE = new Date("2026-03-10T12:00:00");
 const ESTRAGADO = "{estragado";
 const TEMPO = 1500;
+// arquivos pequenos e verdadeiros para as cenas que escolhem foto, musica ou texto
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+const SOM = (() => { const n = 8000, b = Buffer.alloc(44 + n, 128); b.write("RIFF", 0); b.writeUInt32LE(36 + n, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write("data", 36); b.writeUInt32LE(n, 40); return b; })();
+function arquivoDe(nome) {
+  const ext = String(nome).toLowerCase().split(".").pop();
+  if (["png", "jpg", "jpeg", "webp", "gif"].includes(ext)) return { name: nome, mimeType: ext === "png" ? "image/png" : "image/jpeg", buffer: PNG };
+  if (["mp3", "wav", "m4a", "ogg", "aac", "flac"].includes(ext)) return { name: nome, mimeType: ext === "wav" ? "audio/wav" : "audio/mpeg", buffer: SOM };
+  return { name: nome, mimeType: ext === "pdf" ? "application/pdf" : ext === "json" ? "application/json" : "text/plain", buffer: Buffer.from(ext === "json" ? "{}" : "texto de teste") };
+}
 
 const ARREIO = `
 window.__casos = []; window.__resultado = {};
@@ -87,6 +97,12 @@ async function main() {
       if (tipo === "number") valor = valor.replace(",", ".");
       return campo.fill(valor);
     }
+    if (s.acao === "anexar") {
+      let campo = onde.getByLabel(exato(s.campo));
+      if (!(await campo.count())) campo = onde.getByLabel(s.campo);
+      if (!(await campo.count())) throw new Error(`nao ha campo de arquivo com o rotulo "${s.campo}"`);
+      return campo.first().setInputFiles([].concat(s.arquivos).map(arquivoDe));
+    }
     if (s.acao === "clicar") {
       const achar = async (nome) => { for (const papel of ["button", "tab", "link", "menuitem"]) { const b = await visivel(onde.getByRole(papel, { name: nome })); if (b) return b; } return null; };
       const b = await espere(() => achar(exato(s.botao))) || await achar(s.botao);
@@ -120,6 +136,7 @@ async function main() {
         const t = await c.evaluate((e) => e.tagName === "SELECT" ? "select" : e.type);
         if (t === "select") await c.selectOption({ index: 1 }, { timeout: 200 });
         else if (t === "checkbox" || t === "radio") await c.check({ timeout: 200 });
+        else if (t === "file") await c.setInputFiles([arquivoDe(/image/.test(await c.getAttribute("accept") || "") ? "a.png" : "a.mp3")].concat([]));
         else await c.fill(t === "date" ? "2026-03-12" : t === "time" ? "10:00" : t === "month" ? "2026-03" : t === "number" || t === "range" ? "3" : t === "email" ? "ana@exemplo.com" : t === "tel" ? "31999990000" : texto, { timeout: 200 });
       } catch (e) { /* campo que nao aceita segue */ }
     }

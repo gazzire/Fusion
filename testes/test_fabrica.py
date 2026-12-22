@@ -127,6 +127,24 @@ class TestFabrica(unittest.TestCase):
         self.assertEqual((rel["veredito"], rel["correcoes"]), ("pronto", 1))
 
 
+    def test_menu_que_quebra_ou_perde_dado_estragado_nao_passa(self):
+        def menu(ler):
+            return """import json, os
+def main():
+    while True:
+        print("1 ver")
+        if input() != "1": return
+%s
+if __name__ == "__main__": main()
+""" % ler
+        gravar = "json.dump([], open('d.json', 'w'))"
+        cru = menu("        if not os.path.exists('d.json'): %s\n        print(json.load(open('d.json')))" % gravar)
+        perde = menu("        try: json.load(open('d.json'))\n        except (OSError, ValueError): %s" % gravar)
+        avisa = menu("        if not os.path.exists('d.json'): %s\n        try: print(json.load(open('d.json')))\n        except ValueError: print('arquivo estragado')" % gravar)
+        self.assertIn("quebrou na tela", fabrica.menu_aguenta(cru))
+        self.assertIn("sobrescreveu", fabrica.menu_aguenta(perde))
+        self.assertEqual(fabrica.menu_aguenta(avisa), "")
+
     def test_programa_que_exige_comando_decorado_nao_passa(self):
         mudo = CERTO.replace('print("oi")', "import argparse; p = argparse.ArgumentParser(); p.add_argument('x'); p.parse_args()")
         rel = self.fabricar([mudo, CERTO], [TESTES])

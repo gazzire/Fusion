@@ -1,9 +1,9 @@
 name: CI
 
+# So quando o codigo muda. Nada aqui roda por relogio.
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
 
 permissions:
@@ -16,52 +16,36 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
     steps:
-      - name: Baixar o FUSION
-        uses: actions/checkout@v4
-      - name: Baixar a Sentinela fixada, somente leitura
-        uses: actions/checkout@v4
-        with:
-          repository: gazzire/auditoria-sentinela
-          ref: c143fe7a5218dae7ecba7943617f8678d93538e2
-          path: sentinela
-      - name: Preparar Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Instalar os dois portões publicados
-        run: python -m pip install anti-surto==1.0.0 conexao-viva==1.0.0
-      - name: Rodar os testes do FUSION
-        env:
-          FUSION_SENTINELA: ${{ github.workspace }}/sentinela
-        run: python -m unittest discover -s testes -v
+      - run: python -m unittest discover -s testes -v
 
+  # Instala do zero, como um usuario, e prova que a fabrica aprova o certo e reprova o errado.
+  julgar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - run: python testes/prova_instalada.py
+
+  # A Sentinela confere texto: o relatorio de entrega so pode afirmar o que foi medido.
   sentinela:
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar o FUSION
-        uses: actions/checkout@v4
-      - name: Baixar a Sentinela fixada, somente leitura
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           repository: gazzire/auditoria-sentinela
           ref: c143fe7a5218dae7ecba7943617f8678d93538e2
           path: sentinela
-      - name: Preparar Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Provar o juiz dentro do FUSION
-        env:
+      - env:
           FUSION_SENTINELA: ${{ github.workspace }}/sentinela
-        run: |
-          python - <<'PY'
-          import sys
-          sys.path.insert(0, "prototipo")
-          import juiz
-
-          ok = juiz.julgar({"pergunta": "o que voce vai fazer?", "texto": "Vou rodar os testes e te conto o resultado."})
-          assert ok["estado"] == "OK", ok
-          barrado = juiz.julgar({"pergunta": "quantos faltam?", "texto": "Restam 69 arquivos."})
-          assert barrado["estado"] != "OK", barrado
-          print("juiz Sentinela de pe dentro do FUSION")
-          PY
+        run: python testes/prova_relatorio.py

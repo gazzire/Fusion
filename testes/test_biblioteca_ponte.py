@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("biblioteca_ponte", RAIZ / "prototipo" / "biblioteca_ponte.py")
+spec = importlib.util.spec_from_file_location("biblioteca_ponte", RAIZ / "gift_fusion" / "biblioteca_ponte.py")
 bp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bp)
 
@@ -170,7 +170,7 @@ class TestBibliotecaPonte(unittest.TestCase):
 
     def test_nenhum_caminho_pessoal_no_codigo_nem_nos_testes(self):
         proibidos = ["C:" + "\\Users", "C:" + "/Users", "/home" + "/", ".cla" + "ude"]
-        for caminho in (RAIZ / "prototipo" / "biblioteca_ponte.py", Path(__file__)):
+        for caminho in (RAIZ / "gift_fusion" / "biblioteca_ponte.py", Path(__file__)):
             texto = caminho.read_text(encoding="utf-8")
             for p in proibidos:
                 self.assertNotIn(p, texto, caminho.name)

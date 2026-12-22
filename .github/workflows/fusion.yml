@@ -33,6 +33,7 @@ env:
 
 jobs:
   entender:
+    name: "1. Entender a ideia"
     # Na conversa, so vale resposta de quem tem acesso ao repositorio.
     if: >-
       github.event_name == 'workflow_dispatch' || (
@@ -128,6 +129,7 @@ jobs:
         run: gh issue comment "$NUMERO" -R "$GITHUB_REPOSITORY" --body "@$QUEM não consegui desta vez, provavelmente por limite gratuito das inteligências. Nada se perdeu; escreva de novo daqui a alguns minutos."
 
   fabricar:
+    name: "2. Construir e testar (so depois do seu aprovo, em Issues)"
     needs: entender
     if: needs.entender.outputs.passo == 'construir'
     runs-on: ubuntu-latest
@@ -185,6 +187,7 @@ jobs:
           path: entrega
 
   entregar:
+    name: "3. Entregar"
     needs: [entender, fabricar]
     if: ${{ !cancelled() && needs.entender.outputs.passo == 'construir' }}
     runs-on: ubuntu-latest

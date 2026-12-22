@@ -2,7 +2,7 @@
   "avisos": [
     "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
   ],
-  "cabeca_base_zero_cartao": "cc04f049cf9f137fe01d034428e88f9aa4c90484",
+  "cabeca_base_zero_cartao": "9a03786fdaffc8713af74a7424c895b402e6e249",
   "estado": "aguardando_correcao_muse",
   "motivo_parada": "rodada 024 do Claude (contador 20): 2 escapes novos confirmados (E58, E59) na entrega da Governanta (3e1e8a0); escopo, tarefa e suite (789 OK) estao certos. E56 e E57 persistem, sao do dono (regra 27), contados na 023. E58: construido traz ':execucao' sem linha e o fluxo nao confere (disputa 93). E59: a prova sai 1 sempre (disputa 94). Objecoes O1 a O4 do Gemini (020): O1 confirmada (E58); O2 e O4 reproduzidas como limite do pacote 024, nao da construcao; O3 nao confirmada no que afirma; dissenso preservado (disputa 95). Pacote 025: prova v2 em arquivos novos.",
   "papel_obrigatorio_desde": "2026-12-21T01:56:53.392024+00:00",

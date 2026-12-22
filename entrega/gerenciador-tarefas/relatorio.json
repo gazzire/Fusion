@@ -1,0 +1,148 @@
+{
+ "ideia": "Quero um app de tarefas da equipe com responsável, prazo e prioridade, que mostre as atrasadas e quantas cada pessoa concluiu.",
+ "nome": "gerenciador_tarefas",
+ "veredito": "reprovado",
+ "motivo": "1 falhas depois de 3 correções",
+ "correcoes": 3,
+ "testes": 17,
+ "falhas": {
+  "test_prazo_invalido": "Traceback (most recent call last):\n  File \"/tmp/tmpqsiz6zw6/test_app.py\", line 92, in test_prazo_invalido\n    with self.assertRaises(ValueError):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ValueError not raised\n"
+ },
+ "testes_retirados": [],
+ "skills": [
+  "ORG-011",
+  "PRG-004"
+ ],
+ "historico": [
+  {
+   "total": 17,
+   "falhas": [
+    "test_prazo_invalido"
+   ]
+  },
+  {
+   "total": 17,
+   "falhas": [
+    "test_prazo_invalido"
+   ]
+  },
+  {
+   "total": 17,
+   "falhas": [
+    "test_prazo_invalido"
+   ]
+  },
+  {
+   "total": 17,
+   "falhas": [
+    "test_prazo_invalido"
+   ]
+  }
+ ],
+ "equipe": {
+  "constroi": "nvidia",
+  "testa": "anthropic"
+ },
+ "chamadas": [
+  {
+   "papel": "constroi",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 2531,
+   "segundos": 3.4
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.1
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.5
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": true,
+   "fichas": 3863,
+   "segundos": 15.1
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 3018,
+   "segundos": 16.4
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 170,
+   "segundos": 2.1
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": true,
+   "fichas": 9521,
+   "segundos": 39.7
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 31.1
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 5406,
+   "segundos": 4.3
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.3
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.4
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": true,
+   "fichas": 9229,
+   "segundos": 32.8
+  }
+ ],
+ "fichas": 33738,
+ "segundos": 143
+}

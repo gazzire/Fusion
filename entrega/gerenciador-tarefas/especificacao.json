@@ -1,0 +1,81 @@
+{
+ "nome": "gerenciador_tarefas",
+ "resumo": "Gerencia tarefas da equipe com responsável, prazo e prioridade, exibindo as atrasadas e estatísticas de conclusão por pessoa.",
+ "confirmado": [
+  "app de tarefas da equipe",
+  "responsável",
+  "prazo",
+  "prioridade",
+  "mostrar as atrasadas",
+  "quantas cada pessoa concluiu"
+ ],
+ "inferido": [
+  "persistir as tarefas em arquivo JSON passado como parâmetro",
+  "funções para adicionar tarefa, marcar concluída, listar atrasadas e gerar relatório por responsável",
+  "validar data no formato YYYY-MM-DD",
+  "prioridade limitada a baixa, media, alta",
+  "campo interno 'concluida' para saber se a tarefa foi finalizada"
+ ],
+ "pendente": [
+  "definir se a prioridade será exibida como número ou texto",
+  "decidir se o programa deve suportar remoção ou edição de tarefas"
+ ],
+ "conflito": [],
+ "funcoes": [
+  {
+   "assinatura": "carregar_arquivo(caminho: str) -> list[dict]",
+   "faz": "Lê o arquivo JSON indicado e devolve a lista de tarefas; se o arquivo não existir, retorna lista vazia.",
+   "exemplos": [
+    "carregar_arquivo('tarefas.json') -> []"
+   ]
+  },
+  {
+   "assinatura": "salvar_arquivo(tarefas: list[dict], caminho: str) -> None",
+   "faz": "Grava a lista de tarefas no arquivo JSON indicado.",
+   "exemplos": [
+    "salvar_arquivo([{'descricao':'Teste','responsavel':'Ana','prazo':'2023-12-01','prioridade':'alta','concluida':False}], 'tarefas.json') -> None"
+   ]
+  },
+  {
+   "assinatura": "adicionar_tarefa(tarefas: list[dict], descricao: str, responsavel: str, prazo: str, prioridade: str) -> None",
+   "faz": "Valida os parâmetros e acrescenta uma nova tarefa (concluida=False) à lista.",
+   "exemplos": [
+    "adicionar_tarefa([], 'Revisar relatório', 'Carlos', '2023-12-15', 'media') -> None"
+   ]
+  },
+  {
+   "assinatura": "marcar_concluida(tarefas: list[dict], indice: int) -> None",
+   "faz": "Marca a tarefa de posição *indice* como concluída; levanta IndexError se o índice for inválido.",
+   "exemplos": [
+    "marcar_concluida([{'descricao':'A','concluida':False}], 0) -> None"
+   ]
+  },
+  {
+   "assinatura": "listar_atrasadas(tarefas: list[dict]) -> list[dict]",
+   "faz": "Retorna as tarefas não concluídas cujo prazo é anterior à data atual.",
+   "exemplos": [
+    "listar_atrasadas([{'descricao':'B','prazo':'2023-01-01','concluida':False}]) -> [{'descricao':'B','prazo':'2023-01-01','concluida':False}]"
+   ]
+  },
+  {
+   "assinatura": "relatorio_conclusoes(tarefas: list[dict]) -> dict[str, int]",
+   "faz": "Conta quantas tarefas cada responsável concluiu e devolve um dicionário {responsavel: quantidade}.",
+   "exemplos": [
+    "relatorio_conclusoes([{'responsavel':'Ana','concluida':True},{'responsavel':'Ana','concluida':False},{'responsavel':'Bob','concluida':True}]) -> {'Ana': 1, 'Bob': 1}"
+   ]
+  }
+ ],
+ "criterios": [
+  "O parâmetro *prazo* deve estar no formato ISO YYYY-MM-DD; caso contrário, a função levantar ValueError.",
+  "O parâmetro *prioridade* aceita apenas os valores 'baixa', 'media' ou 'alta' (case‑insensitive); valores diferentes levantam ValueError.",
+  "marcar_concluida verifica se *indice* está dentro do intervalo da lista; fora do intervalo levanta IndexError.",
+  "listar_atrasadas considera apenas tarefas com campo 'concluida' == False e cujo 'prazo' < datetime.date.today().",
+  "relatorio_conclusoes conta apenas tarefas onde 'concluida' == True.",
+  "carregar_arquivo devolve [] se o caminho não existir ou o conteúdo não for JSON válido.",
+  "salvar_arquivo grava o JSON usando indent=2 para legibilidade.",
+  "adicionar_tarefa cria o dicionário interno com chaves: descricao, responsavel, prazo (string), prioridade (lowercase), concluida (False).",
+  "Todas as funções que manipulam arquivos recebem o caminho do arquivo como parâmetro explícito.",
+  "Nenhuma função depende de acesso à internet, data aleatória ou data atual que não seja passada como parâmetro (exceto listar_atrasadas, que usa datetime.date.today())."
+ ],
+ "uso": "No terminal, execute o script passando o arquivo de dados e a ação desejada:\n\npython app.py tarefas.json add \"Revisar contrato\" \"Mariana\" 2023-12-20 alta\npython app.py tarefas.json done 3   # marca a tarefa de índice 3 como concluída\npython app.py tarefas.json overdue   # lista tarefas atrasadas\npython app.py tarefas.json report    # mostra quantas tarefas cada pessoa concluiu\n\nOs índices são mostrados ao listar tarefas (comando list, opcional) e começam em 0."
+}

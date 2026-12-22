@@ -1,0 +1,37 @@
+{
+ "tarefa": "rodada-024-provas-e56-e57-so-arquivos-novos",
+ "tentativas": [
+  {
+   "numero": 1,
+   "execucao": "50918360113",
+   "inicio": "2026-12-21T22:49:21.468073+00:00",
+   "etapas": [
+    {
+     "etapa": "saude",
+     "inicio": "2026-12-21T22:49:21.823664+00:00",
+     "fim": "2026-12-21T22:49:48.509855+00:00",
+     "duracao_s": 26.686
+    },
+    {
+     "etapa": "construcao_rapida",
+     "inicio": "2026-12-21T22:49:48.510581+00:00",
+     "fim": "2026-12-21T22:59:20.869804+00:00",
+     "duracao_s": 572.359
+    },
+    {
+     "etapa": "testes:juncao",
+     "inicio": "2026-12-21T22:59:20.872399+00:00",
+     "fim": "2026-12-21T23:00:06.689956+00:00",
+     "duracao_s": 45.818
+    }
+   ]
+  }
+ ],
+ "alertas": [],
+ "esgotados": [],
+ "pendente": null,
+ "modelo": null,
+ "parada": null,
+ "concluido": true,
+ "rapido": {}
+}

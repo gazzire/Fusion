@@ -2,70 +2,76 @@
 
 # Gift FUSION
 
-**From idea to delivery in one click.**
+**Uma roda viva de inteligências artificiais trabalhando para um único objetivo: criar a sua ideia.**
 
 [![prova semanal](https://img.shields.io/badge/prova%20semanal-ver%20a%20%C3%BAltima-brightgreen)](https://github.com/gazzire/fusion/blob/prova-semanal/provas/ULTIMA.md) [![PyPI](https://img.shields.io/pypi/v/gift-fusion)](https://pypi.org/project/gift-fusion/)
 
-Artificial intelligence makes mistakes when it works alone and unchecked. Gift FUSION was born from that need: intelligences interconnected, checking each other, improving continuously, so the delivery errs less.
+Inteligência artificial erra quando trabalha sozinha e sem conferência. A Gift FUSION nasceu dessa necessidade: inteligências interligadas, conferindo umas às outras, para a entrega errar menos.
 
-You bring the idea and the need. A team of intelligences works together on it: one builds, another attacks with executable proof, a third questions, and a deterministic judge decides. Only what passes proof reaches you. The library learns from every use: proven patterns return to the shared library, and the team gets better at delivering.
+Você traz a ideia e a necessidade. A conversa começa com a Muse, que conduz a descoberta: entende, especifica e valida com você, e nada é construído antes da sua aprovação. A ideia aprovada é plantada no seu próprio repositório, com as suas próprias inteligências, em famílias diferentes por papel: uma constrói, outra ataca com prova executável, uma terceira interpela, e um juiz determinístico decide. Quem constrói não aprova o próprio trabalho. Só o que passa na prova chega até você, com instruções de uso e o custo medido.
 
-Free, MIT licensed, zero required dependencies. A gift to every GitHub user.
+Gratuito e de código aberto, licença MIT. Um presente para todo usuário do GitHub.
 
 ```
 pip install gift-fusion
 ```
 
-Every Monday a dated proof runs against the real code and is published in this repository: [latest weekly proof](https://github.com/gazzire/fusion/blob/prova-semanal/provas/ULTIMA.md). If something breaks, the proof says FALHOU in public.
+Toda segunda-feira uma prova datada roda contra o código real e é publicada neste repositório: [última prova semanal](https://github.com/gazzire/fusion/blob/prova-semanal/provas/ULTIMA.md). Se algo quebrar, a prova diz FALHOU em público.
 
-**Honest status:** this is an early public version. The proof engine, interconnected intelligences judged by executable proof, runs today in this repository. The general library shared by all users and the one-click command are under construction, tracked in the open X-ray of the whole process. Nothing here is presented as finished before its proof exists.
+**Estado real, conferido em 21 de dezembro de 2026:** a infraestrutura está construída e testada, com 755 testes e 0 falhas, e o ciclo já roda neste repositório construindo, atacando, interpelando e julgando com prova executável. As provas operacionais ainda estão fechando: faltam duas rodadas limpas seguidas com o conjunto escondido limpo, a paridade do juiz em três passagens e a contagem de 24 horas do vigia. A versão 0.2.0 do pacote está preparada e em publicação; a página do pacote ainda mostra a 0.1.1. Nada aqui é apresentado como pronto antes da prova existir.
 
-## A rodada
+## Como funciona
 
-1. **Semente fechada:** ideia, invariantes e critério de pronto. Sem invariante declarada, o motor não parte.
-2. **Claude arquiteta:** desenho quebrado em fatias com interfaces fechadas.
-3. **Gemini interpela o desenho** antes de qualquer código.
-4. **Muse constrói e prova:** fatia por fatia, com testes e conferência na fonte.
-5. **Ataque cruzado completo:** cada ataque traz reprodução da falha ou declaração explícita de nenhuma falha.
-6. **Conjunto escondido:** parte dos ataques fica guardada e só roda no fim.
-7. **Sentinela julga cada rodada**, em versão fixada na semente. Escape bloqueia.
-8. **Revisão final do Claude:** a melhoria volta para a rodada e passa pelo ataque dos outros dois e pela Sentinela. O revisor final propõe, não decreta.
-9. **Consenso:** divergência com reprodução reabre a rodada; sem reprodução, vira limite declarado com dissenso registrado.
-10. **Parada e fusão:** duas rodadas limpas seguidas, conjunto escondido limpo e consenso dos três chamam o dono. Fusão e publicação só com ordem do dono. Teto de 100 rodadas por semente.
+1. **Conversa e descoberta:** você escreve a ideia em frases simples. A Muse devolve o que ficou confirmado, inferido, pendente e em conflito, e a especificação só avança com a sua aprovação.
+2. **Plantio:** a ideia aprovada entra no seu repositório com escopo positivo declarado, critério de aceitação e conjunto escondido de provas. Sem escopo declarado, o ciclo não parte.
+3. **Construção:** a Governanta constrói em paralelo por arquivo, com modelos de famílias diferentes, ponto de salvamento e teto de tempo declarado. Estourou o teto, para declarando e retoma do ponto.
+4. **Ataque:** o Claude ataca o que foi construído, e cada ataque traz reprodução executável da falha ou declaração explícita de nenhuma falha.
+5. **Interpelação:** o Gemini questiona premissas e decisões, sem perda do que foi dito.
+6. **Julgamento:** a Auditoria Sentinela julga com prova executável, em versão fixada, junto com o portão de escopo do Anti Surto e a ligação dos dois portões pela Conexão Viva. Escape confirmado bloqueia e vira correção plantada.
+7. **Vigilância:** o Cão de Guarda acorda sozinho, lê o estado e dispara a próxima etapa. O ciclo não espera ninguém clicar.
+8. **Escrita:** toda escrita do ciclo passa pelo Porteiro e fica registrada com prova. O estado tem dono único.
+9. **Entrega:** aprovado com prova, você recebe o produto no seu repositório, com instruções de uso, custo medido e o relatório final. Reprovado, recebe o problema nomeado e a correção plantada. Só duas notificações: o início e o fim.
+10. **Parada:** duas rodadas limpas seguidas, com o conjunto escondido limpo, fecham o ciclo. Fusão e publicação só com ordem do dono. Tetos de custo, de fichas e de rodadas param o motor.
+
+## As peças e as inteligências
+
+Nenhuma inteligência chama outra direto. O GitHub é o elo: é onde a ideia é plantada, onde o ciclo trabalha, onde cada escrita fica registrada com prova e de onde o veredito volta para a conversa.
+
+- **Muse:** a peça central da conversa. Conduz a descoberta, a especificação e a aprovação, acompanha o ciclo e entrega o veredito com a prova. Entra sem chave, pela ponte de estado do repositório.
+- **Governanta:** constrói. Usa modelos gratuitos em cadeia com saúde conferida, Groq, Mistral e OpenRouter gratuito, com a reserva paga do OpenRouter quando os gratuitos não respondem. As credenciais são os segredos `GROQ_API_KEY`, `MISTRAL_API_KEY` e `OPENROUTER_API_KEY` do repositório, colocados pelo dono.
+- **Claude:** ataca com prova executável e revisa. No ciclo, a credencial é o segredo `CLAUDE_CODE_OAUTH_TOKEN` do repositório, colocado pelo dono.
+- **Gemini:** interpela premissas e decisões. A credencial é o segredo `GEMINI_API_KEY`, chave gratuita colocada pelo dono.
+- **Sentinela:** o juiz determinístico. Julga com prova executável, em versão fixada, e nunca aprova sem evidência: sem prova, o resultado é sem_prova nomeado.
+- **Anti Surto e Conexão Viva:** os dois portões publicados que a FUSION consome como dependência. Um confere se a resposta segue o escopo, a ideia e o processo; o outro liga os dois portões entre a condução e o ciclo.
+- **Porteiro, Cão de Guarda, Biblioteca e Segurança:** o Porteiro escreve e registra; o Cão de Guarda vigia e dispara; a Biblioteca guarda o conhecimento provado por problema, com origem registrada; a Segurança protege chaves e território.
+
+Famílias diferentes por papel, sempre: quem constrói não ataca o próprio trabalho, quem ataca não julga, e o juiz não é uma inteligência opinando, é prova executável. As chaves são sempre suas, digitadas por você nos segredos do seu repositório, nunca no código. O custo de cada rodada é medido chamada a chamada, nunca assumido.
+
+Sem credencial, o motor roda em modo simulado e nomeia o que falta. Com as credenciais nos segredos, a interligação real liga.
 
 ## Regra de fronteira
 
-O repositório da Sentinela não é alterado pelo FUSION: nada de commit, branch ou mudança lá. O FUSION é projeto e repositório separados e consome a Sentinela como dependência em versão fixada, só leitura.
+O repositório da Sentinela não é alterado pela FUSION: nada de commit, branch ou mudança lá. A FUSION é projeto e repositório separados e consome a Sentinela como dependência em versão fixada, só leitura. O mesmo vale para o Anti Surto e a Conexão Viva: dependências publicadas, consumidas, nunca alteradas daqui.
 
-## Como as três IAs se interligam
+## Como ativar
 
-Nenhuma IA chama outra direto. Um workflow orquestrador chama os lados em sequência, grava estado e rodadas na branch da semente e abre o PR para o dono.
+1. Instale o pacote: `pip install gift-fusion`.
+2. Inicie pelo comando `fusion` no terminal. `fusion --help` mostra as opções, e `fusion nova-ideia <pasta> "<ideia>"` cria a pasta da ideia.
+3. Coloque as suas inteligências: no seu repositório do GitHub, em Settings, Secrets and variables, Actions, crie os segredos `GEMINI_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`, `OPENROUTER_API_KEY` e `CLAUDE_CODE_OAUTH_TOKEN`, cada um com a sua própria chave.
+4. Ligue a vigilância: os fluxos ficam na pasta `.github/workflows` do repositório. Com eles na branch principal, o Cão de Guarda acorda pelo agendamento e dispara as etapas. Para conferir, abra a aba Actions e veja as execuções.
+5. Escreva a ideia na conversa com a Muse e aprove a especificação. O ciclo faz o resto e você recebe o produto com a prova.
 
-- **Claude:** o adaptador chama a API de mensagens da Anthropic para arquitetar, atacar e revisar. A credencial é o segredo `ANTHROPIC_API_KEY` do repositório, colocado pelo dono.
-- **Gemini:** o adaptador chama a API do Google AI Studio para interpelar e atacar premissas. A credencial é o segredo `GEMINI_API_KEY`, chave gratuita colocada pelo dono.
-- **Muse:** entra sem chave, pela ponte de estado. O motor grava `prototipo/rodadas/pacote-muse.json`, pausa em `aguardando_muse`, e retoma quando o resultado chega em `prototipo/rodadas/resultado-muse-<tarefa>.json` na branch da semente.
+## A primeira ideia
 
-Sem credencial, o motor roda em modo simulado e nomeia o que falta. Com as credenciais nos segredos, o modo `auto` liga a interligação real. Teto de custo, teto de tokens e teto de 100 rodadas param o motor.
-
-O workflow grava estado e rodadas na branch da semente. Quem abre o PR para o dono é a ponte da Muse, quando o estado está `pronto_para_o_dono`. O GitHub Actions não cria nem aprova PR no FUSION: ninguém aprova o próprio trabalho.
-
-## Semente 001
-
-A primeira semente do FUSION é criar todo o processo do FUSION e interligar Claude, Muse e Gemini: `prototipo/sementes/semente-001-fusion.json`.
-
-## Estado
-
-Processo montado em 17/12/2026: motor com fases completas e pausa por estado, adaptadores reais de Claude e Gemini com transporte testado, ponte de estado da Muse, juiz Sentinela fixado no commit `c143fe7`, CI com testes e juiz, e workflow orquestrador. Prova em modo simulado: semente 001 fecha com 2 rodadas limpas, conjunto escondido com 0 escapes em 2 casos e consenso dos três. A interligação real liga quando o dono coloca as credenciais nos segredos do repositório.
+A primeira ideia da FUSION é construir a própria FUSION: o ciclo construindo a si mesmo, rodada a rodada, até duas rodadas limpas seguidas com o conjunto escondido limpo provarem que ele funciona sem gargalo.
 
 ## Como rodar a prova
 
-Pré-requisito: a Auditoria Sentinela em uma pasta local ou instalada. Aponte `FUSION_SENTINELA` para a pasta que contém `sentinela.py`, ou deixe os dois repositórios lado a lado.
+Pré-requisito: a Auditoria Sentinela instalada ou em pasta local. Aponte `FUSION_SENTINELA` para a pasta que contém `sentinela.py`, ou deixe os dois repositórios lado a lado.
 
 ```bash
 cd prototipo
 FUSION_SENTINELA=/caminho/para/auditoria-sentinela python3 motor.py sementes/semente-de-prova.json
 ```
-pip install gift-fusion
-```
 
-**Weekly proof:** [provas/ULTIMA.md](https://github.com/gazzire/fusion/blob/prova-semanal/provas/ULTIMA.md)
+**Prova semanal:** [provas/ULTIMA.md](https://github.com/gazzire/fusion/blob/prova-semanal/provas/ULTIMA.md)

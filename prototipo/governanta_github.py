@@ -970,6 +970,8 @@ CAMPOS_PLANO_CONHECIDOS = frozenset({
     "tarefas", "invariantes", "limites", "arquivo_testes",
     "testes_aceitacao"})
 CAMPOS_ESCOPO_PACOTE = frozenset({"arquivos", "criterio_aceitacao", "nota"})
+CAMPOS_TAREFA_CONHECIDOS = frozenset({
+    "id", "descricao", "arquivos", "simbolos", "fichas", "depende_de"})
 # Renomeação executora -> governanta: evidência antiga cita o arquivo pelo
 # nome antigo; o símbolo real mora no nome novo.
 ARQUIVOS_RENOMEADOS = {"prototipo/executora_github.py":  # executora -> governanta
@@ -1069,6 +1071,20 @@ def pacote_de_engenharia(pacote):
     problema = (instrucoes if isinstance(instrucoes, str) and instrucoes.strip()
                 else tarefa)
     tarefas = declarado.get("tarefas")
+    if tarefas is not None:
+        # E57: campo desconhecido dentro de dados.plano.tarefas recusa
+        # nomeando o campo, nunca some em silêncio (regra 29).
+        if not isinstance(tarefas, list):
+            raise RecusaPacote("pacote_invalido",
+                               "dados.plano.tarefas deve ser lista")
+        for tarefa_declarada in tarefas:
+            if not isinstance(tarefa_declarada, dict):
+                raise RecusaPacote(
+                    "pacote_invalido",
+                    "dados.plano.tarefas deve conter objetos")
+            _recusar_campos_desconhecidos(
+                tarefa_declarada, CAMPOS_TAREFA_CONHECIDOS,
+                "dados.plano.tarefas")
     if tarefas is None:
         tarefas = ([{"id": "t1", "descricao": problema[:300] or tarefa,
                      "arquivos": arquivos, "simbolos": simbolos}]
@@ -1137,12 +1153,18 @@ def planejar(pacote, raiz=RAIZ):
         return None, [{"recusa": exc.recusa, "detalhe": str(exc)}]
     fichas = fichas_da_biblioteca(pacote_eng["problema"], raiz=raiz)
     reais = simbolos_reais(raiz=raiz)
+    escopo_mod = eng._escopo()
     try:
         plano = eng.montar_plano(pacote_eng, fichas, reais)
+        recusas = eng.conferir_plano(plano, fichas, reais)
     except eng.PlanoErro as exc:
         nome = NOMES_RECUSA.get(type(exc).__name__, type(exc).__name__.lower())
         return None, [{"recusa": nome, "detalhe": str(exc)}]
-    recusas = eng.conferir_plano(plano, fichas, reais)
+    except escopo_mod.EscopoErro as exc:
+        # E56: caminho do plano fora do formato (./, //, .. ou absoluto)
+        # vira recusa nomeada, nunca exceção crua para quem chamou.
+        return None, [{"recusa": "caminho_fora_do_formato",
+                       "detalhe": "%s: %s" % (type(exc).__name__, exc)}]
     return (plano if not recusas else None), recusas
 
 
@@ -1362,10 +1384,17 @@ def main():
     ponto.concluir()
     resultado["tempo_por_etapa"] = [t["etapas"] for t in ponto.dados["tentativas"]]
     resultado["alertas_de_medicao"] = ponto.dados["alertas"]
-    gravar_resultado_e_registrar(tarefa, dict(arquivos, **{
-        ponto.caminho.relative_to(RAIZ).as_posix(): ""}), resultado, modelo,
-        ok, saida)
+    # Registro da prova de zero cartão: o orçamento é escrita do ciclo e
+    # entra no registro do Porteiro junto do resultado; escrever antes de
+    # registrar, nunca depois sem entrada correspondente.
     escrever_orcamento(resultado["orcamento"])
+    escritos = dict(arquivos, **{
+        ponto.caminho.relative_to(RAIZ).as_posix(): "",
+        ARQUIVO_ORCAMENTO: ""})
+    if registro is not None:
+        escritos[ARQUIVO_EMPRESTIMOS] = ""
+    gravar_resultado_e_registrar(tarefa, escritos, resultado, modelo,
+                                 ok, saida)
     print("construção gravada; testes_ok=%s modelo=%s" % (ok, modelo))
     return 0
 

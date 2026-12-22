@@ -2,9 +2,9 @@
   "avisos": [
     "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
   ],
-  "cabeca_base_zero_cartao": "cc04f049cf9f137fe01d034428e88f9aa4c90484",
+  "cabeca_base_zero_cartao": "3527331569445ec282b175ad50f82755517d73e7",
   "estado": "aguardando_correcao_muse",
-  "motivo_parada": "rodada 023 do Claude (contador 19): 3 escapes confirmados (E54, E56, E57). O dono corrigiu E51, E52, E53 (410b49d) e E55 (cc04f04); nao reproduzem mais; suite 787 OK. E54 e do pacote 023 do Claude (dados.escapes gerou teste de E53 nao pedido), ja corrigido no pacote 024. E56 (planejar lanca excecao crua com caminho do plano fora do formato) e E57 (campo desconhecido em dados.plano.tarefas some em silencio) sao do dono (regra 27). Objecoes O1, O3 e O4 do Gemini (019) nao confirmadas, O2 vira E54; dissenso preservado (disputa 89).",
+  "motivo_parada": "rodada 024 do Claude (contador 20): 2 escapes novos confirmados (E58, E59) na entrega da Governanta (3e1e8a0); escopo, tarefa e suite (789 OK) estao certos. E56 e E57 foram corrigidos pelo dono em 9a03786 e nao reproduzem mais (disputas 91 e 92 fechadas); com isso a prova v1 real sai 1 com NAO CONFIRMADO nos dois (E59 sem stub). E58: construido traz ':execucao' sem linha e o fluxo nao confere (disputa 93). E59: a prova sai 1 sempre (disputa 94). Objecoes O1 a O4 do Gemini (020): O1 confirmada (E58); O2 e O4 reproduzidas como limite do pacote 024, nao da construcao; O3 nao confirmada no que afirma; dissenso preservado (disputa 95). Pacote 025: prova v2 em arquivos novos.",
   "papel_obrigatorio_desde": "2026-12-21T01:56:53.392024+00:00",
   "reapreciacoes": [
     {
@@ -58,15 +58,15 @@
       "numero": 16
     }
   ],
-  "rodadas": 19,
+  "rodadas": 20,
   "rodadas_limpas_seguidas": 0,
   "semente": "Criar todo o processo do FUSION e interligar todas as IAs",
-  "tarefa_muse": "rodada-024-provas-e56-e57-so-arquivos-novos",
+  "tarefa_muse": "rodada-025-prova-e56-e57-codigo-de-saida-so-arquivos-novos",
   "ultima_rodada": {
     "conjunto_escondido": "nao rodado: construcao reprovada",
-    "escapes": 3,
+    "escapes": 2,
     "juiz": "pendente (CI julga no push)",
     "limpa": false,
-    "numero": 19
+    "numero": 20
   }
 }

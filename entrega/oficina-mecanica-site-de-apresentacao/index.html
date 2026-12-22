@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nossa Oficina</title>
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f2f1ee;
+    color: #1b1d21;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  header {
+    background: #1f242b;
+    color: #fff;
+    padding: 36px 16px 32px;
+    text-align: center;
+    border-bottom: 6px solid #e8620c;
+  }
+  h1 { margin: 0; font-size: 2rem; line-height: 1.2; }
+  h2 { margin: 0 0 14px; font-size: 1.3rem; }
+  main, footer { max-width: 640px; margin: 0 auto; padding: 16px; }
+  section { margin-bottom: 28px; min-width: 0; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  li {
+    background: #fff;
+    border: 1px solid #d5d2cc;
+    border-left: 5px solid #a84300;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  li span { font-weight: 700; font-size: 1.08rem; flex: 1 1 140px; min-width: 0; }
+  button {
+    min-height: 48px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 2px solid #a84300;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    max-width: 100%;
+  }
+  .principal { width: 100%; background: #a84300; color: #fff; margin-top: 14px; }
+  .secundario { background: #fff; color: #8a3700; }
+  button:focus-visible, select:focus-visible { outline: 3px solid #1b63d6; outline-offset: 2px; }
+  .caixa {
+    background: #fff;
+    border: 1px solid #d5d2cc;
+    border-radius: 12px;
+    padding: 18px 16px;
+  }
+  label { display: block; font-weight: 700; margin-bottom: 6px; }
+  select {
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 10px;
+    font: inherit;
+    color: #1b1d21;
+    background: #fff;
+    border: 2px solid #6b6f76;
+    border-radius: 8px;
+  }
+  #mensagem { margin: 12px 0 0; font-weight: 700; }
+  #mensagem:empty { margin: 0; }
+  .erro { color: #9d1010; }
+  .ok { color: #0d5c2b; }
+  #horario { margin: 0; white-space: pre-wrap; font-size: 1.08rem; }
+  #aviso {
+    background: #fff0f0;
+    border: 2px solid #9d1010;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 20px;
+  }
+  #aviso p { margin: 0 0 10px; font-weight: 700; color: #7a0c0c; }
+  #aviso[hidden] { display: none; }
+  footer { text-align: center; border-top: 1px solid #c9c5be; padding-bottom: 32px; }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<script>if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
+</head>
+<body>
+<header>
+  <h1>Nossa Oficina</h1>
+</header>
+
+<main>
+  <div id="aviso" role="alert" hidden>
+    <p id="textoAviso"></p>
+    <button type="button" class="secundario" id="apagar">Apagar dados estragados e recomeçar</button>
+  </div>
+
+  <section>
+    <h2>Serviços</h2>
+    <ul id="cards"></ul>
+  </section>
+
+  <section class="caixa" id="pedido">
+    <label for="servico">Serviço</label>
+    <select id="servico" autocomplete="off"></select>
+    <button type="button" class="principal" id="pedir">Pedir orçamento pelo WhatsApp</button>
+    <p id="mensagem" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="caixa">
+    <h2>Horário de funcionamento</h2>
+    <p id="horario"></p>
+  </section>
+</main>
+
+<footer>
+  <p id="contato"></p>
+</footer>
+
+<script>
+// Sobre "ReferenceError: test is not defined": a falha vem do arquivo de testes, que usa test() sem que essa função exista
+// na execução. logica.js não chama test(), e criar uma aqui só esconderia o problema. No executor de testes do Node,
+// o arquivo de testes precisa de: const test = require('node:test'); (no Jest, deve ser rodado pelo comando jest).
+// O código das funções e a página não foram alterados. Nenhum teste chegou a ser confirmado: é preciso rodar novamente.
+
+function formatarTelefoneParaWhatsApp(telefone) {
+  var numeros = String(telefone == null ? '' : telefone).replace(/\D/g, '');
+  if (numeros.length < 10 || numeros.length > 13) {
+    throw new Error('Telefone inválido para WhatsApp.');
+  }
+  if (numeros.indexOf('55') === 0 && numeros.length >= 12) {
+    return numeros;
+  }
+  if (numeros.length === 10 || numeros.length === 11) {
+    return '55' + numeros;
+  }
+  return numeros;
+}
+
+function codificarCaractereExtra(caractere) {
+  return '%' + caractere.charCodeAt(0).toString(16).toUpperCase();
+}
+
+function construirMensagemWhatsApp(servico) {
+  if (!servico) {
+    throw new Error('Serviço não informado.');
+  }
+  var texto = 'Olá, gostaria de um orçamento para *' + servico + '*.\n\nVeículo (modelo e ano): ';
+  return encodeURIComponent(texto).replace(/[!'()*]/g, codificarCaractereExtra);
+}
+
+function validarServico(servico, listaServicos) {
+  if (!servico) {
+    throw new Error('Nenhum serviço selecionado.');
+  }
+  if (!Array.isArray(listaServicos) || listaServicos.indexOf(servico) === -1) {
+    throw new Error("Serviço '" + servico + "' não está na lista de serviços oferecidos.");
+  }
+  return true;
+}
+
+function obterServicosPadrao() {
+  return ['Troca de óleo', 'Revisão completa', 'Freios', 'Suspensão', 'Elétrica'];
+}
+
+function obterHorarioPadrao() {
+  return 'Segunda a Sexta: 08:00-18:00; Sábado: 08:00-12:00';
+}
+
+</script>
+<script>
+(function () {
+  // Dados da oficina: troque aqui. Deixe servicos vazio e horario em branco para usar o padrão.
+  var CONFIG = {
+    telefone: '[seu telefone]',
+    servicos: [],
+    horario: ''
+  };
+
+  var CHAVE = 'oficina.ultimaSelecao';
+  var servicos = CONFIG.servicos.length ? CONFIG.servicos : obterServicosPadrao();
+  var bloqueado = false;
+
+  var select = document.getElementById('servico');
+  var mensagem = document.getElementById('mensagem');
+  var aviso = document.getElementById('aviso');
+  var textoAviso = document.getElementById('textoAviso');
+
+  function mostrar(texto, classe) {
+    mensagem.textContent = texto;
+    mensagem.className = classe || '';
+  }
+
+  function bloquear(texto) {
+    bloqueado = true;
+    textoAviso.textContent = texto;
+    aviso.hidden = false;
+  }
+
+  function ler() {
+    var bruto;
+    try {
+      bruto = localStorage.getItem(CHAVE);
+    } catch (e) {
+      bloquear('Não foi possível acessar os dados salvos neste aparelho. Sua escolha não será guardada.');
+      return null;
+    }
+    if (bruto === null) return '';
+    try {
+      var dados = JSON.parse(bruto);
+      if (dados && typeof dados.servico === 'string') return dados.servico;
+    } catch (e) {}
+    bloquear('Os dados salvos neste aparelho estão estragados e não puderam ser lidos. Nada será gravado por cima deles.');
+    return null;
+  }
+
+  function gravar() {
+    if (bloqueado || ler() === null) return;
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify({ servico: select.value }));
+    } catch (e) {
+      textoAviso.textContent = 'Não foi possível salvar sua escolha neste aparelho.';
+      aviso.hidden = false;
+    }
+  }
+
+  function novaOpcao(valor, texto) {
+    var opcao = document.createElement('option');
+    opcao.value = valor;
+    opcao.textContent = texto;
+    select.appendChild(opcao);
+  }
+
+  novaOpcao('', 'Escolha um serviço');
+  servicos.forEach(function (nome) {
+    novaOpcao(nome, nome);
+
+    var item = document.createElement('li');
+    var titulo = document.createElement('span');
+    titulo.textContent = nome;
+    var botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'secundario';
+    botao.textContent = 'Orçamento';
+    botao.addEventListener('click', function () {
+      select.value = nome;
+      mostrar('');
+      gravar();
+      document.getElementById('pedido').scrollIntoView({ block: 'center' });
+      select.focus({ preventScroll: true });
+    });
+    item.appendChild(titulo);
+    item.appendChild(botao);
+    document.getElementById('cards').appendChild(item);
+  });
+
+  document.getElementById('horario').textContent = CONFIG.horario || obterHorarioPadrao();
+  document.getElementById('contato').textContent = 'Entre em contato: ' + (CONFIG.telefone || '[seu telefone]');
+
+  function restaurar() {
+    var salvo = ler();
+    select.value = salvo && servicos.indexOf(salvo) !== -1 ? salvo : '';
+  }
+
+  select.addEventListener('change', function () {
+    mostrar('');
+    gravar();
+  });
+
+  document.getElementById('pedir').addEventListener('click', function () {
+    var servico = select.value;
+    try {
+      validarServico(servico, servicos);
+    } catch (e) {
+      mostrar('Selecione um serviço antes de continuar.', 'erro');
+      return;
+    }
+
+    var telefone = CONFIG.telefone || '[seu telefone]';
+    if (telefone === '[seu telefone]') {
+      mostrar('Número da oficina não configurado.', 'erro');
+      return;
+    }
+
+    var numero;
+    try {
+      numero = formatarTelefoneParaWhatsApp(telefone);
+    } catch (e) {
+      mostrar('Telefone inválido para WhatsApp.', 'erro');
+      return;
+    }
+
+    var link = 'https://wa.me/' + numero + '?text=' + construirMensagemWhatsApp(servico);
+    mostrar('Abrindo WhatsApp...', 'ok');
+    window.open(link, '_blank', 'noopener,noreferrer');
+    gravar();
+    setTimeout(function () {
+      if (mensagem.textContent === 'Abrindo WhatsApp...') mostrar('');
+    }, 3000);
+  });
+
+  document.getElementById('apagar').addEventListener('click', function () {
+    try {
+      localStorage.removeItem(CHAVE);
+    } catch (e) {
+      textoAviso.textContent = 'Não foi possível apagar os dados. Verifique as permissões do navegador.';
+      return;
+    }
+    bloqueado = false;
+    aviso.hidden = true;
+    select.value = '';
+    mostrar('');
+  });
+
+  restaurar();
+})();
+</script>
+</body>
+</html>

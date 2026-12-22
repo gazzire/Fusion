@@ -1,0 +1,108 @@
+[
+ {
+  "nome": "Ver placeholder do telefone",
+  "passos": [
+   {
+    "acao": "ver",
+    "texto": "Entre em contato: [seu telefone]"
+   },
+   {
+    "acao": "nao_ver",
+    "texto": "Entre em contato: 55"
+   }
+  ]
+ },
+ {
+  "nome": "Clique sem selecionar serviço",
+  "passos": [
+   {
+    "acao": "clicar",
+    "botao": "Pedir orçamento pelo WhatsApp"
+   },
+   {
+    "acao": "ver",
+    "texto": "Selecione um serviço antes de continuar."
+   }
+  ]
+ },
+ {
+  "nome": "Telefone não configurado impede WhatsApp",
+  "passos": [
+   {
+    "acao": "escolher",
+    "campo": "Serviço",
+    "valor": "Troca de óleo"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Pedir orçamento pelo WhatsApp"
+   },
+   {
+    "acao": "ver",
+    "texto": "Número da oficina não configurado."
+   }
+  ]
+ },
+ {
+  "nome": "Serviço inválido gera erro de validação",
+  "passos": [
+   {
+    "acao": "escolher",
+    "campo": "Serviço",
+    "valor": "Pintura"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Pedir orçamento pelo WhatsApp"
+   },
+   {
+    "acao": "ver",
+    "texto": "Serviço 'Pintura' não está na lista de serviços oferecidos."
+   }
+  ]
+ },
+ {
+  "nome": "Orçamento via WhatsApp com serviço válido",
+  "passos": [
+   {
+    "acao": "escolher",
+    "campo": "Serviço",
+    "valor": "Freios"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Pedir orçamento pelo WhatsApp"
+   },
+   {
+    "acao": "ver",
+    "texto": "Abrindo WhatsApp..."
+   },
+   {
+    "acao": "link",
+    "nome": "WhatsApp",
+    "contem": "https://wa.me/5511999999999?text=Ol%C3%A1%2C%20gostaria%20de%20um%20or%C3%A7amento%20para%20%2AFreios%2A.%0A%0AVe%C3%ADculo%20%28modelo%20e%20ano%29%3A%20"
+   }
+  ]
+ },
+ {
+  "nome": "Persistência da seleção após recarregar",
+  "passos": [
+   {
+    "acao": "escolher",
+    "campo": "Serviço",
+    "valor": "Suspensão"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Pedir orçamento pelo WhatsApp"
+   },
+   {
+    "acao": "recarregar"
+   },
+   {
+    "acao": "ver",
+    "texto": "Suspensão"
+   }
+  ]
+ }
+]

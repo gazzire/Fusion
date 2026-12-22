@@ -1,0 +1,133 @@
+{
+ "nome": "Oficina Mecânica - Site de Apresentação",
+ "resumo": "Site de uma página para oficina mecânica com lista de serviços, horário de funcionamento e botão que abre o WhatsApp com o serviço escolhido e campo para o cliente informar o veículo.",
+ "confirmado": [
+  "Site para oficina mecânica",
+  "Exibir serviços oferecidos",
+  "Exibir horário de funcionamento",
+  "Botão para pedir orçamento via WhatsApp com o serviço selecionado"
+ ],
+ "inferido": [
+  "Página única (single-page) responsiva para celular e navegador",
+  "Serviços exibidos como cards e também em um seletor (select) para o botão de WhatsApp",
+  "Número de telefone do WhatsApp não informado → placeholder [seu telefone]",
+  "Endereço não informado → não exibido",
+  "Preços não informados → não exibidos",
+  "Dados ficam apenas no aparelho (localStorage) para lembrar último serviço selecionado",
+  "Mensagem do WhatsApp inclui linha em branco \"Veículo (modelo e ano): \" para o cliente preencher",
+  "Se o número da oficina for o placeholder [seu telefone], o botão não abre o WhatsApp e avisa que o número não foi configurado"
+ ],
+ "pendente": [
+  "Otimização de SEO e meta tags",
+  "Integração com Google Maps para localização",
+  "Área de depoimentos de clientes",
+  "Formulário de contato alternativo (e-mail)",
+  "Configuração real do número de WhatsApp, lista de serviços e horário (depende das respostas das perguntas)"
+ ],
+ "conflito": [],
+ "perguntas": [
+  {
+   "pergunta": "Qual é o número de WhatsApp da oficina (com DDD, sem máscara, ex.: 11999999999)?",
+   "adotado": "[seu telefone]"
+  },
+  {
+   "pergunta": "Quais são os nomes dos serviços que deseja listar?",
+   "adotado": "[\"Troca de óleo\", \"Revisão completa\", \"Freios\", \"Suspensão\", \"Elétrica\"]"
+  },
+  {
+   "pergunta": "Qual é o horário de funcionamento (ex.: \"Segunda a Sexta: 08:00-18:00; Sábado: 08:00-12:00\")?",
+   "adotado": "Segunda a Sexta: 08:00-18:00; Sábado: 08:00-12:00"
+  }
+ ],
+ "funcoes": [
+  {
+   "assinatura": "formatarTelefoneParaWhatsApp(telefone)",
+   "faz": "Remove caracteres não numéricos. Se o resultado começar com '55' e tiver 12 ou mais dígitos, assume que já tem código do país e retorna como está. Se tiver 10 ou 11 dígitos, adiciona '55' no início (incluindo caso o DDD seja 55). Lança Error se telefone for vazio ou não tiver 10, 11, 12 ou 13 dígitos após limpeza.",
+   "exemplos": [
+    "formatarTelefoneParaWhatsApp('(11) 99999-9999') -> \"5511999999999\"",
+    "formatarTelefoneParaWhatsApp('11999999999') -> \"5511999999999\"",
+    "formatarTelefoneParaWhatsApp('5511999999999') -> \"5511999999999\"",
+    "formatarTelefoneParaWhatsApp('(55) 99999-9999') -> \"5555999999999\"",
+    "formatarTelefoneParaWhatsApp('') -> Error: \"Telefone inválido para WhatsApp.\"",
+    "formatarTelefoneParaWhatsApp('123') -> Error: \"Telefone inválido para WhatsApp.\""
+   ]
+  },
+  {
+   "assinatura": "construirMensagemWhatsApp(servico)",
+   "faz": "Retorna o texto codificado com encodeURIComponent para URL do WhatsApp contendo saudação, serviço escolhido em negrito (markdown *serviço*) e a linha \"Veículo (modelo e ano): \" para o cliente completar. Lança Error se servico for vazio.",
+   "exemplos": [
+    "construirMensagemWhatsApp('Troca de óleo') -> \"Ol%C3%A1%2C%20gostaria%20de%20um%20or%C3%A7amento%20para%20%2ATroca%20de%20%C3%B3leo%2A.%0A%0AVe%C3%ADculo%20%28modelo%20e%20ano%29%3A%20\"",
+    "construirMensagemWhatsApp('Freios') -> \"Ol%C3%A1%2C%20gostaria%20de%20um%20or%C3%A7amento%20para%20%2AFreios%2A.%0A%0AVe%C3%ADculo%20%28modelo%20e%20ano%29%3A%20\"",
+    "construirMensagemWhatsApp('') -> Error: \"Serviço não informado.\""
+   ]
+  },
+  {
+   "assinatura": "validarServico(servico, listaServicos)",
+   "faz": "Verifica se o serviço selecionado existe na lista de serviços válidos. Retorna true se válido, lança Error com mensagem padronizada se inválido.",
+   "exemplos": [
+    "validarServico('Troca de óleo', ['Troca de óleo','Revisão completa']) -> true",
+    "validarServico('Pintura', ['Troca de óleo','Revisão completa']) -> Error: \"Serviço 'Pintura' não está na lista de serviços oferecidos.\"",
+    "validarServico('', ['Troca de óleo']) -> Error: \"Nenhum serviço selecionado.\""
+   ]
+  },
+  {
+   "assinatura": "obterServicosPadrao()",
+   "faz": "Retorna a lista padrão de serviços usada quando a pessoa não informar a sua lista.",
+   "exemplos": [
+    "obterServicosPadrao() -> [\"Troca de óleo\",\"Revisão completa\",\"Freios\",\"Suspensão\",\"Elétrica\"]"
+   ]
+  },
+  {
+   "assinatura": "obterHorarioPadrao()",
+   "faz": "Retorna o horário padrão usado quando a pessoa não informar o horário.",
+   "exemplos": [
+    "obterHorarioPadrao() -> \"Segunda a Sexta: 08:00-18:00; Sábado: 08:00-12:00\""
+   ]
+  }
+ ],
+ "telas": [
+  {
+   "nome": "Home",
+   "campos": [
+    {
+     "rotulo": "Serviço",
+     "tipo": "select",
+     "opcoes": "lista de serviços vindos de obterServicosPadrao() ou informados pela pessoa"
+    }
+   ],
+   "botoes": [
+    "Pedir orçamento pelo WhatsApp"
+   ],
+   "mostra": [
+    "Título: \"Nossa Oficina\"",
+    "Seção \"Serviços\" com cards: cada card mostra nome do serviço e botão secundário \"Orçamento\" que pré-seleciona o serviço no select principal",
+    "Seção \"Horário de funcionamento\" com texto exato do horário (padrão ou informado)",
+    "Rodapé com texto \"Entre em contato: [seu telefone]\" (placeholder se não informado, ou número real se configurado)",
+    "Ao clicar no botão principal: 1) valida serviço com validarServico; 2) lê telefone configurado; 3) se telefone === \"[seu telefone]\" mostra mensagem \"Número da oficina não configurado.\" e para; 4) senão formata com formatarTelefoneParaWhatsApp; 5) constrói mensagem com construirMensagemWhatsApp; 6) abre nova aba com link \"https://wa.me/{telefoneFormatado}?text={mensagemCodificada}\"; 7) salva serviço selecionado no localStorage"
+   ]
+  }
+ ],
+ "mensagens": [
+  "Selecione um serviço antes de continuar. — exibido ao clicar no botão sem serviço selecionado ou serviço inválido",
+  "Número da oficina não configurado. — exibido ao clicar no botão quando o telefone salvo for o placeholder [seu telefone]",
+  "Telefone inválido para WhatsApp. — exibido se formatarTelefoneParaWhatsApp lançar erro (número configurado mas inválido)",
+  "Abrindo WhatsApp... — exibido brevemente ao gerar o link com sucesso"
+ ],
+ "criterios": [
+  "A página carrega sem erros em navegadores móveis e desktop.",
+  "A lista de serviços exibida nos cards corresponde exatamente à lista usada no select.",
+  "O horário de funcionamento aparece exatamente no formato informado ou padrão (texto livre).",
+  "O botão \"Pedir orçamento pelo WhatsApp\" só abre o link se um serviço estiver selecionado E o telefone da oficina não for o placeholder [seu telefone] E o telefone for válido; caso contrário mostra a mensagem correspondente.",
+  "Se o telefone for o placeholder [seu telefone], o link não é aberto e a mensagem \"Número da oficina não configurado.\" é exibida.",
+  "O link do WhatsApp usa o número formatado por formatarTelefoneParaWhatsApp e a mensagem codificada por construirMensagemWhatsApp.",
+  "A mensagem do WhatsApp inclui o serviço em negrito (markdown *serviço*) e a linha \"Veículo (modelo e ano): \".",
+  "Ao fechar a aba, a última seleção de serviço permanece salva no localStorage e é restaurada na próxima visita.",
+  "Nenhum dado sensível é enviado a servidores; tudo roda no cliente.",
+  "Textos de erro exibidos ao usuário são exatamente os definidos em \"mensagens\".",
+  "O site não exige login, pagamento, nem compartilha dados entre aparelhos.",
+  "Placeholders ([seu telefone], lista de serviços padrão, horário padrão) aparecem visivelmente até serem substituídos pelas respostas das perguntas.",
+  "A validação de serviço impede seleção de valor não listado, lançando Error com mensagem padronizada."
+ ],
+ "uso": "1. Abra o site no celular ou computador. 2. Veja os serviços oferecidos e o horário de funcionamento. 3. Escolha um serviço no menu \"Serviço\" ou clique no botão \"Orçamento\" de um card. 4. Toque em \"Pedir orçamento pelo WhatsApp\". 5. Se o número da oficina não estiver configurado, verá o aviso \"Número da oficina não configurado.\". 6. Se configurado, o WhatsApp abre com a mensagem pronta: \"Olá, gostaria de um orçamento para *Serviço Escolhido*.\n\nVeículo (modelo e ano): \". 7. O cliente completa o modelo/ano do veículo e envia a mensagem para a oficina.",
+ "tipo": "web"
+}

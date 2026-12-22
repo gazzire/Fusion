@@ -269,6 +269,21 @@ class TestEquipe(unittest.TestCase):
             e.pedir("constroi", "", "", str)
         self.assertEqual(len(e.chamadas), 3)
 
+    def test_troca_modelo_gratuito_que_saiu_do_ar(self):
+        r = mock.MagicMock()
+        r.__enter__.return_value.read.return_value = json.dumps({"data": [
+            {"id": "novo/forte:free", "context_length": 200000, "created": 2}, {"id": "novo/outro:free", "context_length": 200000, "created": 1},
+            {"id": "curto/x:free", "context_length": 8000, "created": 3}, {"id": "pago/x", "context_length": 200000, "created": 4}]}).encode()
+        e = self.equipe(lambda *a, **k: r, OPENROUTER_API_KEY="x")
+        e.conferir()
+        self.assertEqual([p[4] for p in e.provedores if p[2] == "OPENROUTER_API_KEY"], ["novo/forte:free"])
+        self.assertIn("novo", {p[1] for p in e.disponiveis("testa")})
+
+    def test_sem_a_lista_segue_com_os_conhecidos(self):
+        e = self.equipe(mock.Mock(side_effect=OSError("fora")), OPENROUTER_API_KEY="x")
+        e.conferir()
+        self.assertEqual(e.provedores, modelos.PROVEDORES)
+
     def test_chave_nunca_aparece_no_erro(self):
         e = self.equipe(mock.Mock(side_effect=OSError("fora")), GROQ_API_KEY="segredo")
         with self.assertRaises(modelos.SemInteligencia) as c:

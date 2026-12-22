@@ -53,20 +53,48 @@ class Equipe:
         self.ambiente = dict(os.environ if ambiente is None else ambiente)
         self.abrir, self.max_chamadas, self.avisar = abrir, max_chamadas, avisar
         self.ordem = ORDEM
+        self.provedores = list(PROVEDORES)
         self.familia = {}
         self.chamadas = []
         self.fora = set()
 
     def disponiveis(self, papel):
         outras = {self.familia.get(OPOSTOS.get(papel))} - {None}
-        lista = [p for p in PROVEDORES if self.ambiente.get(p[2]) and p[0] not in self.fora and p[1] not in outras
+        lista = [p for p in self.provedores if self.ambiente.get(p[2]) and p[0] not in self.fora and p[1] not in outras
                  and (p[0] != "claude" or shutil.which("claude", path=self.ambiente.get("PATH")))]
         preferida = self.familia.get(papel)
         ordem = self.ordem.get(papel, ORDEM["constroi"])
-        return sorted(lista, key=lambda p: (p[1] != preferida, ordem.index(p[1])))
+        # família nova entra no fim, antes só da última da lista
+        return sorted(lista, key=lambda p: (p[1] != preferida, ordem.index(p[1]) if p[1] in ordem else len(ordem) - 1.5))
+
+    def renovar_gratuitos(self):
+        """O OpenRouter tira e põe modelos gratuitos toda semana. Usa os que existem hoje."""
+        if not self.ambiente.get("OPENROUTER_API_KEY"):
+            return
+        try:
+            with self.abrir(urllib.request.Request("https://openrouter.ai/api/v1/models", headers={"User-Agent": "gift-fusion/0.2"}), timeout=20) as r:
+                lista = json.loads(r.read().decode("utf-8"))["data"]
+            livres = {m["id"]: m for m in lista if str(m.get("id", "")).endswith(":free") and (m.get("context_length") or 0) >= 60000
+                      and ((m.get("top_provider") or {}).get("max_completion_tokens") or 32000) >= 8000
+                      and "text" in ((m.get("architecture") or {}).get("output_modalities") or ["text"])}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return
+        if not livres:
+            return
+        fixos = [p for p in self.provedores if p[2] != "OPENROUTER_API_KEY" or p[4] in livres]
+        ja = {p[4] for p in fixos}
+        donos = {"mistralai": "mistral", "meta-llama": "meta"}
+        novos = []
+        for m in sorted(livres.values(), key=lambda m: -(m.get("created") or 0)):
+            dono = m["id"].split("/")[0]
+            familia = donos.get(dono, dono)
+            if m["id"] not in ja and familia != "openrouter" and familia not in {p[1] for p in novos} and len(novos) < 5:
+                novos.append((m["id"][:-5], familia, "OPENROUTER_API_KEY", _OPENROUTER, m["id"]))
+        self.provedores = fixos + novos
 
     def conferir(self):
         """Precisa de duas famílias antes de gastar qualquer chamada."""
+        self.renovar_gratuitos()
         familias = {p[1] for p in self.disponiveis("")}
         if len(familias) < 2:
             raise SemInteligencia(

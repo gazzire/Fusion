@@ -215,12 +215,19 @@ jobs:
         run: |
           pasta=$(ls /tmp/entrega | head -1)
           if [ ! -f "/tmp/entrega/$pasta/index.html" ]; then exit 0; fi
-          if git ls-remote --exit-code -q origin refs/heads/gift-apps; then git checkout -q -B gift-apps origin/gift-apps
-          else git checkout -q --orphan gift-apps; git rm -rfq .; touch .nojekyll; fi
-          rm -rf entrega "./$pasta"; mkdir "$pasta"
-          cd "/tmp/entrega/$pasta" && cp index.html sw.js manifest.webmanifest icone.png "$GITHUB_WORKSPACE/$pasta/"
-          cd "$GITHUB_WORKSPACE"
-          git add -A . && git commit -qm "$pasta" && git push -q origin gift-apps
+          # duas entregas ao mesmo tempo: quem chega depois refaz por cima da outra
+          for tentativa in 1 2 3 4 5; do
+            if git fetch -q origin gift-apps; then git checkout -qf -B gift-apps FETCH_HEAD
+            else git checkout -qf --orphan gift-apps; git rm -rfq --ignore-unmatch .; touch .nojekyll; fi
+            rm -rf "./$pasta"; mkdir "$pasta"
+            for f in index.html sw.js manifest.webmanifest icone.png; do cp "/tmp/entrega/$pasta/$f" "$pasta/"; done
+            git add -A .
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -qm "$pasta"
+            if git push -q origin gift-apps; then exit 0; fi
+            sleep $((tentativa * 3))
+          done
+          exit 1
       - name: Avisar na conversa
         if: always() && github.event_name == 'issue_comment'
         env:

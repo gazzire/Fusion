@@ -144,7 +144,7 @@ def _blocos(texto):
 
 
 def _texto_spec(spec):
-    campos = ["nome", "resumo", "funcoes", "criterios", "uso"] + (["telas", "mensagens"] if spec.get("tipo") == "web" else [])
+    campos = ["nome", "resumo", "funcoes", "criterios", "uso"] + (["confirmado", "telas", "mensagens"] if spec.get("tipo") == "web" else [])
     return "ESPECIFICAÇÃO:\n" + json.dumps({c: spec.get(c) for c in campos}, ensure_ascii=False, indent=1)
 
 

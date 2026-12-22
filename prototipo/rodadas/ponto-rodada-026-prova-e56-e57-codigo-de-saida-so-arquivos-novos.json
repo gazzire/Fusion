@@ -1,0 +1,36 @@
+{
+ "tarefa": "rodada-026-prova-e56-e57-codigo-de-saida-so-arquivos-novos",
+ "tentativas": [
+  {
+   "numero": 1,
+   "execucao": "50971989253",
+   "inicio": "2026-12-22T04:26:33.948176+00:00",
+   "etapas": [
+    {
+     "etapa": "saude",
+     "inicio": "2026-12-22T04:26:33.989853+00:00",
+     "fim": "2026-12-22T04:26:47.330371+00:00",
+     "duracao_s": 13.341
+    },
+    {
+     "etapa": "construcao_rapida",
+     "inicio": "2026-12-22T04:26:47.331256+00:00",
+     "fim": "2026-12-22T04:36:47.395162+00:00",
+     "duracao_s": 600.064
+    }
+   ]
+  }
+ ],
+ "alertas": [],
+ "esgotados": [],
+ "pendente": null,
+ "modelo": null,
+ "parada": null,
+ "concluido": false,
+ "rapido": {
+  "provas/aceitacao_e56_e57_v2.py": {
+   "conteudo": "import importlib.util, sys, os\n\ndef _load_governanta():\n    path = os.path.join(os.path.dirname(__file__), '..', 'prototipo', 'governanta_github.py')\n    spec = importlib.util.spec_from_file_location('g', path)\n    g = importlib.util.module_from_spec(spec)\n    sys.modules['g'] = g\n    spec.loader.exec_module(g)\n    return g\n\ndef main():\n    g = _load_governanta()\n\n    # Prepare P56\n    P56 = {\n        'tarefa': 'rodada-x',\n        'instrucoes': 'provar',\n        'dados': {\n            'escapes': {'E1': 'x'},\n            'escopo_positivo': {\n                'arquivos': ['provas/so_isto.py'],\n                'criterio_aceitacao': 'c'\n            },\n            'plano': {\n                'tarefas': [{\n                    'id': 't1',\n                    'descricao': 'd',\n                    'arquivos': ['./provas/so_isto.py'],\n                    'simbolos': []\n                }]\n            }\n        }\n    }\n\n    # Prepare P57 (same as P56 but with extra field)\n    P57 = {\n        'tarefa': 'rodada-x',\n        'instrucoes': 'provar',\n        'dados': {\n            'escapes': {'E1': 'x'},\n            'escopo_positivo': {\n                'arquivos': ['provas/so_isto.py'],\n                'criterio_aceitacao': 'c'\n            },\n            'plano': {\n                'tarefas': [{\n                    'id': 't1',\n                    'descricao': 'd',\n                    'arquivos': ['./provas/so_isto.py'],\n                    'simbolos': [],\n                    'campo_inventado': 1\n                }]\n            }\n        }\n    }\n\n    lines = []\n\n    # E56\n    try:\n        plano, recusas = g.planejar(P56)\n        lines.append(\"NAO CONFIRMADO | E56\")\n    except Exception as e:\n        if type(e).__name__ in {\"CaminhoRepetido\", \"SubidaDePasta\", \"CaminhoAbsoluto\", \"EscopoErro\"}:\n            lines.append(f\"CONFIRMADO | E56 | {type(e).__name__}\")\n        else:\n            lines.append(f\"NAO RODOU | E56 | {type(e).__name__}\")\n\n    # E57\n    try:\n        plano, recusas = g.planejar(P57)\n        if plano is not None and recusas == []:\n            lines.append(\"CONFIRMADO | E57\")\n        else:\n            lines.append(\"NAO CONFIRMADO | E57\")\n    except Exception as e:\n        lines.append(f\"NAO RODOU | E57 | {type(e).__name__}\")\n\n    for l in lines:\n        print(l)\n\n    # exit code logic\n    exit_code = 0\n    if any(l.startswith(\"NAO RODOU\") for l in lines):\n        exit_code = 2\n    elif any(l.startswith(\"CONFIRMADO\") for l in lines):\n        exit_code = 1\n    sys.exit(exit_code)\n\nif __name__ == \"__main__\":\n    main()\n",
+   "modelo": "groq"
+  }
+ }
+}

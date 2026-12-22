@@ -1,0 +1,105 @@
+{
+ "ideia": "Quero um cadastro de clientes da minha oficina com telefone, carro e placa, e o histórico de serviços de cada carro com data e valor.",
+ "nome": "oficina_cadastro",
+ "veredito": "pronto",
+ "motivo": "15 testes passaram; 15 deles caem num programa vazio",
+ "correcoes": 1,
+ "testes": 15,
+ "falhas": {},
+ "testes_retirados": [],
+ "skills": [
+  "SIT-017"
+ ],
+ "historico": [
+  {
+   "total": 15,
+   "falhas": [
+    "test_carregar_corrompido_nao_altera_arquivo",
+    "test_carregar_inexistente_cria_arquivo",
+    "test_data_sem_zeros_a_esquerda"
+   ]
+  },
+  {
+   "total": 15,
+   "falhas": []
+  }
+ ],
+ "equipe": {
+  "constroi": "openai",
+  "testa": "anthropic"
+ },
+ "chamadas": [
+  {
+   "papel": "constroi",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.3
+  },
+  {
+   "papel": "constroi",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 1825,
+   "segundos": 2.4
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.0
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.4
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": true,
+   "fichas": 3990,
+   "segundos": 13.1
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 3475,
+   "segundos": 20.0
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 204,
+   "segundos": 2.5
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 35.9
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 6228,
+   "segundos": 4.1
+  }
+ ],
+ "fichas": 15722,
+ "segundos": 79
+}

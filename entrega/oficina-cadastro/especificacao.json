@@ -1,0 +1,75 @@
+{
+ "nome": "oficina_cadastro",
+ "resumo": "Programa simples para cadastrar clientes, seus veículos e o histórico de serviços da oficina.",
+ "confirmado": [
+  "cadastro de clientes da minha oficina",
+  "telefone, carro e placa",
+  "histórico de serviços de cada carro com data e valor"
+ ],
+ "inferido": [
+  "o programa deve ter menu em português para leigos",
+  "os dados são armazenados em um arquivo .json fixo",
+  "as datas são inseridas como DD/MM/AAAA",
+  "há opção para listar tudo que está guardado",
+  "arquivo corrompido gera ValueError e não é sobrescrito"
+ ],
+ "pendente": [],
+ "conflito": [],
+ "funcoes": [
+  {
+   "assinatura": "carregar_dados(caminho: str) -> dict",
+   "faz": "Lê o arquivo JSON indicado e devolve o dicionário de dados; levanta ValueError se o conteúdo estiver corrompido.",
+   "exemplos": [
+    "carregar_dados('dados.json') -> {'clientes': []}"
+   ]
+  },
+  {
+   "assinatura": "salvar_dados(dados: dict, caminho: str) -> None",
+   "faz": "Grava o dicionário de dados no arquivo JSON indicado, preservando formatação legível.",
+   "exemplos": [
+    "salvar_dados({'clientes': []}, 'dados.json') -> None"
+   ]
+  },
+  {
+   "assinatura": "adicionar_cliente(dados: dict, nome: str, telefone: str) -> None",
+   "faz": "Inclui um novo cliente com nome e telefone; cria a lista de veículos vazia para ele.",
+   "exemplos": [
+    "adicionar_cliente(dados, 'Ana Silva', '21987654321') -> None"
+   ]
+  },
+  {
+   "assinatura": "adicionar_carro(dados: dict, cliente_nome: str, modelo: str, placa: str) -> None",
+   "faz": "Associa ao cliente existente um novo carro com modelo e placa; inicia o histórico de serviços vazio.",
+   "exemplos": [
+    "adicionar_carro(dados, 'Ana Silva', 'Fiat Uno', 'ABC-1234') -> None"
+   ]
+  },
+  {
+   "assinatura": "registrar_servico(dados: dict, placa: str, data: str, valor: float) -> None",
+   "faz": "Adiciona ao histórico do carro identificado pela placa um serviço com data (DD/MM/AAAA) e valor.",
+   "exemplos": [
+    "registrar_servico(dados, 'ABC-1234', '15/09/2024', 350.0) -> None"
+   ]
+  },
+  {
+   "assinatura": "listar_tudo(caminho: str) -> None",
+   "faz": "Carrega e imprime na tela, de forma legível, todos os clientes, veículos e serviços armazenados.",
+   "exemplos": [
+    "listar_tudo('dados.json') -> None  # exibe o conteúdo completo no console"
+   ]
+  }
+ ],
+ "criterios": [
+  "O programa só usa módulos da biblioteca padrão (json, datetime, os, sys).",
+  "Todas as datas inseridas devem estar no formato DD/MM/AAAA; caso contrário, levanta ValueError.",
+  "O valor do serviço deve ser número positivo; valor zero ou negativo levanta ValueError.",
+  "Ao tentar cadastrar um carro com placa já existente, levanta ValueError.",
+  "Ao registrar serviço para placa inexistente, levanta ValueError.",
+  "Se o arquivo JSON não existir, ele é criado vazio com estrutura {'clientes': []}.",
+  "Se o conteúdo do arquivo JSON não puder ser decodificado, a função carregar_dados levanta ValueError e não altera o arquivo.",
+  "O menu principal aceita apenas opções numéricas válidas; entrada inválida repete a pergunta.",
+  "Ao salvar dados, o arquivo é sobrescrito apenas se a serialização for bem‑sucedida.",
+  "O programa exibe mensagens claras ao usuário para cada operação bem‑sucedida ou erro."
+ ],
+ "uso": "Execute com `python app.py`. Aparecerá um menu numerado em português: 1) Cadastrar cliente, 2) Cadastrar carro, 3) Registrar serviço, 4) Listar tudo, 5) Sair. Digite o número da opção desejada e siga as instruções (nome, telefone, modelo, placa, data no formato DD/MM/AAAA e valor). O programa grava tudo em um arquivo `dados.json` na mesma pasta."
+}

@@ -1,0 +1,79 @@
+name: Gift FUSION
+
+# Liga so quando voce da o start (Run workflow) e desliga sozinho ao entregar.
+# A fabrica roda sem permissao de escrita; so a entrega, depois, grava num ramo.
+on:
+  workflow_dispatch:
+    inputs:
+      ideia:
+        description: "O que voce quer criar?"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  fabricar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      ramo: ${{ steps.nome.outputs.ramo }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar a Gift FUSION
+        run: pip install "git+https://github.com/gazzire/fusion@${{ github.repository == 'gazzire/fusion' && github.sha || 'main' }}"
+      - name: Instalar o comando do Claude, se voce tem a assinatura
+        env:
+          TEM_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: |
+          if [ "$TEM_CLAUDE" = "true" ]; then npm install -g @anthropic-ai/claude-code; fi
+      - name: Fabricar
+        env:
+          IDEIA: ${{ inputs.ideia }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: exec fusion criar --aprovar --pasta entrega "$IDEIA"
+      - name: Mostrar o resultado
+        id: nome
+        if: always()
+        run: |
+          pasta=$(ls entrega 2>/dev/null | head -1)
+          if [ -z "$pasta" ]; then echo "Nada foi entregue. Veja o passo Fabricar." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          cat "entrega/$pasta/LEIA-ME.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "ramo=fusion/$pasta-$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.nome.outputs.ramo != ''
+        with:
+          name: entrega
+          path: entrega
+
+  entregar:
+    needs: fabricar
+    if: ${{ !cancelled() && needs.fabricar.outputs.ramo != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: entrega
+          path: entrega
+      - name: Gravar num ramo proprio
+        env:
+          RAMO: ${{ needs.fabricar.outputs.ramo }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan "$RAMO"
+          git rm -rfq --cached .
+          git add entrega
+          git commit -qm "Entrega da Gift FUSION"
+          git push origin "$RAMO"
+          echo "Entrega no ramo $RAMO" >> "$GITHUB_STEP_SUMMARY"

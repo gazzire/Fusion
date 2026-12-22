@@ -1,0 +1,58 @@
+[
+ {
+  "nome": "Biblioteca vazia inicial",
+  "passos": [
+   {
+    "acao": "ver",
+    "texto": "Nenhum arquivo selecionado."
+   },
+   {
+    "acao": "clicar",
+    "botao": "Selecionar músicas"
+   }
+  ]
+ },
+ {
+  "nome": "Adicionar arquivo invalido",
+  "passos": [
+   {
+    "acao": "clicar",
+    "botao": "Selecionar músicas"
+   },
+   {
+    "acao": "anexar",
+    "campo": "Selecionar músicas",
+    "arquivos": [
+     "foto.jpg"
+    ]
+   },
+   {
+    "acao": "ver",
+    "texto": "Arquivo não suportado."
+   }
+  ]
+ },
+ {
+  "nome": "Recarregar mantem dados",
+  "passos": [
+   {
+    "acao": "clicar",
+    "botao": "Selecionar músicas"
+   },
+   {
+    "acao": "anexar",
+    "campo": "Selecionar músicas",
+    "arquivos": [
+     "musica.mp3"
+    ]
+   },
+   {
+    "acao": "recarregar"
+   },
+   {
+    "acao": "ver",
+    "texto": "musica.mp3"
+   }
+  ]
+ }
+]

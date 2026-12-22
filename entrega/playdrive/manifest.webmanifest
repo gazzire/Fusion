@@ -1,0 +1,19 @@
+{
+ "name": "PlayDrive",
+ "short_name": "PlayDrive",
+ "description": "Reprodutor offline que toca músicas armazenadas no Google Drive, guardando os áudios no aparelho.",
+ "lang": "pt-BR",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#0d1512",
+ "icons": [
+  {
+   "src": "icone.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

@@ -1,0 +1,144 @@
+{
+ "ideia": "Aplicativo de tocar as músicas que estão no Google drive",
+ "nome": "PlayDrive",
+ "tipo": "web",
+ "veredito": "pronto",
+ "motivo": "10 testes passaram; 9 deles caem num programa vazio",
+ "correcoes": 1,
+ "testes": 10,
+ "falhas": {},
+ "testes_retirados": [],
+ "skills": [
+  "SEO-002",
+  "SIT-017"
+ ],
+ "historico": [
+  {
+   "total": 10,
+   "falhas": [
+    "Adicionar arquivo invalido",
+    "Recarregar mantem dados"
+   ]
+  },
+  {
+   "total": 10,
+   "falhas": []
+  }
+ ],
+ "testes_consertados": [],
+ "equipe": {
+  "especifica": "openai",
+  "revisa": "anthropic",
+  "constroi": "anthropic",
+  "testa": "google"
+ },
+ "chamadas": [
+  {
+   "papel": "especifica",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.3
+  },
+  {
+   "papel": "especifica",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "especifica",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 2993,
+   "segundos": 3.8
+  },
+  {
+   "papel": "revisa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 1028,
+   "segundos": 8.3
+  },
+  {
+   "papel": "especifica",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 4879,
+   "segundos": 4.4
+  },
+  {
+   "papel": "constroi",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 10819,
+   "segundos": 59.1
+  },
+  {
+   "papel": "testa",
+   "quem": "openrouter-nemotron",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.3
+  },
+  {
+   "papel": "testa",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.4
+  },
+  {
+   "papel": "testa",
+   "quem": "gemini-flash-lite",
+   "ok": false,
+   "fichas": 3145,
+   "segundos": 9.6
+  },
+  {
+   "papel": "testa",
+   "quem": "openrouter-gemma",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "testa",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.1
+  },
+  {
+   "papel": "testa",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.6
+  },
+  {
+   "papel": "testa",
+   "quem": "gemini-flash-lite",
+   "ok": true,
+   "fichas": 3112,
+   "segundos": 17.7
+  },
+  {
+   "papel": "testa",
+   "quem": "gemini-flash-lite",
+   "ok": true,
+   "fichas": 2960,
+   "segundos": 8.7
+  },
+  {
+   "papel": "constroi",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 7689,
+   "segundos": 37.6
+  }
+ ],
+ "fichas": 36625,
+ "segundos": 144
+}

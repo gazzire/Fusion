@@ -1,0 +1,150 @@
+{
+ "nome": "PlayDrive",
+ "resumo": "Reprodutor offline que toca músicas armazenadas no Google Drive, guardando os áudios no aparelho.",
+ "confirmado": [
+  "Aplicativo de tocar as músicas que estão no Google drive"
+ ],
+ "inferido": [
+  "O app abre o seletor de arquivos do celular, que inclui o Google Drive, permitindo escolher vários arquivos de áudio de uma vez.",
+  "Os arquivos selecionados são filtrados (extensões .mp3, .wav, .ogg, .aac, .m4a, .flac, case‑insensitive) e armazenados como blobs no IndexedDB para uso offline.",
+  "A lista completa de áudios selecionados é exibida, sem limite de quantidade, evitando duplicatas.",
+  "Ao terminar a reprodução de um áudio, o app avança automaticamente para o próximo; há botões Anterior e Próxima que funcionam mesmo com a tela apagada.",
+  "Metadados não são extraídos; o app mostra apenas o nome do arquivo e a data de adição (DD/MM/AAAA).",
+  "Não há necessidade de login, pagamento ou comunicação com servidores externos.",
+  "O app funciona em navegadores e como PWA no celular."
+ ],
+ "pendente": [
+  "Deseja exibir capa da música e outros metadados (título, artista)?",
+  "Quer permitir a criação de playlists nomeadas dentro do app?",
+  "Precisa de botão para compartilhar a música via WhatsApp ou e‑mail?"
+ ],
+ "conflito": [],
+ "perguntas": [
+  {
+   "pergunta": "Deseja que o app mostre título e artista extraídos dos metadados das músicas?",
+   "adotado": "Não mostra metadados; exibe apenas o nome do arquivo."
+  },
+  {
+   "pergunta": "Quer permitir a criação de playlists dentro do app?",
+   "adotado": "Não há playlists; o usuário reproduz a lista completa de arquivos selecionados."
+  },
+  {
+   "pergunta": "Deseja um botão de compartilhamento rápido (WhatsApp, e‑mail) para cada faixa?",
+   "adotado": "Não há compartilhamento; o app apenas reproduz."
+  }
+ ],
+ "funcoes": [
+  {
+   "assinatura": "filtrarAudio(arquivos)",
+   "faz": "Retorna um array contendo apenas os objetos cujo campo name termina com .mp3, .wav, .ogg, .aac, .m4a ou .flac, ignorando maiúsculas/minúsculas. Lança Error('Nenhum arquivo de áudio válido') se nenhum arquivo for aceito.",
+   "exemplos": [
+    "filtrarAudio([{name:'musica.MP3'},{name:'doc.pdf'}]) -> [{name:'musica.MP3'}]",
+    "filtrarAudio([{name:'foto.jpg'}]) -> Error('Nenhum arquivo de áudio válido')"
+   ]
+  },
+  {
+   "assinatura": "formatarTempo(segundos)",
+   "faz": "Converte número inteiro de segundos em string \"MM:SS\" com zeros à esquerda.",
+   "exemplos": [
+    "formatarTempo(75) -> \"01:15\"",
+    "formatarTempo(5) -> \"00:05\""
+   ]
+  },
+  {
+   "assinatura": "alternarEstadoPlay(estadoAtual)",
+   "faz": "Recebe 'tocando' ou 'pausado' e devolve o estado oposto. Lança Error('Estado inválido') para outros valores.",
+   "exemplos": [
+    "alternarEstadoPlay('tocando') -> 'pausado'",
+    "alternarEstadoPlay('pausado') -> 'tocando'",
+    "alternarEstadoPlay('erro') -> Error('Estado inválido')"
+   ]
+  },
+  {
+   "assinatura": "proximaMusica(lista, indiceAtual)",
+   "faz": "Retorna o índice do próximo item da lista ou null se já estiver no último. Lança Error('Lista vazia') se lista for vazia.",
+   "exemplos": [
+    "proximaMusica(['a','b','c'], 1) -> 2",
+    "proximaMusica(['a','b','c'], 2) -> null",
+    "proximaMusica([], 0) -> Error('Lista vazia')"
+   ]
+  },
+  {
+   "assinatura": "indiceAnterior(lista, indiceAtual)",
+   "faz": "Retorna o índice do item anterior ou null se já estiver no primeiro. Lança Error('Lista vazia') se lista for vazia.",
+   "exemplos": [
+    "indiceAnterior(['a','b','c'], 1) -> 0",
+    "indiceAnterior(['a','b','c'], 0) -> null",
+    "indiceAnterior([], 0) -> Error('Lista vazia')"
+   ]
+  },
+  {
+   "assinatura": "gerarChaveAudio(nome, data)",
+   "faz": "Cria uma string única para armazenar o áudio no IndexedDB, no formato \"nome|DDMMYYYY\".",
+   "exemplos": [
+    "gerarChaveAudio('canto.mp3','22/12/2026') -> 'canto.mp3|22122026'"
+   ]
+  }
+ ],
+ "telas": [
+  {
+   "nome": "Biblioteca",
+   "campos": [],
+   "botoes": [
+    "Selecionar músicas"
+   ],
+   "mostra": [
+    "Se houver áudios armazenados, exibe lista: [Nome do arquivo] – [Data de adição DD/MM/AAAA] – [Botão play/pause] – [Botão anterior] – [Botão próximo]",
+    "Se não houver, mostra mensagem \"Nenhum arquivo selecionado.\""
+   ]
+  },
+  {
+   "nome": "Reprodutor",
+   "campos": [
+    {
+     "rotulo": "Tempo decorrido",
+     "tipo": "texto",
+     "opcoes": null
+    },
+    {
+     "rotulo": "Barra de progresso",
+     "tipo": "barra",
+     "opcoes": null
+    }
+   ],
+   "botoes": [
+    "Anterior",
+    "Play/Pause",
+    "Próxima",
+    "Parar",
+    "Voltar à Biblioteca"
+   ],
+   "mostra": [
+    "Nome do arquivo em destaque",
+    "Controles de áudio nativos do elemento <audio>",
+    "Barra de progresso que continua mesmo com a tela apagada"
+   ]
+  }
+ ],
+ "mensagens": [
+  "Nenhum arquivo selecionado.",
+  "Arquivo não suportado.",
+  "Erro ao reproduzir a música.",
+  "Formato não suportado pelo navegador."
+ ],
+ "criterios": [
+  "Aceitar apenas arquivos com extensões .mp3, .wav, .ogg, .aac, .m4a ou .flac, independentemente de maiúsculas/minúsculas.",
+  "Se o usuário selecionar arquivos não‑áudio, exibir a mensagem \"Arquivo não suportado.\" e ignorar esses arquivos.",
+  "Ao abrir o app, mostrar o botão \"Selecionar músicas\" como primeira ação.",
+  "Permitir seleção múltipla; cada arquivo válido é armazenado como blob no IndexedDB usando a chave gerada por gerarChaveAudio.",
+  "Evitar duplicatas: se um áudio já existir no IndexedDB (mesma chave), não armazenar novamente.",
+  "A lista da Biblioteca exibe todos os áudios armazenados, ordenados por data de adição (mais recentes primeiro).",
+  "Ao tocar, usar o elemento <audio>; se o navegador não conseguir reproduzir o formato, mostrar \"Formato não suportado pelo navegador.\".",
+  "Quando a reprodução de um áudio termina, chamar proximaMusica e iniciar automaticamente o próximo, se houver.",
+  "Botões Anterior e Próxima funcionam mesmo com a tela apagada (mantêm o estado de reprodução).",
+  "Todas as datas exibidas seguem o formato DD/MM/AAAA.",
+  "Os dados (blobs e metadados) permanecem no aparelho via IndexedDB e são carregados ao iniciar o app.",
+  "O app funciona offline depois que os arquivos forem armazenados; não requer conexão com servidores externos."
+ ],
+ "uso": "1. Abra o aplicativo. 2. Toque em \"Selecionar músicas\"; o seletor de arquivos do celular aparecerá, permitindo escolher um ou vários arquivos de áudio do Google Drive ou de outras pastas. 3. Os arquivos válidos são armazenados no aparelho (IndexedDB) e listados na tela Biblioteca com nome e data de adição. 4. Toque no ícone play ao lado de um arquivo para iniciar a reprodução. 5. Use os botões Anterior, Play/Pause, Próxima e Parar para controlar a música; a reprodução continua mesmo com a tela apagada. 6. Quando fechar o app, todos os áudios permanecem armazenados e a lista será recarregada na próxima abertura.",
+ "tipo": "web"
+}

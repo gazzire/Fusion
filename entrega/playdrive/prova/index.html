@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d1512">
+<title>PlayDrive</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: #0d1512;
+    color: #f2f7f4;
+    font-family: system-ui, -apple-system, sans-serif;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { margin: 0 0 16px; font-size: 1.9rem; color: #4ee39a; }
+  h2 { margin: 24px 0 12px; font-size: 1.2rem; }
+  button {
+    min-height: 48px;
+    padding: 10px 8px;
+    border: 2px solid #5d7a6d;
+    border-radius: 12px;
+    background: #1b2a24;
+    color: #f2f7f4;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:disabled { opacity: .4; cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .principal { background: #4ee39a; border-color: #4ee39a; color: #06130d; }
+  .largo { width: 100%; }
+  .oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .aviso {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 2px solid #ffc857;
+    background: #2b2210;
+    color: #ffe6ac;
+  }
+  .aviso p { margin: 0 0 10px; }
+  .aviso p:last-child { margin: 0; }
+  .vazio { text-align: center; color: #c5d6cd; padding: 32px 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    margin-bottom: 12px;
+    padding: 14px;
+    border: 2px solid #26382f;
+    border-radius: 16px;
+    background: #142019;
+  }
+  li.atual { border-color: #4ee39a; }
+  .nome { display: block; font-weight: 700; }
+  .data { display: block; margin: 2px 0 10px; color: #b4c8be; font-size: .9rem; }
+  .botoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #titulo {
+    margin: 16px 0;
+    padding: 28px 16px;
+    border-radius: 20px;
+    background: #173a2a;
+    text-align: center;
+    font-size: 1.4rem;
+  }
+  .tempo { display: flex; justify-content: space-between; gap: 8px; }
+  output { font-variant-numeric: tabular-nums; font-size: 1.3rem; font-weight: 700; }
+  label { display: block; }
+  input[type=range] { width: 100%; min-height: 44px; margin: 0; accent-color: #4ee39a; }
+  audio { display: block; width: 100%; margin: 8px 0 16px; }
+  #parar { margin: 8px 0 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PlayDrive</h1>
+
+  <div id="mensagem" class="aviso" role="status" hidden></div>
+
+  <div id="estragado" class="aviso" role="alert" hidden>
+    <p>Não foi possível ler os dados guardados neste aparelho. Nada será gravado até você apagar os dados estragados.</p>
+    <button type="button" id="apagar" class="largo">Apagar dados estragados e recomeçar</button>
+  </div>
+
+  <section id="biblioteca">
+    <button type="button" id="selecionar" class="principal largo" disabled>Selecionar músicas</button>
+    <label for="arquivos" class="oculto">Selecionar músicas</label>
+    <input type="file" id="arquivos" class="oculto" tabindex="-1" multiple accept="audio/*,.mp3,.wav,.ogg,.aac,.m4a,.flac">
+    <h2>Biblioteca</h2>
+    <p id="vazio" class="vazio" hidden>Nenhum arquivo selecionado.</p>
+    <ul id="lista"></ul>
+  </section>
+
+  <section id="reprodutor" hidden>
+    <button type="button" id="voltar" class="largo">Voltar à Biblioteca</button>
+    <h2 id="titulo"></h2>
+    <div class="tempo">
+      <label for="tempo">Tempo decorrido</label>
+      <output id="tempo">00:00</output>
+    </div>
+    <label for="barra">Barra de progresso</label>
+    <input type="range" id="barra" min="0" max="0" step="1" value="0">
+    <audio id="audio" controls preload="auto"></audio>
+    <div class="botoes">
+      <button type="button" id="anterior">Anterior</button>
+      <button type="button" id="playpause" class="principal">Play/Pause</button>
+      <button type="button" id="proxima">Próxima</button>
+    </div>
+    <button type="button" id="parar" class="largo">Parar</button>
+  </section>
+</main>
+
+<script src="logica.js"></script>
+<script>
+(function () {
+  var NOME_BANCO = 'playdrive';
+  var LOJA = 'audios';
+  var TIPOS = { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', aac: 'audio/aac', m4a: 'audio/mp4', flac: 'audio/flac' };
+
+  function el(id) { return document.getElementById(id); }
+  var audio = el('audio');
+  var barra = el('barra');
+
+  var banco = null;
+  var musicas = [];
+  var chavesRuins = [];
+  var carregado = false;
+  var estragado = false;
+  var ocupado = false;
+  var chaveAtual = null;
+  var urlAtual = null;
+
+  function avisar(textos) {
+    var caixa = el('mensagem');
+    caixa.textContent = '';
+    (textos || []).forEach(function (texto) {
+      var p = document.createElement('p');
+      p.textContent = texto;
+      caixa.appendChild(p);
+    });
+    caixa.hidden = !caixa.firstChild;
+  }
+
+  function abrirBanco() {
+    return new Promise(function (ok, falha) {
+      var pedido = indexedDB.open(NOME_BANCO, 1);
+      pedido.onupgradeneeded = function () {
+        pedido.result.createObjectStore(LOJA, { keyPath: 'chave' });
+      };
+      pedido.onsuccess = function () {
+        pedido.result.onversionchange = function () { pedido.result.close(); };
+        ok(pedido.result);
+      };
+      pedido.onerror = function () { falha(pedido.error); };
+    });
+  }
+
+  function transacao(modo, acao) {
+    return new Promise(function (ok, falha) {
+      var tx = banco.transaction(LOJA, modo);
+      var pedido = acao(tx.objectStore(LOJA));
+      tx.oncomplete = function () { ok(pedido && pedido.result); };
+      tx.onerror = tx.onabort = function () { falha(tx.error); };
+    });
+  }
+
+  function registroValido(r) {
+    return !!r && typeof r.chave === 'string' && typeof r.nome === 'string' &&
+      /^\d{2}\/\d{2}\/\d{4}$/.test(r.data) && Number.isFinite(r.criadoEm) && r.blob instanceof Blob;
+  }
+
+  async function carregar() {
+    carregado = false;
+    estragado = false;
+    musicas = [];
+    chavesRuins = [];
+    try {
+      banco = await abrirBanco();
+      var todos = await transacao('readonly', function (loja) { return loja.getAll(); });
+      todos.forEach(function (r) {
+        if (registroValido(r)) musicas.push(r);
+        else chavesRuins.push(r.chave);
+      });
+      estragado = chavesRuins.length > 0;
+    } catch (e) {
+      estragado = true;
+    }
+    musicas.sort(function (a, b) { return b.criadoEm - a.criadoEm; });
+    carregado = true;
+    desenhar();
+  }
+
+  function apagarBanco() {
+    return new Promise(function (ok, falha) {
+      if (banco) banco.close();
+      banco = null;
+      var pedido = indexedDB.deleteDatabase(NOME_BANCO);
+      pedido.onsuccess = ok;
+      pedido.onerror = function () { falha(pedido.error); };
+    });
+  }
+
+  el('apagar').onclick = async function () {
+    avisar([]);
+    try {
+      if (banco && chavesRuins.length) {
+        await transacao('readwrite', function (loja) {
+          chavesRuins.forEach(function (chave) { loja.delete(chave); });
+        });
+        banco.close();
+      } else {
+        await apagarBanco();
+      }
+      await carregar();
+    } catch (e) {
+      avisar(['Não foi possível apagar os dados.']);
+    }
+  };
+
+  function indiceAtual() {
+    return musicas.findIndex(function (m) { return m.chave === chaveAtual; });
+  }
+
+  function botao(texto, acao, desativado) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    b.disabled = desativado;
+    b.onclick = acao;
+    return b;
+  }
+
+  function desenhar() {
+    el('estragado').hidden = !estragado;
+    el('selecionar').disabled = !carregado || estragado || ocupado;
+    el('vazio').hidden = !carregado || estragado || musicas.length > 0;
+    var lista = el('lista');
+    lista.textContent = '';
+    musicas.forEach(function (musica, i) {
+      var li = document.createElement('li');
+      if (musica.chave === chaveAtual) li.className = 'atual';
+      var nome = document.createElement('span');
+      nome.className = 'nome';
+      nome.textContent = musica.nome;
+      var data = document.createElement('span');
+      data.className = 'data';
+      data.textContent = 'Adicionado em ' + musica.data;
+      var botoes = document.createElement('div');
+      botoes.className = 'botoes';
+      var antes = indiceAnterior(musicas, i);
+      var depois = proximaMusica(musicas, i);
+      botoes.appendChild(botao('Play/Pause', function () { playDaLista(i); }, false));
+      botoes.appendChild(botao('Anterior', function () { tocar(antes); mostrarTela(true); }, antes === null));
+      botoes.appendChild(botao('Próxima', function () { tocar(depois); mostrarTela(true); }, depois === null));
+      li.append(nome, data, botoes);
+      lista.appendChild(li);
+    });
+    atualizarControles();
+  }
+
+  function atualizarControles() {
+    var i = indiceAtual();
+    el('anterior').disabled = i < 0 || indiceAnterior(musicas, i) === null;
+    el('proxima').disabled = i < 0 || proximaMusica(musicas, i) === null;
+  }
+
+  function mostrarTela(player) {
+    el('reprodutor').hidden = !player;
+    el('biblioteca').hidden = player;
+    window.scrollTo(0, 0);
+  }
+
+  function falhaAoTocar(erro) {
+    if (erro && erro.name === 'AbortError') return;
+    var semSuporte = (erro && erro.name === 'NotSupportedError') || (audio.error && audio.error.code === 4);
+    avisar([semSuporte ? 'Formato não suportado pelo navegador.' : 'Erro ao reproduzir a música.']);
+  }
+
+  function iniciar() {
+    var promessa = audio.play();
+    if (promessa) promessa.catch(falhaAoTocar);
+  }
+
+  // Tudo aqui é síncrono para a troca de faixa funcionar com a tela apagada.
+  function tocar(i) {
+    var musica = musicas[i];
+    if (i === null || !musica) return;
+    avisar([]);
+    var urlAntiga = urlAtual;
+    chaveAtual = musica.chave;
+    urlAtual = URL.createObjectURL(musica.blob);
+    audio.src = urlAtual;
+    if (urlAntiga) URL.revokeObjectURL(urlAntiga);
+    el('titulo').textContent = musica.nome;
+    barra.max = 0;
+    barra.value = 0;
+    el('tempo').textContent = formatarTempo(0);
+    if ('mediaSession' in navigator && window.MediaMetadata) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: musica.nome, artist: 'PlayDrive' });
+    }
+    iniciar();
+    desenhar();
+  }
+
+  function alternar() {
+    if (!chaveAtual) return;
+    avisar([]);
+    var novo = alternarEstadoPlay(audio.paused ? 'pausado' : 'tocando');
+    if (novo === 'tocando') iniciar();
+    else audio.pause();
+  }
+
+  function playDaLista(i) {
+    if (musicas[i].chave !== chaveAtual || audio.error) {
+      tocar(i);
+      mostrarTela(true);
+    } else {
+      var estavaPausado = audio.paused;
+      alternar();
+      if (estavaPausado) mostrarTela(true);
+    }
+  }
+
+  function irAnterior() {
+    var i = indiceAtual();
+    if (i >= 0) tocar(indiceAnterior(musicas, i));
+  }
+
+  function irProxima() {
+    var i = indiceAtual();
+    if (i >= 0) tocar(proximaMusica(musicas, i));
+  }
+
+  function parar() {
+    audio.pause();
+    if (audio.readyState > 0) audio.currentTime = 0;
+    atualizarTempo();
+  }
+
+  function atualizarTempo() {
+    var atual = Math.floor(audio.currentTime || 0);
+    barra.max = Number.isFinite(audio.duration) ? Math.floor(audio.duration) : 0;
+    barra.value = atual;
+    el('tempo').textContent = formatarTempo(atual);
+  }
+
+  async function adicionar(arquivos) {
+    var avisos = [];
+    var aceitos = [];
+    try {
+      aceitos = filtrarAudio(arquivos);
+    } catch (e) {
+      aceitos = [];
+    }
+    if (aceitos.length < arquivos.length) avisos.push('Arquivo não suportado.');
+    avisar(avisos);
+    if (!aceitos.length) return;
+
+    ocupado = true;
+    el('selecionar').disabled = true;
+    var agora = new Date();
+    var data = doisDigitos(agora.getDate()) + '/' + doisDigitos(agora.getMonth() + 1) + '/' + agora.getFullYear();
+    var falhou = false;
+
+    for (var i = 0; i < aceitos.length; i++) {
+      var arquivo = aceitos[i];
+      var chave = gerarChaveAudio(arquivo.name, data);
+      var repetido = musicas.some(function (m) {
+        return m.chave === chave || (m.nome === arquivo.name && m.blob.size === arquivo.size);
+      });
+      if (repetido) continue;
+      try {
+        // Copia o conteúdo para o aparelho, inclusive quando o arquivo vem do Drive.
+        var conteudo = await arquivo.arrayBuffer();
+        var extensao = arquivo.name.split('.').pop().toLowerCase();
+        var tipo = /^audio\//.test(arquivo.type) ? arquivo.type : TIPOS[extensao];
+        var registro = {
+          chave: chave,
+          nome: arquivo.name,
+          data: data,
+          criadoEm: agora.getTime() + i,
+          blob: new Blob([conteudo], { type: tipo })
+        };
+        await transacao('readwrite', function (loja) { return loja.add(registro); });
+        musicas.unshift(registro);
+      } catch (e) {
+        falhou = true;
+      }
+    }
+
+    musicas.sort(function (a, b) { return b.criadoEm - a.criadoEm; });
+    if (falhou) avisos.push('Não foi possível guardar todas as músicas. Verifique se o arquivo está disponível e se há espaço livre.');
+    avisar(avisos);
+    ocupado = false;
+    desenhar();
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(function () {});
+    }
+  }
+
+  el('selecionar').onclick = function () { el('arquivos').click(); };
+  el('arquivos').onchange = function () {
+    var arquivos = Array.from(this.files);
+    this.value = '';
+    if (arquivos.length && !estragado) adicionar(arquivos);
+  };
+  el('voltar').onclick = function () { mostrarTela(false); };
+  el('anterior').onclick = irAnterior;
+  el('proxima').onclick = irProxima;
+  el('playpause').onclick = alternar;
+  el('parar').onclick = parar;
+  barra.oninput = function () {
+    if (audio.readyState > 0) audio.currentTime = Number(barra.value);
+    el('tempo').textContent = formatarTempo(Number(barra.value));
+  };
+
+  audio.addEventListener('timeupdate', atualizarTempo);
+  audio.addEventListener('loadedmetadata', atualizarTempo);
+  audio.addEventListener('ended', irProxima);
+  audio.addEventListener('error', function () { falhaAoTocar(); });
+  audio.addEventListener('play', function () {
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+  });
+  audio.addEventListener('pause', function () {
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+  });
+
+  if ('mediaSession' in navigator) {
+    var acoes = {
+      play: iniciar,
+      pause: function () { audio.pause(); },
+      stop: parar,
+      previoustrack: irAnterior,
+      nexttrack: irProxima,
+      seekto: function (d) { if (audio.readyState > 0) audio.currentTime = d.seekTime; }
+    };
+    Object.keys(acoes).forEach(function (nome) {
+      try { navigator.mediaSession.setActionHandler(nome, acoes[nome]); } catch (e) {}
+    });
+  }
+
+  carregar();
+})();
+</script>
+</body>
+</html>

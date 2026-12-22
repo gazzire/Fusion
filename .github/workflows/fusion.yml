@@ -1,43 +1,168 @@
 name: Gift FUSION
 
-# Liga so quando voce da o start (Run workflow) e desliga sozinho ao entregar.
-# A fabrica roda sem permissao de escrita; so a entrega, depois, grava num ramo.
+# Liga so quando voce da o start (Run workflow) ou responde na conversa que ela abriu.
+# Desliga sozinho ao terminar. A fabrica roda sem permissao de escrita no repositorio.
 on:
   workflow_dispatch:
     inputs:
       ideia:
         description: "O que voce quer criar?"
         required: true
+      conferir:
+        description: "Ver e aprovar a especificacao antes de construir"
+        type: boolean
+        default: true
+      tipo:
+        description: "web = site ou aplicativo de celular; programa = terminal"
+        type: choice
+        options: [web, programa]
+        default: web
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: read
 
+concurrency:
+  group: gift-fusion-${{ github.event.issue.number || github.run_id }}
+
+env:
+  PACOTE: "git+https://github.com/gazzire/fusion@${{ github.repository == 'gazzire/fusion' && github.sha || 'main' }}"
+
 jobs:
-  fabricar:
+  entender:
+    # Na conversa, so vale resposta de quem tem acesso ao repositorio.
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+        !github.event.issue.pull_request && github.event.issue.state == 'open' &&
+        github.event.issue.user.login == 'github-actions[bot]' &&
+        startsWith(github.event.issue.title, 'Gift FUSION: ') &&
+        github.event.comment.user.type != 'Bot' &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
     outputs:
-      ramo: ${{ steps.nome.outputs.ramo }}
+      passo: ${{ steps.ler.outputs.passo }}
     steps:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Instalar a Gift FUSION
-        run: pip install "git+https://github.com/gazzire/fusion@${{ github.repository == 'gazzire/fusion' && github.sha || 'main' }}"
+        run: pip install -q "$PACOTE"
+      - name: Entender o pedido
+        id: ler
+        env:
+          IDEIA: ${{ inputs.ideia }}
+          CONFERIR: ${{ inputs.conferir }}
+          RESPOSTA: ${{ github.event.comment.body }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$CONFERIR" = "true" ]; then passo=ajustar; else passo=construir; fi
+          else
+            passo=$(python -c "import os; from gift_fusion.fabrica import entender; print(entender(os.environ['RESPOSTA']))")
+          fi
+          echo "passo=$passo" >> "$GITHUB_OUTPUT"
       - name: Instalar o comando do Claude, se voce tem a assinatura
+        if: steps.ler.outputs.passo == 'ajustar'
         env:
           TEM_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
         run: |
-          if [ "$TEM_CLAUDE" = "true" ]; then npm install -g @anthropic-ai/claude-code; fi
-      - name: Fabricar
+          if [ "$TEM_CLAUDE" = "true" ]; then npm install -g --silent @anthropic-ai/claude-code; fi
+      - name: Buscar a conversa
+        if: github.event_name == 'issue_comment' && steps.ler.outputs.passo == 'ajustar'
         env:
-          IDEIA: ${{ inputs.ideia }}
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.issue.number }}
+        run: gh api "repos/$GITHUB_REPOSITORY/issues/$NUMERO" --jq .body > conversa.md
+      - name: Escrever a especificacao
+        if: steps.ler.outputs.passo == 'ajustar'
+        env:
+          TEXTO: ${{ inputs.ideia || github.event.comment.body }}
+          TIPO: ${{ inputs.tipo || 'web' }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-        run: exec fusion criar --aprovar --pasta entrega "$IDEIA"
+        run: fusion pedir conversa.md "$TEXTO" "$TIPO"
+      - name: Mostrar para aprovar
+        if: steps.ler.outputs.passo == 'ajustar'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.issue.number }}
+        run: |
+          if [ -z "$NUMERO" ]; then
+            nome=$(python -c "from gift_fusion.fabrica import ler_conversa; print(ler_conversa('conversa.md')['spec']['nome'][:80])")
+            endereco=$(gh issue create -R "$GITHUB_REPOSITORY" --title "Gift FUSION: $nome" --body-file conversa.md)
+            echo "### Falta a sua aprovacao: $endereco" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh issue edit "$NUMERO" -R "$GITHUB_REPOSITORY" --body-file conversa.md
+            gh issue comment "$NUMERO" -R "$GITHUB_REPOSITORY" --body "Refiz a especificação com o que você disse. Confira no alto da página e responda \`aprovo\` ou o que ainda quer mudar."
+          fi
+      - name: Avisar na conversa
+        if: github.event_name == 'issue_comment' && steps.ler.outputs.passo != 'ajustar'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.issue.number }}
+          PASSO: ${{ steps.ler.outputs.passo }}
+        run: |
+          if [ "$PASSO" = "cancelar" ]; then
+            gh issue close "$NUMERO" -R "$GITHUB_REPOSITORY" --comment "Cancelado. Nada foi construído."
+          else
+            gh issue comment "$NUMERO" -R "$GITHUB_REPOSITORY" --body "Aprovado. Construindo e testando; leva alguns minutos e eu aviso aqui."
+          fi
+      - name: Avisar se nao deu
+        if: failure() && github.event_name == 'issue_comment'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.issue.number }}
+        run: gh issue comment "$NUMERO" -R "$GITHUB_REPOSITORY" --body "Não consegui desta vez, provavelmente por limite gratuito das inteligências. Nada se perdeu; escreva de novo daqui a alguns minutos."
+
+  fabricar:
+    needs: entender
+    if: needs.entender.outputs.passo == 'construir'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      ramo: ${{ steps.nome.outputs.ramo }}
+      veredito: ${{ steps.nome.outputs.veredito }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar a Gift FUSION e o navegador de teste
+        run: |
+          pip install -q "$PACOTE"
+          npm install -g --silent playwright-core
+      - name: Instalar o comando do Claude, se voce tem a assinatura
+        env:
+          TEM_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: |
+          if [ "$TEM_CLAUDE" = "true" ]; then npm install -g --silent @anthropic-ai/claude-code; fi
+      - name: Buscar a especificacao aprovada
+        if: github.event_name == 'issue_comment'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.issue.number }}
+        run: gh api "repos/$GITHUB_REPOSITORY/issues/$NUMERO" --jq .body > conversa.md
+      - name: Fabricar
+        env:
+          IDEIA: ${{ inputs.ideia }}
+          TIPO: ${{ inputs.tipo }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -f conversa.md ]; then exec fusion criar --conversa conversa.md --pasta entrega; fi
+          exec fusion criar --aprovar --tipo "$TIPO" --pasta entrega "$IDEIA"
       - name: Mostrar o resultado
         id: nome
         if: always()
@@ -46,6 +171,7 @@ jobs:
           if [ -z "$pasta" ]; then echo "Nada foi entregue. Veja o passo Fabricar." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
           cat "entrega/$pasta/LEIA-ME.md" >> "$GITHUB_STEP_SUMMARY"
           echo "ramo=fusion/$pasta-$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "veredito=$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['veredito'])" "entrega/$pasta/relatorio.json")" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: always() && steps.nome.outputs.ramo != ''
         with:
@@ -53,27 +179,67 @@ jobs:
           path: entrega
 
   entregar:
-    needs: fabricar
-    if: ${{ !cancelled() && needs.fabricar.outputs.ramo != '' }}
+    needs: [entender, fabricar]
+    if: ${{ !cancelled() && needs.entender.outputs.passo == 'construir' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
+      issues: write
+    env:
+      RAMO: ${{ needs.fabricar.outputs.ramo }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
+        if: env.RAMO != ''
         with:
           name: entrega
-          path: entrega
+          path: /tmp/entrega
       - name: Gravar num ramo proprio
-        env:
-          RAMO: ${{ needs.fabricar.outputs.ramo }}
+        if: env.RAMO != ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan "$RAMO"
-          git rm -rfq --cached .
+          git checkout -q --orphan "$RAMO"
+          git rm -rfq .
+          cp -r /tmp/entrega entrega
           git add entrega
           git commit -qm "Entrega da Gift FUSION"
-          git push origin "$RAMO"
+          git push -q origin "$RAMO"
           echo "Entrega no ramo $RAMO" >> "$GITHUB_STEP_SUMMARY"
+      - name: Juntar os aplicativos prontos no ramo de publicacao
+        # O ramo gift-apps so vai ao ar se voce ligar o GitHub Pages nele.
+        if: env.RAMO != '' && needs.fabricar.outputs.veredito == 'pronto'
+        run: |
+          pasta=$(ls /tmp/entrega | head -1)
+          if [ ! -f "/tmp/entrega/$pasta/index.html" ]; then exit 0; fi
+          # duas entregas ao mesmo tempo: quem chega depois refaz por cima da outra
+          for tentativa in 1 2 3 4 5; do
+            if git fetch -q origin gift-apps; then git checkout -qf -B gift-apps FETCH_HEAD
+            else git checkout -qf --orphan gift-apps; git rm -rfq --ignore-unmatch .; touch .nojekyll; fi
+            rm -rf "./$pasta"; mkdir "$pasta"
+            for f in index.html sw.js manifest.webmanifest icone.png; do cp "/tmp/entrega/$pasta/$f" "$pasta/"; done
+            git add -A .
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -qm "$pasta"
+            if git push -q origin gift-apps; then exit 0; fi
+            sleep $((tentativa * 3))
+          done
+          exit 1
+      - name: Avisar na conversa
+        if: always() && github.event_name == 'issue_comment'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.issue.number }}
+          VEREDITO: ${{ needs.fabricar.outputs.veredito }}
+        run: |
+          if [ -z "$RAMO" ]; then
+            gh issue comment "$NUMERO" -R "$GITHUB_REPOSITORY" --body "Não consegui construir desta vez, provavelmente por limite gratuito das inteligências. A especificação continua aprovada aqui: responda \`aprovo\` de novo daqui a alguns minutos."
+            exit 0
+          fi
+          { cat /tmp/entrega/*/LEIA-ME.md; echo; echo "**Arquivos:** https://github.com/$GITHUB_REPOSITORY/tree/$RAMO/entrega"
+            if [ "$VEREDITO" != "pronto" ]; then echo; echo "Ainda não está pronto. Responda \`aprovo\` para tentar de novo, ou diga o que mudar."; fi; } > aviso.md
+          gh issue comment "$NUMERO" -R "$GITHUB_REPOSITORY" --body-file aviso.md
+          if [ "$VEREDITO" = "pronto" ]; then gh issue close "$NUMERO" -R "$GITHUB_REPOSITORY"; fi

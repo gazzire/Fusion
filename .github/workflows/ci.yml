@@ -20,7 +20,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      - run: npm install -g --silent playwright-core
       - run: python -m unittest discover -s testes -v
+        env:
+          EXIGE_NAVEGADOR: "1"
 
   # Instala do zero, como um usuario, e prova que a fabrica aprova o certo e reprova o errado.
   julgar:

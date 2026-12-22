@@ -48,9 +48,10 @@ class T(unittest.TestCase):
 class EquipeFalsa(modelos.Equipe):
     """Responde da fila de cada papel, passando pela mesma validação."""
 
-    def __init__(self, constroi, testa):
+    def __init__(self, constroi, testa, especifica=(), revisa=()):
         super().__init__(ambiente={}, avisar=lambda *_: None)
-        self.filas = {"constroi": list(constroi), "testa": list(testa)}
+        self.filas = {"constroi": list(constroi), "testa": list(testa),
+                      "especifica": list(especifica), "revisa": list(revisa)}
         self.pedidos = []
 
     def conferir(self):
@@ -60,7 +61,7 @@ class EquipeFalsa(modelos.Equipe):
         self.pedidos.append((papel, pedido))
         if not self.filas[papel]:
             raise modelos.SemInteligencia("fila vazia")
-        self.familia[papel] = {"constroi": "a", "testa": "b"}[papel]
+        self.familia[papel] = "b" if papel in ("testa", "revisa") else "a"
         self.chamadas.append({"papel": papel, "quem": papel, "ok": True, "fichas": 10, "segundos": 0})
         return validar(self.filas[papel].pop(0))
 
@@ -183,20 +184,48 @@ class T(unittest.TestCase):
 
 
 class TestConversa(unittest.TestCase):
-    def conversar(self, respostas, constroi, testa=()):
-        self.equipe = EquipeFalsa(constroi, testa)
+    def conversar(self, respostas, especifica, constroi=(), testa=(), revisa=()):
+        self.equipe = EquipeFalsa(constroi, testa, especifica, revisa)
         fila = iter(respostas)
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"GIFT_FUSION_PASTA": d}):
-            return fabrica.conversar("somar", d, equipe=self.equipe, ler=lambda _: next(fila), avisar=lambda *_: None)
+            return fabrica.conversar("somar", d, tipo="programa", equipe=self.equipe, ler=lambda _: next(fila), avisar=lambda *_: None)
 
     def test_sem_aprovacao_nada_e_construido(self):
-        self.assertIsNone(self.conversar(["não"], [json.dumps(SPEC), CERTO]))
-        self.assertEqual(len(self.equipe.pedidos), 1)
+        self.assertIsNone(self.conversar(["não"], [json.dumps(SPEC)], [CERTO]))
+        self.assertNotIn("constroi", [papel for papel, _ in self.equipe.pedidos])
+
+    def test_revisao_aponta_a_falta_e_a_especificacao_e_refeita(self):
+        melhor = json.dumps(dict(SPEC, resumo="agora completa"))
+        rel = self.conversar(["sim"], [json.dumps(SPEC), melhor], [CERTO], [TESTES], ['{"faltas": ["falta dizer o serviço"]}'])
+        self.assertEqual(rel["veredito"], "pronto")
+        self.assertIn("falta dizer o serviço", [p for papel, p in self.equipe.pedidos if papel == "especifica"][1])
+
+    def test_so_um_sim_limpo_aprova(self):
+        for sim in ("sim", "Aprovo!", " ok ", "Pode construir."):
+            self.assertEqual(fabrica.entender(sim), "construir")
+        for ajuste in ("sim, mas troque a cor", "aprovo se tiver telefone", "não esqueça o telefone"):
+            self.assertEqual(fabrica.entender(ajuste), "ajustar")
+        self.assertEqual(fabrica.entender("Não"), "cancelar")
+
+    def test_conversa_por_escrito_guarda_ideia_e_ajuste_ate_construir(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"GIFT_FUSION_PASTA": d}):
+            arq = Path(d) / "conversa.md"
+            nada = lambda *_: None  # noqa: E731
+            e = EquipeFalsa([CERTO], [TESTES], [json.dumps(SPEC)] * 2)
+            fabrica.pedir_por_escrito(arq, "somar --> tudo", "programa", e, nada)
+            fabrica.pedir_por_escrito(arq, "aceite negativos", "", e, nada)
+            self.assertIn("aceite negativos", [p for papel, p in e.pedidos if papel == "especifica"][1])
+            texto = arq.read_text(encoding="utf-8")
+            self.assertIn("aprovo", texto)
+            self.assertEqual(fabrica.construir_aprovado(arq, Path(d) / "x", e, nada)["veredito"], "pronto")
+            arq.write_text("qualquer coisa", encoding="utf-8")
+            with self.assertRaises(fabrica.FabricaErro):
+                fabrica.construir_aprovado(arq, d, e, nada)
 
     def test_ajuste_refaz_a_especificacao(self):
-        rel = self.conversar(["aceite negativos", "sim"], [json.dumps(SPEC)] * 2 + [CERTO], [TESTES])
+        rel = self.conversar(["aceite negativos", "sim"], [json.dumps(SPEC)] * 2, [CERTO], [TESTES])
         self.assertEqual(rel["veredito"], "pronto")
-        self.assertIn("aceite negativos", self.equipe.pedidos[1][1])
+        self.assertIn("aceite negativos", [p for papel, p in self.equipe.pedidos if papel == "especifica"][1])
 
 
 class TestEquipe(unittest.TestCase):
@@ -239,6 +268,21 @@ class TestEquipe(unittest.TestCase):
         with self.assertRaises(modelos.SemInteligencia):
             e.pedir("constroi", "", "", str)
         self.assertEqual(len(e.chamadas), 3)
+
+    def test_troca_modelo_gratuito_que_saiu_do_ar(self):
+        r = mock.MagicMock()
+        r.__enter__.return_value.read.return_value = json.dumps({"data": [
+            {"id": "novo/forte:free", "context_length": 200000, "created": 2}, {"id": "novo/outro:free", "context_length": 200000, "created": 1},
+            {"id": "curto/x:free", "context_length": 8000, "created": 3}, {"id": "pago/x", "context_length": 200000, "created": 4}]}).encode()
+        e = self.equipe(lambda *a, **k: r, OPENROUTER_API_KEY="x")
+        e.conferir()
+        self.assertEqual([p[4] for p in e.provedores if p[2] == "OPENROUTER_API_KEY"], ["novo/forte:free"])
+        self.assertIn("novo", {p[1] for p in e.disponiveis("testa")})
+
+    def test_sem_a_lista_segue_com_os_conhecidos(self):
+        e = self.equipe(mock.Mock(side_effect=OSError("fora")), OPENROUTER_API_KEY="x")
+        e.conferir()
+        self.assertEqual(e.provedores, modelos.PROVEDORES)
 
     def test_chave_nunca_aparece_no_erro(self):
         e = self.equipe(mock.Mock(side_effect=OSError("fora")), GROQ_API_KEY="segredo")

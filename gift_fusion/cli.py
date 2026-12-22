@@ -9,7 +9,9 @@ AJUDA = """Gift FUSION: uma inteligência constrói, outra tenta quebrar, e o co
   fusion criar "<ideia>"         o mesmo, já com a ideia
       --pasta <pasta>            onde entregar (padrão: aqui)
       --aprovar                  aprova a especificação sem perguntar
+      --tipo web|programa        site e aplicativo, ou programa de terminal (padrão: web, se houver navegador)
   fusion skills ["<ideia>"]      métodos prontos que acompanham o app (--atualizar baixa os novos)
+  fusion pedir <arquivo> <texto> escreve a especificação num arquivo; fusion criar --conversa <arquivo> constrói
   fusion instalar                põe o botão de start no seu repositório do GitHub
 
 Chaves, no seu ambiente, de pelo menos duas famílias:
@@ -19,7 +21,7 @@ Chaves, no seu ambiente, de pelo menos duas famílias:
 def _cmd_criar(args):
     from . import fabrica
 
-    pasta, aprovado, partes = ".", False, []
+    pasta, aprovado, tipo, conversa, partes = ".", False, "", "", []
     args = list(args)
     while args:
         a = args.pop(0)
@@ -27,15 +29,34 @@ def _cmd_criar(args):
             aprovado = True
         elif a == "--pasta" and args:
             pasta = args.pop(0)
+        elif a == "--tipo" and args and args[0] in fabrica.OFICINAS:
+            tipo = args.pop(0)
+        elif a == "--conversa" and args:
+            conversa = args.pop(0)
         elif a.startswith("--"):
             print(AJUDA, file=sys.stderr)
             return 2
         else:
             partes.append(a)
-    rel = fabrica.conversar(" ".join(partes), pasta, aprovado)
+    if conversa:
+        rel = fabrica.construir_aprovado(conversa, pasta)
+    else:
+        rel = fabrica.conversar(" ".join(partes), pasta, aprovado, tipo)
     if rel is None:
         return 0
     return {fabrica.PRONTO: 0, fabrica.REPROVADO: 1}.get(rel["veredito"], 3)
+
+
+def _cmd_pedir(args):
+    """Usado pelo botão do GitHub: escreve a especificação num arquivo, para a pessoa aprovar."""
+    from . import fabrica
+
+    if len(args) < 2:
+        print("Uso: fusion pedir <arquivo> <texto> [web|programa]", file=sys.stderr)
+        return 2
+    tipo = args[2] if len(args) > 2 and args[2] in fabrica.OFICINAS else ""
+    print(fabrica.pedir_por_escrito(args[0], args[1], tipo)["nome"])
+    return 0
 
 
 def _cmd_skills(args):
@@ -85,7 +106,7 @@ def _cmd_instalar(args):
     return 0
 
 
-COMANDOS = {"criar": _cmd_criar, "skills": _cmd_skills, "instalar": _cmd_instalar}
+COMANDOS = {"criar": _cmd_criar, "pedir": _cmd_pedir, "skills": _cmd_skills, "instalar": _cmd_instalar}
 
 
 def main(argv=None):
@@ -96,6 +117,7 @@ def main(argv=None):
     from .biblioteca_ponte import PonteErro
     from .fabrica import FabricaErro
     from .modelos import SemInteligencia
+    from .web import SemNavegador
 
     try:
         if not args:
@@ -105,7 +127,7 @@ def main(argv=None):
             print(f"Não conheço o comando {args[0]!r}.\n\n{AJUDA}", file=sys.stderr)
             return 2
         return comando(args[1:])
-    except (SemInteligencia, FabricaErro, PonteErro) as exc:
+    except (SemInteligencia, SemNavegador, FabricaErro, PonteErro) as exc:
         print(f"Parei: {exc}", file=sys.stderr)
         return 3
     except (EOFError, KeyboardInterrupt):

@@ -91,6 +91,7 @@ class TestFabrica(unittest.TestCase):
         self.assertEqual((rel["veredito"], rel["correcoes"]), ("pronto", 1))
         self.assertIn("return a - b", self.equipe.pedidos[-1][1])
         self.assertIn("AssertionError", self.equipe.pedidos[-1][1])
+        self.assertIn("app.somar(10, 5), 15", self.equipe.pedidos[-1][1])
 
     def test_para_depois_de_tres_correcoes(self):
         rel = self.fabricar([ERRADO] * 9, [TESTES, '{"invalidos": []}'])
@@ -123,6 +124,12 @@ class TestFabrica(unittest.TestCase):
     def test_programa_que_quebra_ao_abrir_nao_passa(self):
         quebra = CERTO.replace('print("oi")', "raise RuntimeError('x')")
         rel = self.fabricar([quebra, CERTO], [TESTES])
+        self.assertEqual((rel["veredito"], rel["correcoes"]), ("pronto", 1))
+
+
+    def test_programa_que_exige_comando_decorado_nao_passa(self):
+        mudo = CERTO.replace('print("oi")', "import argparse; p = argparse.ArgumentParser(); p.add_argument('x'); p.parse_args()")
+        rel = self.fabricar([mudo, CERTO], [TESTES])
         self.assertEqual((rel["veredito"], rel["correcoes"]), ("pronto", 1))
 
 

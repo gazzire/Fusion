@@ -21,7 +21,6 @@ _GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completi
 PROVEDORES = [
     ("mistral-codestral", "mistral", "MISTRAL_API_KEY", "https://api.mistral.ai/v1/chat/completions", "codestral-latest"),
     ("mistral-small", "mistral", "MISTRAL_API_KEY", "https://api.mistral.ai/v1/chat/completions", "mistral-small-latest"),
-    ("gemini-2.5-flash", "google", "GEMINI_API_KEY", _GEMINI, "gemini-2.5-flash"),
     ("gemini-flash-lite", "google", "GEMINI_API_KEY", _GEMINI, "gemini-3.5-flash-lite"),
     ("groq-gpt-oss", "openai", "GROQ_API_KEY", "https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-120b"),
     ("openrouter-glm", "z-ai", "OPENROUTER_API_KEY", _OPENROUTER, "z-ai/glm-5.3:free"),

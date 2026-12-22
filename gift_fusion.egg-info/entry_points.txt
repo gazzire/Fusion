@@ -1,0 +1,2 @@
+[console_scripts]
+fusion = gift_fusion.cli:main

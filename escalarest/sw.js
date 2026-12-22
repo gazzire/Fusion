@@ -1,4 +1,4 @@
-const VERSAO = "escalarest-bc1a1559";
+const VERSAO = "escalarest-a7e24a94";
 const ARQUIVOS = ["./", "index.html", "manifest.webmanifest", "icone.png"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n !== VERSAO && n.startsWith(VERSAO.slice(0, -8))).map((n) => caches.delete(n)))).then(() => self.clients.claim())));

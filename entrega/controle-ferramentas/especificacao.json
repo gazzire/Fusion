@@ -1,0 +1,82 @@
+{
+ "nome": "controle_ferramentas",
+ "resumo": "Programa simples para registrar empréstimos e devoluções de ferramentas e identificar itens atrasados há mais de 7 dias.",
+ "confirmado": [
+  "controlar o empréstimo de ferramentas da obra",
+  "registrar quem pegou, quando pegou e quando devolveu",
+  "mostrar ferramentas que estão fora há mais de 7 dias"
+ ],
+ "inferido": [
+  "o programa terá um menu interativo em português",
+  "as datas serão digitadas no formato DD/MM/AAAA",
+  "os dados serão armazenados em um arquivo JSON padrão (dados.json)",
+  "há opções para registrar empréstimo, registrar devolução, listar tudo e listar atrasados",
+  "a data atual será obtida do computador",
+  "o arquivo corrompido gera ValueError e não é sobrescrito"
+ ],
+ "pendente": [
+  "definir se será permitido registrar empréstimo de mais de uma ferramenta ao mesmo tempo",
+  "decidir se o usuário pode editar ou remover registros existentes"
+ ],
+ "conflito": [],
+ "funcoes": [
+  {
+   "assinatura": "carregar_dados(caminho: str) -> list",
+   "faz": "Lê o arquivo JSON indicado e devolve a lista de registros; cria lista vazia se o arquivo não existir.",
+   "exemplos": [
+    "carregar_dados('dados.json') -> []",
+    "carregar_dados('dados.json') -> [{'ferramenta': 'Martelo', 'pessoa': 'Ana', 'emprestimo': '10/09/2023', 'devolucao': null}]"
+   ]
+  },
+  {
+   "assinatura": "salvar_dados(caminho: str, registros: list) -> None",
+   "faz": "Grava a lista de registros no arquivo JSON indicado, preservando o conteúdo anterior em caso de erro.",
+   "exemplos": [
+    "salvar_dados('dados.json', [{'ferramenta': 'Serra', 'pessoa': 'Carlos', 'emprestimo': '05/09/2023', 'devolucao': null}]) -> None"
+   ]
+  },
+  {
+   "assinatura": "registrar_emprestimo(caminho: str, ferramenta: str, pessoa: str, data: str) -> None",
+   "faz": "Adiciona um novo registro de empréstimo sem devolução; levanta ValueError se já houver empréstimo aberto da mesma ferramenta para a mesma pessoa ou se a data estiver fora do formato DD/MM/AAAA.",
+   "exemplos": [
+    "registrar_emprestimo('dados.json', 'Martelo', 'João', '15/09/2023') -> None",
+    "registrar_emprestimo('dados.json', 'Martelo', 'João', '15-09-2023') -> ValueError('Data deve estar no formato DD/MM/AAAA')"
+   ]
+  },
+  {
+   "assinatura": "registrar_devolucao(caminho: str, ferramenta: str, pessoa: str, data: str) -> None",
+   "faz": "Marca a devolução de um empréstimo aberto; levanta ValueError se não houver registro correspondente ou se a data estiver fora do formato.",
+   "exemplos": [
+    "registrar_devolucao('dados.json', 'Martelo', 'João', '20/09/2023') -> None",
+    "registrar_devolucao('dados.json', 'Serra', 'Maria', '20/09/2023') -> ValueError('Empréstimo não encontrado')"
+   ]
+  },
+  {
+   "assinatura": "listar_todos(caminho: str) -> None",
+   "faz": "Exibe na tela todos os registros armazenados, indicando ferramenta, pessoa, data de empréstimo e data de devolução (ou 'não devolvido').",
+   "exemplos": [
+    "listar_todos('dados.json') -> \"Ferramenta: Martelo, Pessoa: João, Empréstimo: 15/09/2023, Devolução: 20/09/2023\\nFerramenta: Serra, Pessoa: Maria, Empréstimo: 01/09/2023, Devolução: não devolvido\""
+   ]
+  },
+  {
+   "assinatura": "listar_atrasados(caminho: str) -> None",
+   "faz": "Exibe as ferramentas emprestadas há mais de 7 dias sem devolução, calculando a diferença a partir da data atual do computador.",
+   "exemplos": [
+    "listar_atrasados('dados.json') -> \"Ferramenta: Serra, Pessoa: Maria, Empréstimo: 01/09/2023 (há 10 dias)\""
+   ]
+  }
+ ],
+ "criterios": [
+  "Todas as datas devem ser informadas no formato DD/MM/AAAA; caso contrário, a função levanta ValueError com mensagem clara.",
+  "Ao registrar um empréstimo, se já existir um registro aberto (devolucao == null) para a mesma ferramenta e pessoa, a função levanta ValueError.",
+  "Ao registrar devolução, se não houver registro aberto correspondente, a função levanta ValueError.",
+  "O arquivo de dados (dados.json) é criado automaticamente com lista vazia se não existir.",
+  "Se o conteúdo do arquivo JSON não puder ser decodificado (arquivo corrompido), carregar_dados levanta ValueError e o arquivo não é apagado nem sobrescrito.",
+  "Funções que gravam dados (salvar_dados, registrar_emprestimo, registrar_devolucao) recebem o caminho do arquivo como parâmetro explícito.",
+  "O cálculo de atraso usa datetime.date.today() e considera 7 dias completos; itens com diferença > 7 são listados como atrasados.",
+  "O menu interativo aceita apenas opções numéricas válidas (1‑5); entrada inválida exibe mensagem e repete a solicitação.",
+  "Exceções capturadas são apresentadas ao usuário com mensagens amigáveis, sem stack trace.",
+  "Nenhuma dependência externa é usada; tudo funciona apenas com a biblioteca padrão."
+ ],
+ "uso": "Execute o programa com `python app.py`. Será exibido um menu numerado:\n1 - Registrar empréstimo\n2 - Registrar devolução\n3 - Listar ferramentas atrasadas (>7 dias)\n4 - Listar todos os registros\n5 - Sair\nDigite o número da opção desejada e siga as instruções (datas no formato DD/MM/AAAA)."
+}

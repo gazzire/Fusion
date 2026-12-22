@@ -1,0 +1,83 @@
+{
+ "ideia": "Preciso controlar o empréstimo de ferramentas da obra: quem pegou, quando, quando devolveu, e o que está fora há mais de 7 dias.",
+ "nome": "controle_ferramentas",
+ "veredito": "pronto",
+ "motivo": "16 testes passaram; 15 deles caem num programa vazio",
+ "correcoes": 1,
+ "testes": 16,
+ "falhas": {},
+ "testes_retirados": [],
+ "skills": [
+  "YTB-007",
+  "FUS-011"
+ ],
+ "historico": [
+  {
+   "total": 16,
+   "falhas": [
+    "test_carregar_inexistente_cria_lista_vazia"
+   ]
+  },
+  {
+   "total": 16,
+   "falhas": []
+  }
+ ],
+ "equipe": {
+  "constroi": "openai",
+  "testa": "anthropic"
+ },
+ "chamadas": [
+  {
+   "papel": "constroi",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.3
+  },
+  {
+   "papel": "constroi",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 2798,
+   "segundos": 4.0
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 4122,
+   "segundos": 3.7
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 3915,
+   "segundos": 21.3
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 130,
+   "segundos": 1.8
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 5364,
+   "segundos": 2.9
+  }
+ ],
+ "fichas": 16329,
+ "segundos": 33
+}

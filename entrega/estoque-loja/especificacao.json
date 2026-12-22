@@ -1,0 +1,83 @@
+{
+ "nome": "estoque_loja",
+ "resumo": "Controle simples de estoque para cadastrar produtos, registrar entradas e saídas, evitando estoque negativo e avisando itens com pouca quantidade.",
+ "confirmado": [
+  "cadastrar produto",
+  "dar entrada",
+  "dar saída",
+  "não deixar o estoque ficar negativo",
+  "avisar o que está acabando"
+ ],
+ "inferido": [
+  "os dados serão armazenados em um arquivo JSON indicado pelo usuário",
+  "cada produto tem código (único), nome e quantidade em estoque",
+  "o aviso de itens acabando será baseado em um limite configurável (padrão 5 unidades)",
+  "o programa será usado via linha de comando chamando funções do módulo app.py"
+ ],
+ "pendente": [
+  "definir se o limite de aviso será configurável por linha de comando ou fixo",
+  "escolher se o programa deve imprimir tabelas formatadas ou JSON puro"
+ ],
+ "conflito": [],
+ "funcoes": [
+  {
+   "assinatura": "cadastrar_produto(arquivo: str, codigo: str, nome: str, quantidade: int) -> None",
+   "faz": "Adiciona um novo produto ao arquivo de estoque; o código deve ser único e a quantidade não pode ser negativa.",
+   "exemplos": [
+    "cadastrar_produto('estoque.json', '001', 'Caneta', 20) -> None",
+    "cadastrar_produto('estoque.json', '001', 'Lápis', 10) -> ValueError('Código já existe')"
+   ]
+  },
+  {
+   "assinatura": "registrar_entrada(arquivo: str, codigo: str, quantidade: int) -> None",
+   "faz": "Aumenta a quantidade em estoque do produto indicado; a quantidade deve ser positiva.",
+   "exemplos": [
+    "registrar_entrada('estoque.json', '001', 5) -> None",
+    "registrar_entrada('estoque.json', '999', 3) -> KeyError('Código não encontrado')"
+   ]
+  },
+  {
+   "assinatura": "registrar_saida(arquivo: str, codigo: str, quantidade: int) -> None",
+   "faz": "Diminui a quantidade em estoque do produto; impede que o estoque fique negativo.",
+   "exemplos": [
+    "registrar_saida('estoque.json', '001', 2) -> None",
+    "registrar_saida('estoque.json', '001', 30) -> ValueError('Estoque insuficiente')"
+   ]
+  },
+  {
+   "assinatura": "listar_estoque(arquivo: str) -> list[dict]",
+   "faz": "Retorna a lista completa de produtos com código, nome e quantidade atual.",
+   "exemplos": [
+    "listar_estoque('estoque.json') -> [{'codigo': '001', 'nome': 'Caneta', 'quantidade': 23}]"
+   ]
+  },
+  {
+   "assinatura": "produtos_em_falta(arquivo: str, limite: int = 5) -> list[dict]",
+   "faz": "Identifica produtos cuja quantidade está menor ou igual ao limite informado.",
+   "exemplos": [
+    "produtos_em_falta('estoque.json') -> [{'codigo': '002', 'nome': 'Borracha', 'quantidade': 3}]",
+    "produtos_em_falta('estoque.json', limite=2) -> []"
+   ]
+  },
+  {
+   "assinatura": "carregar_estoque(arquivo: str) -> list[dict]",
+   "faz": "Lê o arquivo JSON e devolve a lista de produtos; cria o arquivo vazio se não existir.",
+   "exemplos": [
+    "carregar_estoque('estoque.json') -> []  # arquivo ainda não existia"
+   ]
+  }
+ ],
+ "criterios": [
+  "O parâmetro 'arquivo' deve ser um caminho válido; se o arquivo não existir, será criado automaticamente.",
+  "Ao cadastrar, o 'codigo' deve ser string única; duplicata gera ValueError('Código já existe').",
+  "Quantidades passadas a qualquer função devem ser inteiros >= 0; caso contrário, raise ValueError('Quantidade inválida').",
+  "registrar_saida só aceita quantidade <= estoque atual; caso contrário, raise ValueError('Estoque insuficiente').",
+  "Todas as funções retornam None exceto listar_estoque e produtos_em_falta, que retornam listas de dicionários.",
+  "carregar_estoque sempre retorna uma lista (vazia se o arquivo estiver vazio ou for recém‑criado).",
+  "O arquivo de dados deve ser JSON válido; se o conteúdo for corrompido, raise json.JSONDecodeError.",
+  "produtos_em_falta usa o parâmetro opcional 'limite' (padrão 5); limite negativo gera ValueError('Limite inválido').",
+  "Nenhuma função depende de acesso à internet, data atual ou geração aleatória.",
+  "Erros de tipo (ex.: código não string) levantam TypeError com mensagem explicativa."
+ ],
+ "uso": "No terminal, importe o módulo app e chame as funções desejadas, passando o caminho do arquivo de estoque. Por exemplo:\n\n```bash\npython -c \"import app; app.cadastrar_produto('estoque.json','001','Caneta',10)\"\npython -c \"import app; app.registrar_entrada('estoque.json','001',5)\"\npython -c \"import app; app.registrar_saida('estoque.json','001',3)\"\npython -c \"import app; print(app.listar_estoque('estoque.json'))\"\npython -c \"import app; print(app.produtos_em_falta('estoque.json'))\"\n```"
+}

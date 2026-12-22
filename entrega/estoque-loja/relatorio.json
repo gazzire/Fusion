@@ -1,0 +1,76 @@
+{
+ "ideia": "Um controle de estoque para minha lojinha: cadastrar produto, dar entrada e saída, não deixar o estoque ficar negativo e me avisar o que está acabando.",
+ "nome": "estoque_loja",
+ "veredito": "pronto",
+ "motivo": "18 testes passaram; 18 deles caem num programa vazio",
+ "correcoes": 0,
+ "testes": 18,
+ "falhas": {},
+ "testes_retirados": [],
+ "skills": [
+  "FUS-008"
+ ],
+ "historico": [
+  {
+   "total": 18,
+   "falhas": []
+  }
+ ],
+ "equipe": {
+  "constroi": "nvidia",
+  "testa": "anthropic"
+ },
+ "chamadas": [
+  {
+   "papel": "constroi",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 1975,
+   "segundos": 2.5
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.0
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.5
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": true,
+   "fichas": 4040,
+   "segundos": 11.3
+  },
+  {
+   "papel": "testa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 3337,
+   "segundos": 17.6
+  }
+ ],
+ "fichas": 9352,
+ "segundos": 30
+}

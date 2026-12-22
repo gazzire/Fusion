@@ -1427,5 +1427,22 @@ def main():
     return 0
 
 
+def executar_e_sair(funcao):
+    """Encerra o processo assim que o trabalho acaba. A saida comum do Python
+    espera as chamadas de modelo que perderam a corrida: o resultado ficava
+    pronto e o fluxo seguia preso (13 minutos na 025, 22 na 026)."""
+    try:
+        codigo = int(funcao() or 0)
+    except SystemExit as exc:
+        codigo = exc.code if isinstance(exc.code, int) else int(exc.code is not None)
+    except BaseException:
+        import traceback
+        traceback.print_exc()
+        codigo = 1
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(codigo)
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    executar_e_sair(main)

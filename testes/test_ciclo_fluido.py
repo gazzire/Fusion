@@ -1,8 +1,10 @@
 """Ciclo sem espera morta e sem gastar rodada quando o provedor nao respondeu."""
 import importlib.util
 import json
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -29,6 +31,34 @@ class TestFaltaDeProvedor(unittest.TestCase):
     def test_teste_reprovado_continua_sendo_reprovacao(self):
         self.assertFalse(gov.falta_de_provedor(None, False, "FAIL: test_x", 1))
         self.assertFalse(gov.falta_de_provedor("m", True, "", 1))
+
+
+class TestSaidaImediata(unittest.TestCase):
+    def sair(self, corpo):
+        codigo = (
+            "import sys, time, concurrent.futures as c\n"
+            "sys.path.insert(0, 'prototipo')\n"
+            "import governanta_github as g\n"
+            "def f():\n"
+            "    c.ThreadPoolExecutor(1).submit(time.sleep, 25)\n"
+            "    print('trabalho pronto')\n"
+            "    %s\n"
+            "g.executar_e_sair(f)\n" % corpo)
+        inicio = time.monotonic()
+        r = subprocess.run([sys.executable, "-c", codigo], cwd=RAIZ, capture_output=True, text=True, timeout=60)
+        return r, time.monotonic() - inicio
+
+    def test_nao_espera_modelo_que_nao_respondeu(self):
+        r, segundos = self.sair("return 0")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("trabalho pronto", r.stdout)
+        self.assertLess(segundos, 15)
+
+    def test_falha_continua_sendo_falha(self):
+        r, segundos = self.sair("raise g.ErroGovernanta('x')")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ErroGovernanta", r.stderr)
+        self.assertLess(segundos, 15)
 
 
 class TestModelos(unittest.TestCase):

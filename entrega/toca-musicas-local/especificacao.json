@@ -1,0 +1,80 @@
+{
+ "nome": "toca_musicas_local",
+ "resumo": "Reprodutor simples de músicas armazenadas localmente, com interface de menu em português.",
+ "confirmado": [
+  "Aplicativo de tocar as músicas que estão no Google drive"
+ ],
+ "inferido": [
+  "O programa deve listar as músicas disponíveis",
+  "Permitir ao usuário escolher uma música para tocar",
+  "Exibir informações básicas da música (nome, tamanho)",
+  "Armazenar metadados em um arquivo JSON local",
+  "Usar um menu numerado para interação"
+ ],
+ "pendente": [
+  "Como obter as músicas do Google Drive sem usar internet ou bibliotecas externas",
+  "Formato de áudio suportado pelo módulo padrão (ex.: .wav) e como reproduzi‑lo",
+  "Caminho padrão onde os arquivos de áudio serão armazenados"
+ ],
+ "conflito": [
+  "Necessidade de acessar o Google Drive (requere internet e APIs externas) versus a restrição de usar apenas a biblioteca padrão e não depender de internet"
+ ],
+ "funcoes": [
+  {
+   "assinatura": "carregar_catalogo(caminho_json: str) -> list",
+   "faz": "Lê o arquivo JSON que contém a lista de músicas e devolve uma lista de dicionários com os metadados.",
+   "exemplos": [
+    "carregar_catalogo('dados/musicas.json') -> [{'id': 1, 'nome': 'song1.wav', 'tamanho': 34231}]"
+   ]
+  },
+  {
+   "assinatura": "salvar_catalogo(caminho_json: str, catalogo: list) -> None",
+   "faz": "Grava a lista de músicas no arquivo JSON indicado, sobrescrevendo apenas se o arquivo existir e estiver íntegro.",
+   "exemplos": [
+    "salvar_catalogo('dados/musicas.json', [{'id': 1, 'nome': 'song1.wav', 'tamanho': 34231}]) -> None"
+   ]
+  },
+  {
+   "assinatura": "listar_musicas(catalogo: list) -> None",
+   "faz": "Exibe na tela um menu numerado com todas as músicas disponíveis.",
+   "exemplos": [
+    "listar_musicas([{'id': 1, 'nome': 'song1.wav'}]) -> \"1 - song1.wav\""
+   ]
+  },
+  {
+   "assinatura": "reproduzir_musica(caminho_arquivo: str) -> None",
+   "faz": "Toca o arquivo de áudio WAV usando apenas a biblioteca padrão (winsound ou simpleaudio via wave).",
+   "exemplos": [
+    "reproduzir_musica('musicas/song1.wav') -> None  # áudio reproduzido"
+   ]
+  },
+  {
+   "assinatura": "menu_principal(caminho_json: str, pasta_musicas: str) -> None",
+   "faz": "Controla o fluxo de interação: mostra opções, recebe escolha, chama as funções adequadas.",
+   "exemplos": [
+    "menu_principal('dados/musicas.json', 'musicas/') -> None"
+   ]
+  },
+  {
+   "assinatura": "validar_arquivo_json(caminho_json: str) -> None",
+   "faz": "Verifica se o arquivo JSON está bem‑formado; levanta ValueError se estiver corrompido.",
+   "exemplos": [
+    "validar_arquivo_json('dados/musicas.json') -> None",
+    "validar_arquivo_json('dados/ruim.json') -> ValueError('Arquivo JSON corrompido')"
+   ]
+  }
+ ],
+ "criterios": [
+  "O programa deve ser executado com `python app.py`.",
+  "Todas as datas (se houver) são inseridas no formato DD/MM/AAAA.",
+  "Os dados são armazenados em `dados/musicas.json`; o caminho não é solicitado ao usuário.",
+  "Se o arquivo JSON estiver corrompido, a função `validar_arquivo_json` levanta `ValueError` e o programa não o sobrescreve.",
+  "O menu principal apresenta opções numeradas: 1) Listar músicas, 2) Tocar música, 3) Ver todas as músicas guardadas, 4) Sair.",
+  "A escolha de opção inválida gera `ValueError` com mensagem clara e retorna ao menu.",
+  "A função `reproduzir_musica` aceita apenas arquivos `.wav`; arquivos de outro tipo levantam `UnsupportedOperation`.",
+  "Nenhuma dependência externa é usada; apenas módulos da biblioteca padrão (`json`, `os`, `wave`, `winsound` ou `subprocess`).",
+  "A data atual do computador é obtida via `datetime.date.today()` e usada apenas para exibir a data no cabeçalho do menu.",
+  "O programa não tenta acessar a internet nem APIs externas; se o usuário quiser músicas do Google Drive, isso deve ser feito manualmente antes de usar o programa."
+ ],
+ "uso": "Execute `python app.py`. O programa mostrará um menu numerado em português: \n1 – Listar músicas disponíveis\n2 – Tocar uma música (digite o número da música listada)\n3 – Ver todas as músicas guardadas (exibe o conteúdo completo do JSON)\n4 – Sair\nDigite a opção desejada e siga as instruções na tela. As datas, se solicitadas, devem ser inseridas como DD/MM/AAAA. O programa usa o arquivo `dados/musicas.json` no diretório atual para armazenar os metadados das músicas."
+}

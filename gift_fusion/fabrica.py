@@ -38,11 +38,11 @@ Responda SOMENTE com um objeto JSON, sem texto em volta, com estes campos:
 "conflito": lista de pontos contraditórios que a pessoa precisa decidir (vazia se não houver);
 "funcoes": lista de 4 a 8 funções públicas do arquivo app.py, cada uma com "assinatura" (Python válido, com nomes de parâmetros), "faz" (uma frase) e "exemplos" (lista de 1 a 3 textos "chamada -> resultado exato");
 "criterios": lista de 5 a 10 regras verificáveis, incluindo o que acontece com entrada inválida (qual exceção);
-"uso": como a pessoa usa pelo terminal, em português simples.
-Regras: funções que gravam recebem o caminho do arquivo como parâmetro; nada depende de internet, data de hoje ou sorteio sem receber isso por parâmetro; todo exemplo precisa concordar com os critérios. Escreva em português."""
+"uso": como a pessoa usa: abre com python app.py e segue um menu numerado em português, sem decorar comando.
+Regras: quem usa é leigo; no menu, datas são digitadas como DD/MM/AAAA e os dados ficam num arquivo .json padrão, sem perguntar o caminho a cada passo; a data de hoje vem do computador, sem perguntar; sempre há uma opção para ver tudo o que está guardado, com o número que as outras opções pedem; arquivo de dados estragado gera ValueError e nunca é apagado nem sobrescrito; funções que gravam recebem o caminho do arquivo como parâmetro; nada depende de internet, data de hoje ou sorteio sem receber isso por parâmetro; todo exemplo precisa concordar com os critérios. Escreva em português."""
 
 _CONSTRUIR = """Você programa em Python usando só a biblioteca padrão. Escreva o arquivo app.py completo seguindo a especificação à risca:
-as mesmas assinaturas, os mesmos resultados dos exemplos e as mesmas exceções. Inclua main() com o menu ou comando de terminal descrito em "uso", com mensagens em português, e termine com if __name__ == "__main__": main().
+as mesmas assinaturas, os mesmos resultados dos exemplos e as mesmas exceções. Inclua main() com o menu numerado descrito em "uso", aberto sem nenhum argumento, com mensagens em português e uma opção para sair, e termine com if __name__ == "__main__": main().
 Não abra rede nem outros programas. Importar app não pode executar nada. O programa não pode terminar com erro cru na tela.
 Responda SOMENTE neste formato:
 === ARQUIVO: app.py ===
@@ -203,6 +203,41 @@ def rodar_testes(app, testes):
         return json.loads(partes[1])
 
 
+def menu_aguenta(app):
+    """Passa por todas as opções do menu, com respostas comuns e tortas e com o arquivo de dados
+    estragado. Erro cru na tela ou dado perdido é defeito. Devolve "" ou o defeito."""
+    comuns = ["Ana", "Corte", "01/12/2026", "10:00", "3", "1"]
+    ESTRAGADO = "{estragado"
+
+    def usar(pasta, linhas):
+        try:
+            r = _isolado(["app.py"], pasta, 8, entrada="\n".join(linhas) + "\n")
+        except subprocess.TimeoutExpired:
+            return ""
+        partes = r.stderr.split("Traceback (most recent call last)")
+        ultimo = r.stderr.strip().splitlines()[-1] if r.stderr.strip() else ""
+        return "" if len(partes) == 1 or ultimo.startswith("EOFError") else r.stderr[-900:]
+
+    with tempfile.TemporaryDirectory() as d:
+        pasta = Path(d)
+        (pasta / "app.py").write_text(app, encoding="utf-8")
+        for opcao in map(str, range(1, 10)):
+            for respostas in (comuns, ["3"] * 6, ["texto"] * 6, [""] * 6):
+                erro = usar(pasta, [opcao, *respostas])
+                if erro:
+                    return "No menu, a opção %s com as respostas %s quebrou na tela:\n%s" % (opcao, respostas, erro)
+        dados = [f for f in pasta.iterdir() if f.is_file() and f.suffix == ".json"]
+        for f in dados:
+            f.write_text(ESTRAGADO, encoding="utf-8")
+        for opcao in map(str, range(1, 10)) if dados else ():
+            erro = usar(pasta, [opcao, *comuns])
+            if erro:
+                return "Com o arquivo de dados estragado, a opção %s quebrou na tela em vez de avisar:\n%s" % (opcao, erro)
+            if any(not f.exists() or f.read_text(encoding="utf-8", errors="replace") != ESTRAGADO for f in dados):
+                return "Com o arquivo de dados estragado, a opção %s apagou ou sobrescreveu o arquivo; precisa avisar e não mexer nele." % opcao
+    return ""
+
+
 def abre(app):
     """O programa abre no terminal sem erro cru, mesmo se a pessoa sair logo."""
     with tempfile.TemporaryDirectory() as d:
@@ -213,6 +248,8 @@ def abre(app):
             return ""
     if "Traceback" in r.stderr and "EOFError" not in r.stderr:
         return r.stderr[-900:]
+    if not r.stdout.strip():
+        return "python app.py, sem argumentos, precisa mostrar o menu. Mostrou: " + (r.stderr[-300:] or "nada")
     return ""
 
 
@@ -235,6 +272,13 @@ def _sem_testes(testes, nomes):
         if isinstance(no, ast.ClassDef) and not no.body:
             no.body = [ast.Pass()]
     return ast.unparse(ast.fix_missing_locations(arvore)) + "\n"
+
+
+def _codigo_dos_testes(testes, nomes):
+    """O texto dos testes que falharam: sem ele, quem corrige não sabe que entrada quebrou."""
+    achados = [ast.get_source_segment(testes, no) for no in ast.walk(ast.parse(testes))
+               if isinstance(no, ast.FunctionDef) and no.name in nomes]
+    return "\n\n".join(a for a in achados if a)
 
 
 def testes_que_provam(app, testes):
@@ -266,9 +310,9 @@ def fabricar(ideia, spec, pasta, equipe, avisar=print):
         revisado = False
         while True:
             r = rodar_testes(app, testes)
-            erro_ao_abrir = abre(app)
-            if erro_ao_abrir:
-                r["falhas"]["(abrir o programa)"] = erro_ao_abrir
+            defeito = abre(app) or menu_aguenta(app)
+            if defeito:
+                r["falhas"]["(usar o programa pelo menu)"] = defeito
             avisar("Testes: %d, falhas: %d" % (r["total"], len(r["falhas"])))
             rel["historico"].append({"total": r["total"], "falhas": sorted(r["falhas"])})
             rel.update(testes=r["total"], falhas=r["falhas"])
@@ -302,6 +346,7 @@ def fabricar(ideia, spec, pasta, equipe, avisar=print):
             falhas = "\n\n".join("%s\n%s" % kv for kv in sorted(r["falhas"].items())[:8])
             app = equipe.pedir("constroi", _CONSTRUIR, texto + "\n\nSEU CÓDIGO ATUAL:\n" + app +
                                "\n\nO COMPUTADOR RODOU E FALHOU:\n" + falhas +
+                               "\n\nTESTES QUE FALHARAM:\n" + _codigo_dos_testes(testes, set(r["falhas"])) +
                                "\n\nDevolva o app.py inteiro corrigido. Corrija a causa; não trate o teste como caso especial.",
                                _arquivo("app.py"))
     except SemInteligencia as exc:

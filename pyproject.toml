@@ -5,18 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gift-fusion"
 version = "0.2.0"
-description = "Gift FUSION: divergent rounds between artificial intelligences, judged by executable proof"
+description = "Gift FUSION: one AI builds, another tries to break it, and the computer decides by running the tests"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 authors = [{ name = "Andre Luiz Gazire Maia" }]
-dependencies = ["anti-surto==1.0.0", "conexao-viva==1.0.0"]
+dependencies = []
 
 [project.urls]
 Repository = "https://github.com/gazzire/fusion"
-
-[project.optional-dependencies]
-mcp = ["mcp"]
 
 [project.scripts]
 fusion = "gift_fusion.cli:main"

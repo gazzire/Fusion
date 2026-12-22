@@ -13,7 +13,7 @@ from unittest import mock
 
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
-from gift_fusion import biblioteca_ponte, cli, motor, skills  # noqa: E402
+from gift_fusion import biblioteca_ponte, cli, skills  # noqa: E402
 
 CONSTRUTOR = """
 import json, pathlib

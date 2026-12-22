@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oficina Exemplo</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #f2f1ee;
+    color: #17202a;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  header {
+    background: #17202a;
+    color: #ffffff;
+    padding: 32px 20px 28px;
+    text-align: center;
+    border-bottom: 6px solid #e8620c;
+  }
+  h1 { margin: 0; font-size: 2rem; line-height: 1.2; }
+  header p { margin: 8px 0 0; color: #d5dbe1; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px; }
+  section {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+  h2 { margin: 0 0 12px; font-size: 1.25rem; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    padding: 12px 0 12px 14px;
+    border-left: 4px solid #b84300;
+    background: #faf7f4;
+    margin-bottom: 8px;
+    border-radius: 0 8px 8px 0;
+    font-weight: 600;
+  }
+  li:last-child { margin-bottom: 0; }
+  .horario { margin: 0; font-size: 1.1rem; }
+  .periodo { white-space: nowrap; }
+  label { display: block; font-weight: 700; margin-bottom: 6px; }
+  select, button, .botao {
+    width: 100%;
+    min-height: 52px;
+    font: inherit;
+    border-radius: 10px;
+  }
+  select {
+    padding: 10px;
+    border: 2px solid #5d6976;
+    background: #ffffff;
+    color: #17202a;
+  }
+  button, .botao {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 16px;
+    border: 0;
+    background: #b84300;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  button:hover, .botao:hover { background: #943600; }
+  select:focus-visible, button:focus-visible, a:focus-visible {
+    outline: 3px solid #0b5cad;
+    outline-offset: 2px;
+  }
+  .erro {
+    margin: 12px 0 0;
+    padding: 12px;
+    border-radius: 8px;
+    background: #fdeaea;
+    color: #8f1414;
+    font-weight: 600;
+  }
+  .dica { margin: 12px 0 0; text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="nome">Oficina Exemplo</h1>
+  <p>Oficina mecânica</p>
+</header>
+
+<main>
+  <p id="carregando" role="status">Carregando dados...</p>
+  <noscript><p class="erro">Ative o JavaScript para pedir orçamento.</p></noscript>
+
+  <section aria-labelledby="titulo-servicos">
+    <h2 id="titulo-servicos">Serviços</h2>
+    <ul>
+      <li>Troca de óleo</li>
+      <li>Freios</li>
+      <li>Alinhamento e balanceamento</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="titulo-horario">
+    <h2 id="titulo-horario">Horário de funcionamento</h2>
+    <p class="horario"><span class="periodo">Seg-Sex 08:00-18:00</span>, <span class="periodo">Sáb 08:00-12:00</span></p>
+  </section>
+
+  <section aria-labelledby="titulo-orcamento">
+    <h2 id="titulo-orcamento">Orçamento pelo WhatsApp</h2>
+    <label for="servico">Serviço</label>
+    <select id="servico">
+      <option value="">Selecione um serviço</option>
+      <option value="Troca de óleo">Troca de óleo</option>
+      <option value="Freios">Freios</option>
+      <option value="Alinhamento e balanceamento">Alinhamento e balanceamento</option>
+    </select>
+    <button type="button" id="pedir">Pedir Orçamento</button>
+    <a id="abrir" class="botao" target="_blank" rel="noopener" hidden>Pedir Orçamento</a>
+    <p id="dica" class="dica" role="status" hidden>Se o WhatsApp não abriu, toque em Pedir Orçamento novamente.</p>
+    <p id="erro" class="erro" role="alert" hidden></p>
+  </section>
+</main>
+
+<script src="logica.js"></script>
+<script>
+(function () {
+  var TELEFONE = "+5531999990000";
+  var ERRO_TELEFONE = "Número de WhatsApp inválido. Verifique a configuração.";
+  var ERRO_SERVICO = "Selecione um serviço antes de solicitar orçamento.";
+
+  var campo = document.getElementById("servico");
+  var botao = document.getElementById("pedir");
+  var erro = document.getElementById("erro");
+  var abrir = document.getElementById("abrir");
+  var dica = document.getElementById("dica");
+
+  function mostrarErro(texto) {
+    erro.textContent = texto;
+    erro.hidden = false;
+  }
+
+  function limpar() {
+    erro.textContent = "";
+    erro.hidden = true;
+    abrir.hidden = true;
+    abrir.removeAttribute("href");
+    dica.hidden = true;
+    botao.hidden = false;
+  }
+
+  campo.addEventListener("change", limpar);
+
+  botao.addEventListener("click", function () {
+    limpar();
+    try {
+      validarTelefone(TELEFONE);
+    } catch (e) {
+      mostrarErro(ERRO_TELEFONE);
+      return;
+    }
+    if (!campo.value) {
+      mostrarErro(ERRO_SERVICO);
+      campo.focus();
+      return;
+    }
+    var link = formatarLinkWhatsApp(campo.value, TELEFONE);
+    abrir.href = link;
+    abrir.hidden = false;
+    dica.hidden = false;
+    botao.hidden = true;
+    abrir.focus();
+    window.open(link, "_blank", "noopener");
+  });
+
+  document.getElementById("carregando").hidden = true;
+  try {
+    validarTelefone(TELEFONE);
+  } catch (e) {
+    mostrarErro(ERRO_TELEFONE);
+  }
+})();
+</script>
+</body>
+</html>

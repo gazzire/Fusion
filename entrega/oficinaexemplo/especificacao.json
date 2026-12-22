@@ -1,0 +1,105 @@
+{
+ "nome": "OficinaExemplo",
+ "resumo": "Site estático para a Oficina Exemplo com lista de serviços, horário e botão de orçamento via WhatsApp.",
+ "confirmado": [
+  "quero um site para a minha oficina mecânica",
+  "exibir serviços",
+  "exibir horário de funcionamento",
+  "botão para pedir orçamento pelo WhatsApp já com o serviço escolhido",
+  "exibir o nome da oficina no topo",
+  "nome da oficina: Oficina Exemplo",
+  "WhatsApp: (31) 99999-0000",
+  "serviços: troca de óleo, freios, alinhamento e balanceamento",
+  "horário: segunda a sexta das 8h às 18h, sábado das 8h às 12h"
+ ],
+ "inferido": [
+  "o site será estático, roda no navegador e no celular",
+  "os dados (nome da oficina, telefone, lista de serviços, horário) ficarão fixos nos arquivos do site, iguais para todos os visitantes",
+  "o botão gera link para WhatsApp usando o número fornecido",
+  "o usuário escolherá o serviço antes de abrir o WhatsApp",
+  "o número de telefone configurado no site é +5531999990000, com o código do país acrescentado para atender ao formato exigido pela validação",
+  "o campo de seleção de serviço inicia vazio com a opção 'Selecione um serviço' para evitar seleção automática"
+ ],
+ "pendente": [],
+ "conflito": [],
+ "perguntas": [],
+ "funcoes": [
+  {
+   "assinatura": "formatarMensagemOrcamento(servico)",
+   "faz": "Retorna a mensagem de texto que será enviada ao WhatsApp.",
+   "exemplos": [
+    "formatarMensagemOrcamento('Troca de óleo') -> \"Olá, gostaria de solicitar orçamento para: Troca de óleo\"",
+    "formatarMensagemOrcamento('Alinhamento e balanceamento') -> \"Olá, gostaria de solicitar orçamento para: Alinhamento e balanceamento\""
+   ]
+  },
+  {
+   "assinatura": "validarTelefone(telefone)",
+   "faz": "Lança Error se o telefone não começar com '+' seguido de 10‑15 dígitos; caso contrário, devolve true.",
+   "exemplos": [
+    "validarTelefone('+5531999990000') -> true",
+    "validarTelefone('31999990000') -> Error('Telefone inválido: deve iniciar com + e conter 10‑15 dígitos')"
+   ]
+  },
+  {
+   "assinatura": "formatarLinkWhatsApp(servico, telefone)",
+   "faz": "Constrói a URL completa para abrir o WhatsApp com a mensagem de orçamento já codificada.",
+   "exemplos": [
+    "formatarLinkWhatsApp('Alinhamento e balanceamento', '+5531999990000') -> \"https://wa.me/5531999990000?text=Ol%C3%A1%2C%20gostaria%20de%20solicitar%20or%C3%A7amento%20para%3A%20Alinhamento%20e%20balanceamento\"",
+    "formatarLinkWhatsApp('Troca de óleo', '+5531999990000') -> \"https://wa.me/5531999990000?text=Ol%C3%A1%2C%20gostaria%20de%20solicitar%20or%C3%A7amento%20para%3A%20Troca%20de%20%C3%B3leo\""
+   ]
+  },
+  {
+   "assinatura": "validarHorario(horario)",
+   "faz": "Aceita múltiplos períodos e dias separados por vírgula. Cada período deve seguir o padrão \"Dia‑Dia HH:MM‑HH:MM\" ou \"Dia HH:MM‑HH:MM\". Lança Error se algum trecho não obedecer ao padrão; caso contrário, devolve true.",
+   "exemplos": [
+    "validarHorario('Seg‑Sex 08:00‑18:00, Sáb 08:00‑12:00') -> true",
+    "validarHorario('Segunda 8h às 18h') -> Error('Formato de horário inválido')"
+   ]
+  }
+ ],
+ "telas": [
+  {
+   "nome": "Home",
+   "campos": [
+    {
+     "rotulo": "Serviço",
+     "tipo": "select",
+     "opcoes": [
+      "Selecione um serviço",
+      "Troca de óleo",
+      "Freios",
+      "Alinhamento e balanceamento"
+     ]
+    }
+   ],
+   "botoes": [
+    "Pedir Orçamento"
+   ],
+   "mostra": [
+    "Nome da oficina no topo: Oficina Exemplo",
+    "Lista visível de serviços (nome) abaixo do título",
+    "Horário de funcionamento exibido em texto simples: Seg‑Sex 08:00‑18:00, Sáb 08:00‑12:00",
+    "Campo de seleção para escolher um serviço, iniciando vazio com a opção 'Selecione um serviço'",
+    "Ao tocar em \"Pedir Orçamento\", abre o link WhatsApp com a mensagem contendo o serviço escolhido"
+   ]
+  }
+ ],
+ "mensagens": [
+  "Carregando dados...",
+  "Número de WhatsApp inválido. Verifique a configuração.",
+  "Selecione um serviço antes de solicitar orçamento."
+ ],
+ "criterios": [
+  "O número de telefone deve começar com '+' seguido de 10‑15 dígitos; caso contrário, exibir erro e impedir geração do link.",
+  "O campo Serviço começa vazio com a opção 'Selecione um serviço'; se nenhum for selecionado, mostrar alerta \"Selecione um serviço\".",
+  "O horário de funcionamento é fixo nos arquivos do site e deve apenas ser exibido conforme informado.",
+  "O link gerado para WhatsApp deve ser URL‑encoded corretamente; caso contrário, não abrir.",
+  "Os dados (nome da oficina, telefone, lista de serviços, horário) são fixos nos arquivos HTML/JS e não são alterados pelo usuário.",
+  "Se algum dado ainda estiver como placeholder (ex.: [nome da oficina]), ele será exibido entre colchetes no site.",
+  "Todas as datas exibidas (se houver) seguem o formato DD/MM/AAAA.",
+  "Qualquer tentativa de inserir HTML nos campos é sanitizada para evitar XSS.",
+  "O botão \"Pedir Orçamento\" abre a URL https://wa.me/... que funciona tanto em dispositivos móveis quanto em computadores (via WhatsApp Web)."
+ ],
+ "uso": "Abra o site no celular ou no navegador, veja o nome da oficina, a lista de serviços e o horário. Escolha o serviço desejado no menu suspenso e toque em \"Pedir Orçamento\". O WhatsApp será aberto com a mensagem pronta para enviar ao número da oficina.",
+ "tipo": "web"
+}

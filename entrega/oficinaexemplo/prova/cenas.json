@@ -1,0 +1,67 @@
+[
+ {
+  "nome": "Ver informacoes da oficina",
+  "passos": [
+   {
+    "acao": "ver",
+    "texto": "Oficina Exemplo"
+   },
+   {
+    "acao": "ver",
+    "texto": "Seg-Sex 08:00-18:00, Sáb 08:00-12:00"
+   },
+   {
+    "acao": "ver",
+    "texto": "Troca de óleo"
+   }
+  ]
+ },
+ {
+  "nome": "Pedir Orcamento com sucesso",
+  "passos": [
+   {
+    "acao": "escolher",
+    "campo": "Serviço",
+    "valor": "Troca de óleo"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Pedir Orçamento"
+   },
+   {
+    "acao": "link",
+    "nome": "Pedir Orçamento",
+    "contem": "wa.me"
+   }
+  ]
+ },
+ {
+  "nome": "Tentar pedir orcamento sem selecionar servico",
+  "passos": [
+   {
+    "acao": "clicar",
+    "botao": "Pedir Orçamento"
+   },
+   {
+    "acao": "ver",
+    "texto": "Selecione um serviço"
+   }
+  ]
+ },
+ {
+  "nome": "Recarregar pagina mantendo dados",
+  "passos": [
+   {
+    "acao": "ver",
+    "texto": "Oficina Exemplo"
+   },
+   {
+    "acao": "recarregar"
+   },
+   {
+    "acao": "ver",
+    "texto": "Oficina Exemplo"
+   }
+  ]
+ }
+]

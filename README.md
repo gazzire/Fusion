@@ -39,14 +39,12 @@ Os arquivos ficam num ramo novo, `fusion/<nome>`. Só responde a quem tem acesso
 Precisa de Python 3.11 ou mais novo. Para sites e aplicativos, também do Node.js e do Google Chrome.
 
 ```
-pip install "git+https://github.com/gazzire/fusion@main"
+pip install gift-fusion
 npm install -g playwright-core
 fusion
 ```
 
 O comando `fusion` pergunta a ideia, mostra a especificação e espera o seu sim. `fusion --help` mostra o resto, e `fusion instalar` põe o botão de start no repositório da pasta atual.
-
-O pacote publicado no PyPI (`pip install gift-fusion`) ainda é uma versão anterior, sem este processo.
 
 ## As chaves são suas
 

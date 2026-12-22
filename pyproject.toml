@@ -22,4 +22,4 @@ fusion = "gift_fusion.cli:main"
 packages = ["gift_fusion"]
 
 [tool.setuptools.package-data]
-gift_fusion = ["skills.json", "fluxo.yml"]
+gift_fusion = ["skills.json", "fluxo.yml", "tela.js"]

@@ -29,10 +29,17 @@ PROVEDORES = [
     ("claude", "anthropic", "CLAUDE_CODE_OAUTH_TOKEN", "", ""),
 ]
 ORDEM = {
+    "especifica": ["mistral", "openai", "z-ai", "nvidia", "google", "anthropic"],
+    "revisa": ["anthropic", "google", "nvidia", "z-ai", "openai", "mistral"],
     "constroi": ["mistral", "openai", "z-ai", "nvidia", "google", "anthropic"],
     "testa": ["anthropic", "google", "openai", "nvidia", "z-ai", "mistral"],
 }
-MAX_SAIDA = 8000
+# Tela bonita e que funciona pede o construtor mais forte; quem testa continua sendo de outra família.
+ORDEM_WEB = dict(ORDEM, constroi=["anthropic", "mistral", "z-ai", "nvidia", "google", "openai"],
+                 testa=["openai", "nvidia", "z-ai", "google", "mistral", "anthropic"])
+OPOSTOS = {"constroi": "testa", "testa": "constroi"}
+MAX_SAIDA = 16000
+SAIDA_CURTA = {"groq-gpt-oss": 5000}  # o limite gratuito dele por minuto conta o tamanho pedido
 
 
 class SemInteligencia(Exception):
@@ -42,19 +49,20 @@ class SemInteligencia(Exception):
 class Equipe:
     """Escolhe quem responde em cada papel e mede chamadas, fichas e tempo."""
 
-    def __init__(self, ambiente=None, abrir=urllib.request.urlopen, max_chamadas=16, avisar=print):
+    def __init__(self, ambiente=None, abrir=urllib.request.urlopen, max_chamadas=40, avisar=print):
         self.ambiente = dict(os.environ if ambiente is None else ambiente)
         self.abrir, self.max_chamadas, self.avisar = abrir, max_chamadas, avisar
+        self.ordem = ORDEM
         self.familia = {}
         self.chamadas = []
         self.fora = set()
 
     def disponiveis(self, papel):
-        outras = {f for p, f in self.familia.items() if p != papel}
+        outras = {self.familia.get(OPOSTOS.get(papel))} - {None}
         lista = [p for p in PROVEDORES if self.ambiente.get(p[2]) and p[0] not in self.fora and p[1] not in outras
                  and (p[0] != "claude" or shutil.which("claude", path=self.ambiente.get("PATH")))]
         preferida = self.familia.get(papel)
-        ordem = ORDEM["testa" if papel == "testa" else "constroi"]
+        ordem = self.ordem.get(papel, ORDEM["constroi"])
         return sorted(lista, key=lambda p: (p[1] != preferida, ordem.index(p[1])))
 
     def conferir(self):
@@ -108,7 +116,7 @@ class Equipe:
             dados = json.loads(r.stdout)
             uso = dados.get("usage") or {}
             return dados["result"], int(uso.get("input_tokens", 0)) + int(uso.get("output_tokens", 0))
-        corpo = {"model": modelo, "max_tokens": MAX_SAIDA, "temperature": 0.2,
+        corpo = {"model": modelo, "max_tokens": SAIDA_CURTA.get(nome, MAX_SAIDA), "temperature": 0.2,
                  "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": pedido}]}
         req = urllib.request.Request(endereco, data=json.dumps(corpo).encode("utf-8"), headers={
             "Authorization": "Bearer " + self.ambiente[chave], "Content-Type": "application/json",

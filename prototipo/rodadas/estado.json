@@ -2,7 +2,7 @@
   "avisos": [
     "interligacao real aguardando: falta ANTHROPIC_API_KEY (credencial do Claude); preco do Claude nao declarado"
   ],
-  "cabeca_base_zero_cartao": "cc04f049cf9f137fe01d034428e88f9aa4c90484",
+  "cabeca_base_zero_cartao": "9a03786fdaffc8713af74a7424c895b402e6e249",
   "estado": "aguardando_correcao_muse",
   "motivo_parada": "rodada 023 do Claude (contador 19): 3 escapes confirmados (E54, E56, E57). O dono corrigiu E51, E52, E53 (410b49d) e E55 (cc04f04); nao reproduzem mais; suite 787 OK. E54 e do pacote 023 do Claude (dados.escapes gerou teste de E53 nao pedido), ja corrigido no pacote 024. E56 (planejar lanca excecao crua com caminho do plano fora do formato) e E57 (campo desconhecido em dados.plano.tarefas some em silencio) sao do dono (regra 27). Objecoes O1, O3 e O4 do Gemini (019) nao confirmadas, O2 vira E54; dissenso preservado (disputa 89).",
   "papel_obrigatorio_desde": "2026-12-21T01:56:53.392024+00:00",

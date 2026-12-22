@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>TESTANDO, AGUARDE</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:16px;color:#1b1b1b;background:#fff}h1{font-size:22px;margin:0 0 8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;padding:12px;border-radius:8px}textarea{width:100%;box-sizing:border-box;height:90px;font:13px monospace}button{min-height:44px;padding:0 16px;font:inherit}#palco iframe{border:1px solid #bbb;display:block;margin-top:12px;background:#fff}</style></head>
+<body><h1 id="estado">TESTANDO, AGUARDE</h1><p>Prova da Gift FUSION. O computador está usando o app sozinho; deixe esta página aberta e visível.</p>
+<pre id="detalhe" role="status">começando</pre>
+<div id="fim" hidden><label for="codigo">Código do resultado (copie inteiro):</label><textarea id="codigo" readonly></textarea><button id="copiar" type="button">Copiar código</button></div>
+<div id="palco"></div>
+<script>window.FUSION_DADOS = @@DADOS@@;</script>
+<script>document.getElementById("copiar").onclick = function () { var c = document.getElementById("codigo"); c.select(); if (navigator.clipboard) navigator.clipboard.writeText(c.value).catch(function () { document.execCommand("copy"); }); else document.execCommand("copy"); };</script>
+<script>@@PROVA@@</script>
+</body></html>

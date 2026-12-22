@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gift-fusion"
-version = "0.2.0"
-description = "Gift FUSION: one AI builds, another tries to break it, and the computer decides by running the tests"
+version = "0.2.1"
+description = "Gift FUSION: describe an idea, get a website or mobile app that was really tested. Works by chat in Muse, on GitHub or in the terminal"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"

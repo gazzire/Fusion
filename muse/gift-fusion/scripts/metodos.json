@@ -1,0 +1,1122 @@
+{
+ "versao": 1,
+ "fichas": [
+  {
+   "id": "SIT-001",
+   "area": "sites-e-aplicativos",
+   "titulo": "App Android com base sólida",
+   "problema": "criar aplicativo android nativo em kotlin",
+   "termos": [
+    "android",
+    "kotlin",
+    "compose",
+    "material",
+    "celular",
+    "nativo",
+    "play"
+   ],
+   "passos": [
+    "Separe tela, regra e dados: a tela só lê estado e envia evento.",
+    "Modele cada tela com quatro estados: carregando, vazio, conteúdo e erro.",
+    "Faça do repositório de dados a fronteira de erro: exceção de rede vira erro com nome, nunca chega crua na tela.",
+    "Prefira funções suspensas e deixe quem chama ser dono do escopo.",
+    "Em lista longa, dê chave estável a cada item e carregue imagem sob demanda."
+   ],
+   "cuidado": "Declare cada classe na menor visibilidade que compila. Teste girar a tela e ficar sem rede.",
+   "origem": "https://github.com/rcosteira79/android-skills",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "SIT-002",
+   "area": "sites-e-aplicativos",
+   "titulo": "Site que vira aplicativo instalável",
+   "problema": "transformar site em aplicativo instalável no celular",
+   "termos": [
+    "pwa",
+    "instalavel",
+    "offline",
+    "manifest",
+    "service",
+    "worker",
+    "celular"
+   ],
+   "passos": [
+    "Sirva tudo por HTTPS.",
+    "Crie o manifest com nome, ícones de 192 e 512 pixels, cor e tela inicial.",
+    "Registre um service worker que guarde o esqueleto da página e mostre uma tela clara sem internet.",
+    "Confira a pontuação no PWABuilder e corrija o que faltar.",
+    "Só depois gere o pacote da loja; no Android ele exige o arquivo assetlinks.json valido."
+   ],
+   "cuidado": "O pacote continua dependendo do site no ar. No iPhone o caminho é experimental. Loja cobra conta de desenvolvedor: confira o preço no dia.",
+   "origem": "https://github.com/pwa-builder/PWABuilder",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "SIT-004",
+   "area": "sites-e-aplicativos",
+   "titulo": "Programa de computador leve",
+   "problema": "criar programa de computador para windows mac ou linux",
+   "termos": [
+    "desktop",
+    "computador",
+    "windows",
+    "mac",
+    "linux",
+    "instalador",
+    "tauri",
+    "programa"
+   ],
+   "passos": [
+    "Confira os pré-requisitos do sistema na documentação do Tauri.",
+    "Crie o projeto com npm creaté tauri-app@latest e aponte para a interface em HTML já existente.",
+    "Exponha ao código da tela só os comandos nativos necessários.",
+    "Defina nome, ícone e atualização automática no empacotador.",
+    "Gere o instalador e teste instalado, não só em desenvolvimento."
+   ],
+   "cuidado": "Cada sistema usa o próprio navegador interno: teste a tela em todos os alvos.",
+   "origem": "https://github.com/tauri-apps/tauri",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "SIT-005",
+   "area": "sites-e-aplicativos",
+   "titulo": "Qualidade de site medida",
+   "problema": "melhorar velocidade acessibilidade e qualidade de site",
+   "termos": [
+    "velocidade",
+    "lento",
+    "desempenho",
+    "performance",
+    "acessibilidade",
+    "lighthouse",
+    "qualidade",
+    "auditoria"
+   ],
+   "passos": [
+    "Rode o Lighthouse três vezes na página servida e use a mediana.",
+    "Separe dado de usuário real, medição de laboratório e leitura de código.",
+    "Ataque primeiro a maior imagem ou bloco da tela inicial, depois o script que trava o clique, depois o que desloca a página.",
+    "Reserve largura e altura para toda imagem e anúncio.",
+    "Meca de novo com o mesmo método depois de cada correção."
+   ],
+   "cuidado": "Ferramenta automática não prova acessibilidade: navegue só com teclado e com leitor de tela.",
+   "origem": "https://github.com/addyosmani/web-quality-skills",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "SIT-006",
+   "area": "sites-e-aplicativos",
+   "titulo": "Site em WordPress bem montado",
+   "problema": "criar ou corrigir site wordpress com elementor",
+   "termos": [
+    "wordpress",
+    "elementor",
+    "plugin",
+    "tema",
+    "blog",
+    "institucional"
+   ],
+   "passos": [
+    "Faça cópia de segurança e trabalhe em ambiente de teste, nunca direto no site no ar.",
+    "Use tema leve e containers flexíveis em vez de seções e colunas antigas.",
+    "Prefira o componente nativo do construtor; HTML solto só para código de terceiros, dados estruturados e SVG.",
+    "Guarde conteúdo repetido em campos personalizados.",
+    "Ligue cache, verificacao em duas etapas no painel e envio de e-mail por SMTP."
+   ],
+   "cuidado": "Não adivinhe servidor, caminho nem nome de banco. Nunca use plugin pirata.",
+   "origem": "https://github.com/tranminhmanh/wp-stack-skill",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "SIT-017",
+   "area": "sites-e-aplicativos",
+   "titulo": "Login com e-mail e Google",
+   "problema": "criar login de usuário com senha ou conta google",
+   "termos": [
+    "login",
+    "cadastro",
+    "senha",
+    "usuario",
+    "autenticacao",
+    "google",
+    "entrar",
+    "conta",
+    "supabase"
+   ],
+   "passos": [
+    "Use um serviço de autenticação pronto, como o Supabase Auth; não invente guarda de senha.",
+    "Ligue o provedor de e-mail e, para o Google, cadastre o endereço de retorno exato no Google Cloud e publique o aplicativo.",
+    "Ative a segurança por linha em toda tabela com dado de usuário.",
+    "Crie política separada para ler, inserir, alterar e apagar, comparando auth.uid() com o dono da linha.",
+    "Configure SMTP próprio antes de receber usuário de verdade.",
+    "Teste com duas contas: uma não pode ver nem alterar o dado da outra."
+   ],
+   "cuidado": "A chave service_role ignora a segurança por linha: ela nunca vai para o navegador nem para o repositório.",
+   "origem": "https://github.com/supabase/supabase",
+   "licenca": "apache-2.0",
+   "usos_provados": 0
+  },
+  {
+   "id": "YTB-024",
+   "area": "sites-e-aplicativos",
+   "titulo": "Atendimento com IA dentro do site",
+   "problema": "colocar atendimento ou chat com inteligência artificial no site",
+   "termos": [
+    "chat",
+    "atendimento",
+    "suporte",
+    "conversa",
+    "nextjs",
+    "assistente",
+    "chatbot"
+   ],
+   "passos": [
+    "Guarde a chave do modelo no servidor, nunca na página.",
+    "Transmita a resposta aos poucos e mantenha o histórico da conversa.",
+    "Dê ferramentas para consultar pedido, estoque ou preço; o assistente não responde de cabeça.",
+    "Exija aprovação da pessoa antes de qualquer ação que mude dado.",
+    "Peça saída em formato fixo e valide antes de usar.",
+    "Teste a conversa publicada do começo ao fim."
+   ],
+   "cuidado": "Defina limite de mensagens por visitante e um caminho para falar com gente.",
+   "origem": "https://github.com/vercel/ai",
+   "licenca": "apache-2.0",
+   "usos_provados": 0
+  },
+  {
+   "id": "SEO-001",
+   "area": "seo",
+   "titulo": "Texto para busca e para respostas de IA",
+   "problema": "escrever conteúdo que aparece no google e nas respostas de ia",
+   "termos": [
+    "seo",
+    "busca",
+    "artigo",
+    "blog",
+    "palavra",
+    "chave",
+    "conteudo",
+    "rankear",
+    "aparecer",
+    "apareca"
+   ],
+   "passos": [
+    "Parta de um tema e de uma a três palavras-chave informadas, com a intenção de quem busca.",
+    "Olhe o que já aparece na primeira página e o que falta lá.",
+    "Responda a pergunta principal nas primeiras linhas.",
+    "Use subtítulos que sejam perguntas reais, com resposta curta e fonte.",
+    "Atualize a data só quando o conteúdo mudar."
+   ],
+   "cuidado": "Não invente volume de busca nem posição. Sem dado do Search Console, diga que a análise usa só o que é público.",
+   "origem": "https://github.com/aaron-he-zhu/aaron-marketing-skills",
+   "licenca": "apache-2.0",
+   "usos_provados": 0
+  },
+  {
+   "id": "SEO-002",
+   "area": "seo",
+   "titulo": "Auditoria de SEO do site",
+   "problema": "descobrir por que o site não aparece no google",
+   "termos": [
+    "seo",
+    "auditoria",
+    "google",
+    "indexacao",
+    "sitemap",
+    "robots",
+    "schema",
+    "aparece",
+    "aparecer",
+    "apareca",
+    "encontrado"
+   ],
+   "passos": [
+    "Confira se a página pode ser rastreada: robots, noindex, canonical e sitemap.",
+    "Confira título, descrição, um único H1 e links internos.",
+    "Confira celular, HTTPS e velocidade.",
+    "Valide os dados estruturados do tipo certo para a página.",
+    "Para negócio local, mantenha nome, endereço e telefone iguais em todo lugar.",
+    "Entregue a lista por impacto, com a evidência de cada problema."
+   ],
+   "cuidado": "Marque o que não foi possível verificar em vez de supor.",
+   "origem": "https://github.com/AgriciDaniel/claude-seo",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "SEO-013",
+   "area": "seo",
+   "titulo": "Landing page rápida que converte",
+   "problema": "criar landing page ou página de captura",
+   "termos": [
+    "landing",
+    "captura",
+    "pagina",
+    "vendas",
+    "formulario",
+    "conversao",
+    "campanha",
+    "lead"
+   ],
+   "passos": [
+    "Peça antes: endereço final, público, oferta, chamada para ação e destino do formulário.",
+    "Escreva um H1 com a promessa e uma única ação principal, repetida ao longo da página.",
+    "Mire: maior área da tela carregada em até 2,5 s, resposta ao toque em até 200 ms e deslocamento de layout até 0,1.",
+    "Inclua título, descrição, canonical, Open Graph e dados estruturados.",
+    "Envie um contato de teste e confirme que ele chegou."
+   ],
+   "cuidado": "Número, preço, garantia e depoimento só entram se a pessoa forneceu. Sem destino, o formulário fica marcado como rascunho.",
+   "origem": "https://github.com/aleksandr-alhoff/seo-landing",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-001",
+   "area": "programacao",
+   "titulo": "Especificar, testar e só então construir",
+   "problema": "começar projeto ou função nova com especificação e testes",
+   "termos": [
+    "especificacao",
+    "projeto",
+    "teste",
+    "planejar",
+    "funcao",
+    "requisitos"
+   ],
+   "passos": [
+    "Escreva o que sera feito, por que e como saber que ficou pronto.",
+    "Quebre em tarefas testáveis separadas.",
+    "Escreva o teste que falha, depois o código mínimo que passa, depois limpe.",
+    "Rode a suíte inteira antes de declarar pronto.",
+    "Revise em cinco eixos: correção, leitura, arquitetura, segurança e desempenho."
+   ],
+   "cuidado": "Mudança de uma linha não precisa de especificação.",
+   "origem": "https://github.com/addyosmani/agent-skills",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-004",
+   "area": "programacao",
+   "titulo": "Dividir trabalho grande entre especialistas",
+   "problema": "organizar projeto grande com vários agentes de ia",
+   "termos": [
+    "agentes",
+    "equipe",
+    "revisao",
+    "planejamento",
+    "memoria",
+    "orquestrar"
+   ],
+   "passos": [
+    "Um agente planeja, outro constrói, outro revisa em conversa nova, sem ter visto a construção.",
+    "Dê a cada um tarefa fechada e critério de pronto.",
+    "Verifique com a saída real dos testes.",
+    "Registre decisões e erros para a próxima sessão ler.",
+    "Transforme acerto repetido em procedimento escrito."
+   ],
+   "cuidado": "Quem escreveu não aprova o próprio trabalho.",
+   "origem": "https://github.com/affaan-m/ECC",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-005",
+   "area": "programacao",
+   "titulo": "Achar a causa de um defeito",
+   "problema": "descobrir e corrigir bug erro ou falha no código",
+   "termos": [
+    "bug",
+    "erro",
+    "falha",
+    "defeito",
+    "quebrou",
+    "debug",
+    "corrigir",
+    "travando"
+   ],
+   "passos": [
+    "Monte primeiro um comando que falhe sempre neste defeito.",
+    "Encurte até o menor caso que ainda falha.",
+    "Levante hipóteses e teste uma por vez.",
+    "Corrija a causa e guarde o caso como teste.",
+    "Se o defeito é intermitente, repita até a taxa de falha permitir medir."
+   ],
+   "cuidado": "Valor esperado vem da especificação, nunca do próprio código. Sem reproduzir, não declare corrigido.",
+   "origem": "https://github.com/mattpocock/skills",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-006",
+   "area": "programacao",
+   "titulo": "Alterar código existente sem quebrar",
+   "problema": "alterar trecho de código que já existe",
+   "termos": [
+    "alterar",
+    "patch",
+    "editar",
+    "existente",
+    "trecho",
+    "legado"
+   ],
+   "passos": [
+    "Leia o arquivo real e copie o trecho exato antes de mudar.",
+    "Confirme que o trecho aparece uma vez só.",
+    "Confira que cada nome usado já existe ou é definido antes.",
+    "Troque apenas o bloco necessário.",
+    "Teste o caminho principal e uma falha esperada."
+   ],
+   "cuidado": "Faça cópia antes. Compilar não prova que funciona.",
+   "origem": "Método próprio da Biblioteca Geral",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-007",
+   "area": "programacao",
+   "titulo": "Concluir com prova",
+   "problema": "concluir tarefa longa sem declarar pronto antes da hora",
+   "termos": [
+    "concluir",
+    "entrega",
+    "pronto",
+    "verificar",
+    "revisar",
+    "plano"
+   ],
+   "passos": [
+    "Isole o trabalho em um ramo próprio.",
+    "Siga o plano parte por parte.",
+    "Rode o teste de verdade e leia a saída.",
+    "Peça revisão com a lista do que mudou.",
+    "Entregue dizendo o que foi verificado e o que ficou sem testar."
+   ],
+   "cuidado": "Resultado estimado não conta como verificado.",
+   "origem": "https://github.com/obra/superpowers",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-027",
+   "area": "programacao",
+   "titulo": "Código mínimo",
+   "problema": "escrever menos código e evitar duplicação",
+   "termos": [
+    "simplificar",
+    "minimo",
+    "duplicado",
+    "reusar",
+    "enxuto",
+    "refatorar"
+   ],
+   "passos": [
+    "Procure se a linguagem ou o projeto já resolve.",
+    "Escreva só o que o pedido exige.",
+    "Não crie opção, camada ou configuração sem uso atual.",
+    "Apague o que ficou sem uso por causa da mudança.",
+    "Mantenha teste nas partes de risco."
+   ],
+   "cuidado": "Validação de entrada, segurança e tratamento de erro não são excesso.",
+   "origem": "https://github.com/DietrichGebert/ponytail",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "PRG-089",
+   "area": "programacao",
+   "titulo": "Não enfraquecer teste",
+   "problema": "ajustar teste automatizado que está falhando",
+   "termos": [
+    "teste",
+    "assert",
+    "falhando",
+    "enfraquecer",
+    "cobertura",
+    "suíte"
+   ],
+   "passos": [
+    "Descubra se o erro está no código ou no teste.",
+    "Se o comportamento esperado não mudou, corrija o código.",
+    "Se mudou, atualize o valor exato e explique o motivo.",
+    "Compare a mudança e recuse conferência mais vaga que a anterior."
+   ],
+   "cuidado": "Pular, apagar ou afrouxar teste para ficar verde esconde o defeito.",
+   "origem": "https://github.com/crocs/redhand",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-009",
+   "area": "programacao",
+   "titulo": "Gravar arquivo sem corromper",
+   "problema": "gravar arquivo usado por vários processos ao mesmo tempo",
+   "termos": [
+    "gravar",
+    "arquivo",
+    "concorrencia",
+    "trava",
+    "simultaneo",
+    "atomica",
+    "corrompido"
+   ],
+   "passos": [
+    "Leia, decida e grave dentro da mesma trava.",
+    "Escreva em arquivo temporário de nome único na mesma pasta.",
+    "Force a gravação em disco e troque o arquivo de uma vez.",
+    "Apague o temporário se falhar.",
+    "Teste com dois processos gravando juntos."
+   ],
+   "cuidado": "Ler de novo antes de gravar não substitui trava.",
+   "origem": "Lição provada nas rodadas do FUSION",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-012",
+   "area": "seguranca",
+   "titulo": "Aceitar caminho de arquivo com segurança",
+   "problema": "validar nome ou caminho de arquivo recebido do usuário",
+   "termos": [
+    "caminho",
+    "pasta",
+    "upload",
+    "envio",
+    "arquivo",
+    "seguranca",
+    "permitido"
+   ],
+   "passos": [
+    "Normalize o caminho antes de decidir.",
+    "Recuse caminho absoluto, subida de pasta e nome vazio.",
+    "Compare com a lista do que é permitido, não com a do que é proibido.",
+    "Confirme que o destino final fica dentro da pasta base, já resolvidos os atalhos.",
+    "Limite tamanho e tipo."
+   ],
+   "cuidado": "Não confie no tipo de arquivo que o navegador informa.",
+   "origem": "Lição provada nas rodadas do FUSION",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-008",
+   "area": "seguranca",
+   "titulo": "Validar resposta de fora",
+   "problema": "validar dados recebidos de api formulário ou ia",
+   "termos": [
+    "validar",
+    "api",
+    "resposta",
+    "json",
+    "formulario",
+    "entrada"
+   ],
+   "passos": [
+    "Confira que a resposta tem o formato esperado antes de ler campos.",
+    "Confira tipo e limite de cada valor.",
+    "Campo que libera acesso precisa ser verdadeiro de fato; o texto 'false' conta como verdadeiro em várias linguagens.",
+    "Na dúvida, recuse com erro claro.",
+    "Teste campo ausente, tipo trocado e resposta vazia."
+   ],
+   "cuidado": "Resposta de IA também é entrada não confiável.",
+   "origem": "Lição provada nas rodadas do FUSION",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "FUS-011",
+   "area": "programacao",
+   "titulo": "Tratar falha de rede",
+   "problema": "lidar com erro de rede serviço fora do ar ou lentidão",
+   "termos": [
+    "rede",
+    "timeout",
+    "servico",
+    "fora",
+    "lento",
+    "tentativa",
+    "conexao"
+   ],
+   "passos": [
+    "Defina tempo máximo em toda chamada.",
+    "Repita só o que pode ser repetido sem efeito duplo, com espera crescente e limite.",
+    "Separe erro passageiro de erro definitivo.",
+    "Mostre à pessoa o que houve e o que fazer.",
+    "Teste com o serviço desligado."
+   ],
+   "cuidado": "O código que trata a falha também falha: proteja leitura do erro e gravação de registro.",
+   "origem": "Lição provada nas rodadas do FUSION",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "YTB-007",
+   "area": "agentes-e-ia",
+   "titulo": "Agente em Python com ferramentas",
+   "problema": "criar agente de ia em python que usa ferramentas",
+   "termos": [
+    "agente",
+    "python",
+    "ferramentas",
+    "langchain",
+    "pesquisa",
+    "automatico"
+   ],
+   "passos": [
+    "Defina o formato da resposta com um modelo validado.",
+    "Escreva cada ferramenta com nome, entrada tipada e descrição clara.",
+    "Ligue modelo, ferramentas e instrução em um ciclo com número máximo de voltas.",
+    "Confira a resposta com o validador antes de usar.",
+    "Registre as ferramentas chamadas."
+   ],
+   "cuidado": "Chave em variável de ambiente. Sem limite de voltas, o custo cresce sozinho.",
+   "origem": "https://github.com/langchain-ai/langchain",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "YTB-008",
+   "area": "agentes-e-ia",
+   "titulo": "Escrever uma skill para IA",
+   "problema": "criar skill ou instrução reutilizável para assistente de ia",
+   "termos": [
+    "skill",
+    "instrucao",
+    "assistente",
+    "claude",
+    "reutilizavel",
+    "prompt"
+   ],
+   "passos": [
+    "Escolha uma tarefa que você explica toda vez.",
+    "Dê um nome curto e uma descrição que diga quando usar: é por ela que a skill e encontrada.",
+    "Escreva quando usar, entradas, passos, saída e cuidados.",
+    "Deixe na instrução fixa do projeto só o que vale sempre.",
+    "Teste com pedidos que devem e que não devem acionar."
+   ],
+   "cuidado": "Duas skills com descrição parecida se confundem: uma por tarefa.",
+   "origem": "Método próprio da Biblioteca Geral",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "YTB-017",
+   "area": "agentes-e-ia",
+   "titulo": "Perguntas em linguagem comum ao banco de dados",
+   "problema": "responder pergunta sobre banco de dados com ia",
+   "termos": [
+    "banco",
+    "dados",
+    "sql",
+    "consulta",
+    "relatorio",
+    "pergunta",
+    "tabela"
+   ],
+   "passos": [
+    "Conecte com usuário que só lê.",
+    "Declare as tabelas permitidas, o máximo de linhas e o tempo máximo.",
+    "Dê ferramentas para listar tabelas, ver colunas e consultar.",
+    "Aceite apenas uma consulta de leitura por vez e avise quando o resultado foi cortado.",
+    "Compare as respostas com consultas feitas à mão."
+   ],
+   "cuidado": "A trava fica no banco e no código, não no pedido ao modelo.",
+   "origem": "https://github.com/langchain-ai/langchain",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "YTB-022",
+   "area": "agentes-e-ia",
+   "titulo": "Agente que monta painel na tela",
+   "problema": "criar agente web que mostra resultado em painel",
+   "termos": [
+    "painel",
+    "dashboard",
+    "agente",
+    "widget",
+    "javascript",
+    "tela",
+    "interface"
+   ],
+   "passos": [
+    "Defina em JSON os tipos de bloco que a tela sabe desenhar.",
+    "Peça ao agente só esses blocos e valide antes de mostrar.",
+    "Mostre ao vivo qual ferramenta está rodando.",
+    "Busque dado real por ferramenta, sem número de exemplo.",
+    "Permita editar e salvar o painel."
+   ],
+   "cuidado": "Permissão se decide no código. Nunca rode HTML ou script vindo do modelo.",
+   "origem": "https://github.com/langchain-ai/langchainjs",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "YTB-028",
+   "area": "agentes-e-ia",
+   "titulo": "Servidor MCP em Java",
+   "problema": "ligar sistema java a assistente de ia por mcp",
+   "termos": [
+    "mcp",
+    "java",
+    "spring",
+    "servidor",
+    "ferramenta"
+   ],
+   "passos": [
+    "Crie uma ferramenta por ação e marque se ela só lê ou se altera.",
+    "Peça dado pessoal direto à pessoa, sem passar pelo modelo, e tenha alternativa quando o cliente não permitir.",
+    "Exponha regras e listas como recurso de leitura.",
+    "Teste no MCP Inspector antes de ligar ao assistente.",
+    "Valide permissão e entrada dentro do servidor."
+   ],
+   "cuidado": "A marcação de ferramenta perigosa é aviso, não trava.",
+   "origem": "https://github.com/spring-projects/spring-ai",
+   "licenca": "apache-2.0",
+   "usos_provados": 0
+  },
+  {
+   "id": "YTB-031",
+   "area": "agentes-e-ia",
+   "titulo": "Servidor MCP em Laravel",
+   "problema": "ligar sistema php laravel a assistente de ia por mcp",
+   "termos": [
+    "mcp",
+    "laravel",
+    "php",
+    "servidor",
+    "ferramenta"
+   ],
+   "passos": [
+    "Instale o pacote oficial laravel/mcp e crie o servidor e a rota.",
+    "Descreva cada ferramenta para quem não vê o código: o que faz e do que precisa.",
+    "Defina esquema de entrada, validação e erro claro.",
+    "Devolva saída estruturada além do texto.",
+    "Proteja com token por habilidade e limite de chamadas.",
+    "Escreva testes para cada ferramenta."
+   ],
+   "cuidado": "Comece por ferramenta que só lê; a que altera pede confirmação.",
+   "origem": "https://github.com/laravel/mcp",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "YTB-042",
+   "area": "agentes-e-ia",
+   "titulo": "Servidor MCP em C#",
+   "problema": "ligar sistema dotnet csharp a assistente de ia por mcp",
+   "termos": [
+    "mcp",
+    "csharp",
+    "dotnet",
+    "servidor",
+    "ferramenta"
+   ],
+   "passos": [
+    "Crie um aplicativo de console com hospedagem, HTTP e o kit de C# do MCP.",
+    "Use a entrada e a saída padrão para o protocolo e mande todo registro para a saída de erro.",
+    "Escreva a ferramenta como método marcado, com tipos iguais aos da resposta.",
+    "Teste no MCP Inspector.",
+    "Pare o servidor antes de recompilar."
+   ],
+   "cuidado": "Uma linha de registro na saída padrão quebra a comunicação.",
+   "origem": "https://github.com/modelcontextprotocol/csharp-sdk",
+   "licenca": "apache-2.0",
+   "usos_provados": 0
+  },
+  {
+   "id": "YTB-041",
+   "area": "agentes-e-ia",
+   "titulo": "Um arquivo de regras para todos os agentes",
+   "problema": "fazer agentes de código seguirem as regras do projeto",
+   "termos": [
+    "agents",
+    "regras",
+    "repositorio",
+    "agente",
+    "codex",
+    "copilot",
+    "instrucoes"
+   ],
+   "passos": [
+    "Crie AGENTS.md na raiz com visão, comandos, estilo, teste e segurança.",
+    "Escreva o comando exato de teste e mande corrigir a falha antes de terminar.",
+    "Liste o que nunca fazer, como gravar segredo.",
+    "Em projeto grande, use arquivos próximos de cada parte.",
+    "Para o Claude Code, importe o mesmo arquivo no CLAUDE.md."
+   ],
+   "cuidado": "Mantenha curto: regra errada se repete em toda sessão.",
+   "origem": "https://github.com/agentsmd/agents.md",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "EDI-027",
+   "area": "design",
+   "titulo": "Documento com desenho limpo",
+   "problema": "diagramar guia manual ou documento bonito",
+   "termos": [
+    "documento",
+    "guia",
+    "manual",
+    "diagramar",
+    "design",
+    "tipografia",
+    "pdf",
+    "ebook"
+   ],
+   "passos": [
+    "Organize a hierarquia por tamanho, peso e espaço antes de usar cor.",
+    "Use uma grade e poucas fontes.",
+    "Dê função a cada cor e repita sempre a mesma.",
+    "Deixe respiro e parágrafos curtos.",
+    "Gere as páginas e procure linha solta, quadro partido e seta errada."
+   ],
+   "cuidado": "Confira contraste e leitura no celular e impresso.",
+   "origem": "Método próprio da Biblioteca Geral",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "YTB-032",
+   "area": "design",
+   "titulo": "Logo em imagem para vetor",
+   "problema": "transformar logo ou desenho png em svg",
+   "termos": [
+    "logo",
+    "vetor",
+    "svg",
+    "png",
+    "vetorizar",
+    "icone",
+    "ilustracao"
+   ],
+   "passos": [
+    "Desenho simples ou ícone: use traço automático, que não inventa forma.",
+    "Ilustração complexa: redesenhe em camadas e compare com a original.",
+    "Limpe fundo e ruído antes.",
+    "Abra o resultado e confira formas, cores e texto.",
+    "Refaça o texto como texto editável."
+   ],
+   "cuidado": "Foto não deve virar vetor. Confirme que a pessoa pode usar a marca.",
+   "origem": "Método próprio da Biblioteca Geral",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "VID-003",
+   "area": "video",
+   "titulo": "Vídeo feito com código",
+   "problema": "criar vídeo animado motion graphics ou explicativo",
+   "termos": [
+    "video",
+    "animacao",
+    "motion",
+    "legenda",
+    "explainer",
+    "reels"
+   ],
+   "passos": [
+    "Escreva roteiro e tempo de cada cena.",
+    "Monte cada cena em HTML e CSS com início e duração declarados.",
+    "Use npx hyperframes preview para ver e npx hyperframes render para gerar o MP4.",
+    "Confira quadros do início, meio e fim de cada cena.",
+    "Ajuste a legenda para leitura sem som."
+   ],
+   "cuidado": "Precisa de Node e FFmpeg. Use só música, imagem e voz com permissão.",
+   "origem": "https://github.com/HeyGen-com/HyperFrames",
+   "licenca": "apache-2.0",
+   "usos_provados": 0
+  },
+  {
+   "id": "ADS-001",
+   "area": "marketing",
+   "titulo": "Análise de campanha paga",
+   "problema": "analisar campanha de anúncios e cortar desperdício",
+   "termos": [
+    "anuncio",
+    "campanha",
+    "trafego",
+    "verba",
+    "cpa",
+    "roas"
+   ],
+   "passos": [
+    "Peça período, gasto, conversão principal e meta de custo.",
+    "Padronize impressões, cliques, conversões, gasto e receita por campanha.",
+    "Marque gasto sem conversão e custo muito acima da meta.",
+    "Compare teste A/B só com amostra suficiente.",
+    "Diga o que cortar, manter e testar, com valores."
+   ],
+   "cuidado": "Benchmark é referência, não meta. Declare dado faltante.",
+   "origem": "https://github.com/gooseworks-ai/goose-skills",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "ADS-002",
+   "area": "marketing",
+   "titulo": "Ler dados do Google Ads",
+   "problema": "consultar conta do google ads por código ou ia",
+   "termos": [
+    "ads",
+    "api",
+    "relatorio",
+    "conta",
+    "anuncio",
+    "leitura",
+    "googleads",
+    "gaql"
+   ],
+   "passos": [
+    "Ative a API no projeto do Google Cloud e autentique com credencial própria.",
+    "Use acesso somente de leitura e versão fixada.",
+    "Liste as contas acessíveis antes de consultar.",
+    "Monte a consulta com período e campos explicitos.",
+    "Confira o total com o painel."
+   ],
+   "cuidado": "Credencial fica fora do repositório.",
+   "origem": "https://github.com/googleads/google-ads-mcp",
+   "licenca": "apache-2.0",
+   "usos_provados": 0
+  },
+  {
+   "id": "ADS-003",
+   "area": "marketing",
+   "titulo": "Rotina diária do Meta Ads",
+   "problema": "acompanhar anúncios do facebook e instagram todo dia",
+   "termos": [
+    "meta",
+    "anuncio",
+    "criativo",
+    "fadiga",
+    "orcamento"
+   ],
+   "passos": [
+    "Compare o gasto com o ritmo do orçamento.",
+    "Veja o que está ativo e o custo por resultado.",
+    "Separe anúncios que rendem dos que só gastam.",
+    "Procure frequência subindo com clique caindo: sinal de cansaço.",
+    "Proponha a mudança e aplique só depois do sim."
+   ],
+   "cuidado": "Anúncio novo nasce pausado. Prefira pausar a apagar.",
+   "origem": "https://github.com/TheMattBerman/meta-ads-kit",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "NEG-024",
+   "area": "marketing",
+   "titulo": "Oferta clara",
+   "problema": "montar oferta ou proposta de serviço ou produto",
+   "termos": [
+    "oferta",
+    "proposta",
+    "preco",
+    "garantia",
+    "bonus",
+    "servico"
+   ],
+   "passos": [
+    "Escreva o problema com as palavras do cliente e o que ele custa.",
+    "Defina o resultado e um prazo realista.",
+    "Explique o jeito próprio de entregar.",
+    "Liste o que está incluído e o preço ao lado do valor gerado.",
+    "Escreva a garantia com condição e prazo.",
+    "Termine com um único próximo passo."
+   ],
+   "cuidado": "Só prometa o que a operação cumpre.",
+   "origem": "Método próprio da Biblioteca Geral",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "NEG-025",
+   "area": "marketing",
+   "titulo": "Posicionamento de marca",
+   "problema": "definir público e diferença da marca",
+   "termos": [
+    "marca",
+    "posicionamento",
+    "publico",
+    "diferencial",
+    "mensagem",
+    "identidade"
+   ],
+   "passos": [
+    "Escolha o cliente que mais ganha com o serviço.",
+    "Escolha um problema só para ser lembrado.",
+    "Mostre a diferença com caso ou método.",
+    "Resuma em uma frase usada em todo lugar.",
+    "Escreva também o que a marca não faz."
+   ],
+   "cuidado": "Diferença sem prova vira slogan.",
+   "origem": "Método próprio da Biblioteca Geral",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "ESC-021",
+   "area": "marketing",
+   "titulo": "Texto que vende",
+   "problema": "escrever texto de venda anúncio ou página",
+   "termos": [
+    "texto",
+    "copy",
+    "titulo",
+    "anuncio",
+    "vender",
+    "persuasivo"
+   ],
+   "passos": [
+    "Abra com o problema ou o resultado, não com a empresa.",
+    "Troque palavra vaga por número, prazo ou exemplo real.",
+    "Ponha a prova logo depois de cada afirmação forte.",
+    "Responda preço, prazo, garantia e para quem não serve.",
+    "Peça uma única ação.",
+    "Corte o que não ajuda a decidir."
+   ],
+   "cuidado": "Não invente depoimento, número nem urgência.",
+   "origem": "Método próprio da Biblioteca Geral",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "RED-022",
+   "area": "marketing",
+   "titulo": "Conteúdo para redes sociais",
+   "problema": "planejar posts e conteúdo para redes sociais",
+   "termos": [
+    "post",
+    "redes",
+    "sociais",
+    "instagram",
+    "conteudo",
+    "calendario",
+    "gancho",
+    "reels"
+   ],
+   "passos": [
+    "Escolha de três a cinco temas ligados ao serviço.",
+    "Comece cada peça pelo problema ou resultado.",
+    "Escolha formato pelo objetivo: alcançar, ensinar ou provar.",
+    "Produza em lote e adapte a ideia a cada rede.",
+    "Feche com um convite só.",
+    "Repita o que gerou salvamento e conversa."
+   ],
+   "cuidado": "Curtida sozinha não mede resultado. Ninguém garante viralizar.",
+   "origem": "Método próprio da Biblioteca Geral",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "VEN-012",
+   "area": "vendas",
+   "titulo": "Funil de vendas",
+   "problema": "criar funil que transforma visitante em cliente",
+   "termos": [
+    "funil",
+    "captacao",
+    "lead",
+    "cliente",
+    "nutricao",
+    "isca",
+    "contato"
+   ],
+   "passos": [
+    "Defina por onde a pessoa entra e a promessa.",
+    "Ofereça algo útil em troca do contato.",
+    "Peça o mínimo de campos.",
+    "Envie poucas mensagens que ensinam e tiram dúvida.",
+    "Apresente a oferta com preço e prazo.",
+    "Meca cada etapa e corrija a de maior perda."
+   ],
+   "cuidado": "Peça consentimento e ofereça saída fácil da lista.",
+   "origem": "Método próprio da Biblioteca Geral",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "VEN-013",
+   "area": "vendas",
+   "titulo": "Processo de vendas repetível",
+   "problema": "organizar prospecção e acompanhamento de vendas",
+   "termos": [
+    "vendas",
+    "prospeccao",
+    "crm",
+    "cliente",
+    "acompanhamento",
+    "proposta"
+   ],
+   "passos": [
+    "Escreva o critério de quem entra na lista.",
+    "Confirme problema, quem decide, verba e prazo.",
+    "Pergunte e anote antes de apresentar.",
+    "Marque data do próximo contato em toda conversa.",
+    "Envie proposta com preço, prazo e condição.",
+    "Registre etapa e motivo de perda."
+   ],
+   "cuidado": "Cada mensagem de retomada precisa trazer algo útil.",
+   "origem": "Método próprio da Biblioteca Geral",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "VEN-014",
+   "area": "vendas",
+   "titulo": "Responder objeção com honestidade",
+   "problema": "responder cliente que acha caro ou quer pensar",
+   "termos": [
+    "objecao",
+    "caro",
+    "fechar",
+    "negociacao",
+    "cliente",
+    "desconto"
+   ],
+   "passos": [
+    "Pergunte o que exatamente impede a decisão.",
+    "Confirme se é o único ponto.",
+    "Responda com fato, caso real ou número verificável.",
+    "Ofereça duas formas reais de começar.",
+    "Confirme por escrito preço, prazo e entrega."
+   ],
+   "cuidado": "Se o serviço não serve, diga. Nada de urgência inventada.",
+   "origem": "Método próprio da Biblioteca Geral",
+   "licenca": "mit",
+   "usos_provados": 0
+  },
+  {
+   "id": "ORG-011",
+   "area": "organizacao",
+   "titulo": "Plano de ação da semana",
+   "problema": "transformar meta em tarefas com prazo",
+   "termos": [
+    "meta",
+    "plano",
+    "tarefa",
+    "prazo",
+    "prioridade",
+    "semana",
+    "organizar"
+   ],
+   "passos": [
+    "Escreva a meta com número e data.",
+    "Escolha a ação que mais aproxima dela.",
+    "Quebre em tarefas de até um dia, com verbo claro.",
+    "Dê dia, hora e dono a cada uma.",
+    "Revise toda semana o feito contra o planejado."
+   ],
+   "cuidado": "Se nada sai da lista, nada novo cabe.",
+   "origem": "Método próprio da Biblioteca Geral",
+   "licenca": "mit",
+   "usos_provados": 0
+  }
+ ]
+}

@@ -1,0 +1,127 @@
+{
+ "ideia": "Aplicativo de tocar as músicas que estão no Google drive",
+ "nome": "tocador_google_drive",
+ "veredito": "sem_prova",
+ "motivo": "ninguém respondeu no papel 'constroi': groq-gpt-oss: app.py usa subprocess, que abre rede ou outro programa; openrouter-glm: HTTP 429; openrouter-nemotron: app.py usa subprocess, que abre rede ou outro programa; gemini-flash-lite: app.py usa subprocess, que abre rede ou outro programa; openrouter-gemma: HTTP 429; claude: app.py usa subprocess, que abre rede ou outro programa",
+ "correcoes": 0,
+ "testes": 0,
+ "falhas": {},
+ "testes_retirados": [],
+ "skills": [
+  "SEO-002",
+  "SIT-017"
+ ],
+ "historico": [],
+ "equipe": {
+  "constroi": "openai"
+ },
+ "chamadas": [
+  {
+   "papel": "constroi",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.3
+  },
+  {
+   "papel": "constroi",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 2104,
+   "segundos": 2.7
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 4153,
+   "segundos": 4.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.4
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": false,
+   "fichas": 3839,
+   "segundos": 25.8
+  },
+  {
+   "papel": "constroi",
+   "quem": "gemini-flash-lite",
+   "ok": false,
+   "fichas": 3125,
+   "segundos": 9.3
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-gemma",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "claude",
+   "ok": false,
+   "fichas": 5169,
+   "segundos": 29.3
+  },
+  {
+   "papel": "constroi",
+   "quem": "groq-gpt-oss",
+   "ok": false,
+   "fichas": 4195,
+   "segundos": 4.2
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.4
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-nemotron",
+   "ok": false,
+   "fichas": 5674,
+   "segundos": 29.6
+  },
+  {
+   "papel": "constroi",
+   "quem": "gemini-flash-lite",
+   "ok": false,
+   "fichas": 3109,
+   "segundos": 9.6
+  },
+  {
+   "papel": "constroi",
+   "quem": "openrouter-gemma",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.1
+  },
+  {
+   "papel": "constroi",
+   "quem": "claude",
+   "ok": false,
+   "fichas": 5030,
+   "segundos": 27.7
+  }
+ ],
+ "fichas": 36398,
+ "segundos": 141
+}

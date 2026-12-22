@@ -1,0 +1,83 @@
+{
+ "nome": "tocador_google_drive",
+ "resumo": "Reproduz músicas que já estejam sincronizadas localmente a partir de uma pasta do Google Drive.",
+ "confirmado": [
+  "Aplicativo de tocar as músicas que estão no Google drive"
+ ],
+ "inferido": [
+  "Os arquivos de áudio deverão estar disponíveis localmente (pasta sincronizada do Google Drive).",
+  "O programa usará apenas a biblioteca padrão, abrindo o arquivo de áudio com o player padrão do sistema via subprocess.",
+  "Os dados das músicas (caminho e título) serão guardados em um arquivo JSON fixo (dados.json).",
+  "O menu será totalmente em português e orientado a leigos."
+ ],
+ "pendente": [
+  "Definir se o usuário quer que o programa procure arquivos automaticamente na pasta sincronizada ou se ele adicionará manualmente cada música."
+ ],
+ "conflito": [
+  "O pedido original menciona tocar músicas diretamente do Google Drive, mas a restrição do projeto impede uso de internet ou bibliotecas externas. É necessário que os arquivos já estejam disponíveis localmente."
+ ],
+ "funcoes": [
+  {
+   "assinatura": "carregar_dados(caminho: str) -> dict",
+   "faz": "Lê o arquivo JSON de dados e devolve o dicionário com as músicas cadastradas.",
+   "exemplos": [
+    "carregar_dados('dados.json') -> {'musicas': [{'titulo': 'A', 'caminho': '/home/user/Drive/A.mp3'}]}"
+   ]
+  },
+  {
+   "assinatura": "salvar_dados(caminho: str, dados: dict) -> None",
+   "faz": "Grava o dicionário de músicas no arquivo JSON indicado.",
+   "exemplos": [
+    "salvar_dados('dados.json', {'musicas': []}) -> None"
+   ]
+  },
+  {
+   "assinatura": "listar_musicas(caminho: str) -> list",
+   "faz": "Retorna a lista de títulos de músicas cadastradas.",
+   "exemplos": [
+    "listar_musicas('dados.json') -> ['A', 'B', 'C']"
+   ]
+  },
+  {
+   "assinatura": "adicionar_musica(caminho_json: str, titulo: str, caminho_arquivo: str) -> None",
+   "faz": "Inclui uma nova música ao arquivo JSON, verificando se o caminho do arquivo existe.",
+   "exemplos": [
+    "adicionar_musica('dados.json', 'Nova', '/home/user/Drive/Nova.mp3') -> None"
+   ]
+  },
+  {
+   "assinatura": "remover_musica(caminho_json: str, titulo: str) -> None",
+   "faz": "Remove a música com o título especificado do arquivo JSON; levanta KeyError se não existir.",
+   "exemplos": [
+    "remover_musica('dados.json', 'A') -> None"
+   ]
+  },
+  {
+   "assinatura": "tocar_musica(caminho_arquivo: str) -> None",
+   "faz": "Abre o arquivo de áudio com o player padrão do sistema usando subprocess; levanta FileNotFoundError se o arquivo não existir.",
+   "exemplos": [
+    "tocar_musica('/home/user/Drive/A.mp3') -> None"
+   ]
+  },
+  {
+   "assinatura": "menu_principal() -> None",
+   "faz": "Exibe o menu numerado, recebe a escolha do usuário e chama as funções correspondentes.",
+   "exemplos": [
+    "menu_principal() -> (exibe opções e aguarda entrada)"
+   ]
+  }
+ ],
+ "criterios": [
+  "Se o arquivo JSON não existir, carregar_dados deve levantar FileNotFoundError.",
+  "Se o conteúdo do JSON estiver corrompido, carregar_dados deve levantar ValueError.",
+  "adicionar_musica deve validar que caminho_arquivo aponta para um arquivo existente; caso contrário, levanta FileNotFoundError.",
+  "tocar_musica deve usar subprocess.run com check=True; se o player falhar, deve levantar subprocess.CalledProcessError.",
+  "Os títulos das músicas são únicos; adicionar_musica deve levantar ValueError se o título já existir.",
+  "remover_musica deve levantar KeyError se o título não for encontrado.",
+  "listagem de músicas deve ser apresentada em ordem alfabética.",
+  "Entradas de menu que não sejam números inteiros válidos devem gerar ValueError com mensagem clara.",
+  "Datas (se houver) devem ser inseridas no formato DD/MM/AAAA e validadas com datetime.strptime; erro de formato gera ValueError.",
+  "Nenhum dado será sobrescrito automaticamente; salvar_dados sempre grava o conteúdo completo passado."
+ ],
+ "uso": "Execute o programa com `python app.py`. Um menu numerado será exibido:\n1) Listar músicas cadastradas\n2) Adicionar música (informar título e caminho local)\n3) Remover música\n4) Tocar música (escolher pelo número da lista)\n5) Ver todas as músicas armazenadas (mesmo que a opção 1)\n6) Sair\nDigite o número da opção desejada e siga as instruções na tela."
+}

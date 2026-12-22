@@ -201,9 +201,9 @@ class TestConversa(unittest.TestCase):
         self.assertIn("falta dizer o serviço", [p for papel, p in self.equipe.pedidos if papel == "especifica"][1])
 
     def test_so_um_sim_limpo_aprova(self):
-        for sim in ("sim", "Aprovo!", " ok ", "Pode construir."):
+        for sim in ("aprovo\n\n---\n_Enviado do meu celular_", "`aprovo`", "Aprovo\r\n\r\n> texto citado", "sim", "Aprovo!", " ok ", "Pode construir."):
             self.assertEqual(fabrica.entender(sim), "construir")
-        for ajuste in ("sim, mas troque a cor", "aprovo se tiver telefone", "não esqueça o telefone"):
+        for ajuste in ("aprovo\n\nmas troque a cor", "sim, mas troque a cor", "aprovo se tiver telefone", "não esqueça o telefone"):
             self.assertEqual(fabrica.entender(ajuste), "ajustar")
         self.assertEqual(fabrica.entender("Não"), "cancelar")
 

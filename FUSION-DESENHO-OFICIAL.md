@@ -445,3 +445,22 @@ pela mao do dono.
     dentro de `dados.plano.tarefas` (E57). Pacote do Claude que depende de suite verde
     traz `pre_condicao_do_dono` com comando verificado em worktree do HEAD (o dono resolveu E55 por fixture em `cc04f04` antes do pacote sair), e o ramo
     espera o dono antes da Muse (escapes E54 a E57).
+32. Prova de escape tem tres saidas e o codigo de saida as separa: `CONFIRMADO`
+    (sai 1), `NAO CONFIRMADO` (sai 0) e `NAO RODOU` (sai 2). `provas/aceitacao_e56_e57.py:76`
+    terminava em `sys.exit(1)` incondicional, entao com o dono corrigido a prova diria
+    `NAO CONFIRMADO` nos dois e sairia 1, igual a `NAO RODOU` (E59). Excecao so vira
+    veredito de escape quando e do tipo que o defeito promete (`CaminhoRepetido`,
+    `SubidaDePasta`, `CaminhoAbsoluto`, `EscopoErro`); qualquer outra e `NAO RODOU`, nunca
+    `CONFIRMADO` nem `NAO CONFIRMADO` (o pacote 024 mandou o contrario e a construcao
+    obedeceu: reproducao que segue o contrato e falha do contrato, e o ataque a registra
+    como limite do pacote, nao como escape da construcao). O teste de uma prova liga o
+    veredito ao `returncode` e prova o codigo de saida com arvore temporaria e
+    `planejar` de mentira. Item de `construido` tem a forma `arquivo:NUMERO` ou
+    `arquivo::simbolo#impressao`; `provas/aceitacao_e56_e57.py:execucao` passou pelo
+    fluxo porque a forma so existe no prompt (`prototipo/governanta_github.py:389`) e o
+    fluxo copia o que o modelo diz (`:900`) (E58). Quem grava o resultado confere cada
+    item contra o commit antes de gravar; o pacote pede arquivo novo quando o arquivo
+    existente teria de ser reescrito (regra 27b), por isso a prova v2 tem nome novo.
+    Objecao que cita arquivo inexistente (`RESULTADO DA MUSE::`) ou o commit-base como
+    diff (`f7dbeba` nao traz a prova; a construcao esta em `3e1e8a0`) se confere pelo
+    que o commit traz (licao da rodada 024, escapes E58 e E59).

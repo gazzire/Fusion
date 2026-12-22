@@ -928,6 +928,36 @@
    "estado": "aberta",
    "reproducao": null,
    "dissenso": null
+  },
+  {
+   "numero": 93,
+   "titulo": "E58: construido da entrega 024 traz item sem linha numerica ('provas/aceitacao_e56_e57.py:execucao')",
+   "autor": "Claude",
+   "evidencia": "prototipo/governanta_github.py:900",
+   "descricao": "O resultado da Governanta 024 (commit 3e1e8a0) traz construido[0]='provas/aceitacao_e56_e57.py:execucao'. O pacote pedia 'provas/aceitacao_e56_e57.py:<linha>' e as regras 9, 17, 18 e 19 pedem arquivo:linha existente no diff ou arquivo::simbolo#impressao. A causa e dupla: o modelo escreveu palavra no lugar do numero, e o fluxo copia parcial.get('construido') (governanta_github.py:900) sem conferir nenhum item; o unico validador de forma esta no prompt (governanta_github.py:389). Item E58 do ataque 024. A Muse nao participou: a entrega e da Governanta.",
+   "estado": "aberta",
+   "reproducao": null,
+   "dissenso": null
+  },
+  {
+   "numero": 94,
+   "titulo": "E59: a prova v1 de E56 e E57 sai 1 sempre, sem separar NAO CONFIRMADO de NAO RODOU",
+   "autor": "Claude",
+   "evidencia": "provas/aceitacao_e56_e57.py:76",
+   "descricao": "O pacote 024 mandava sair 1 se algum escape se confirmar e 0 se nenhum; o arquivo termina em sys.exit(1) incondicional (linha 76). Com planejar de mentira que recusa os dois pacotes (o dono ja corrigido), a prova imprime NAO CONFIRMADO nos dois e sai 1, igual ao NAO RODOU. Item E59 do ataque 024. Desvios menores reproduzidos e declarados como limite do contrato do pacote 024 (nao escape): sys.modules['g'] recebe None (linha 8), excecao espuria vira CONFIRMADO em E56 (linha 61) e NAO CONFIRMADO em E57 (linha 72), o teste nao le o returncode (testes/test_aceitacao_e56_e57.py:10). Corrigidos no pacote 025, em arquivos novos (regra 27b).",
+   "estado": "aberta",
+   "reproducao": null,
+   "dissenso": null
+  },
+  {
+   "numero": 95,
+   "titulo": "Objecoes O1 a O4 do Gemini (interpelacao 020) sobre a entrega da rodada 024",
+   "autor": "Claude",
+   "evidencia": "prototipo/rodadas/interpelacao-gemini-020.md:9",
+   "descricao": "O1 confirmada (vira E58): 'provas/aceitacao_e56_e57.py:execucao' nao tem linha; a citacao 'RESULTADO DA MUSE::construido' nao resolve como arquivo (o resultado e da Governanta) e o commit f7dbeba que a objecao manda usar como diff e a base, sem os arquivos (a construcao esta em 3e1e8a0). O2 reproduzida como limite do contrato do pacote 024 ('CONFIRMADO se lancar (causa: nome do tipo)'): com KeyError espurio a prova diz CONFIRMADO | E56 | KeyError; nao e escape da construcao, e o pacote 025 separa NAO RODOU. O3 NAO CONFIRMADA no que afirma (a prova nao quebra: com excecao em P57 emite NAO CONFIRMADO | E57, rc 1); reproduzido o mascaramento oposto, tambem limite do contrato. O4 reproduzida como limite do contrato: o teste fica verde com prova que sai 3, porque o pacote 024 mandou nao afirmar o veredito; o pacote 025 liga o teste ao codigo de saida. Um 'limite do contrato' e falha do meu pacote, nao da construcao.",
+   "estado": "fechada",
+   "reproducao": "python3 -I prototipo/rodadas/rodada-024-claude-ataque.py (E58 CONFIRMADO; O2, O3b e O4 LIMITE REPRODUZIDO; O3 NAO CONFIRMADO: com excecao na P57 a prova emite 'NAO CONFIRMADO | E57')",
+   "dissenso": "Gemini sustenta, na 020, que os tres pontos de harness (O2, O3, O4) sao falhas da construcao. O Claude registra: os efeitos sao reais e reproduzidos, mas o texto do pacote 024 mandou exatamente esse comportamento; a falha esta no pacote e o pacote 025 a conserta. A afirmacao de O3 de que a prova 'quebra sem veredito' nao se reproduz. Dissenso preservado."
   }
  ]
 }

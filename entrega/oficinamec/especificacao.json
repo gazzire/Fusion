@@ -1,0 +1,115 @@
+{
+ "nome": "OficinaMec",
+ "resumo": "Site simples para oficina mecânica que exibe serviços, horário e permite solicitar orçamento via WhatsApp com o serviço escolhido.",
+ "confirmado": [
+  "Quero um site para a minha oficina mecânica",
+  "Deve mostrar os serviços",
+  "Deve mostrar horário de funcionamento",
+  "Deve ter um botão para pedir orçamento pelo WhatsApp já com o serviço escolhido"
+ ],
+ "inferido": [
+  "Os serviços, horário de funcionamento e número de WhatsApp são definidos em um arquivo de configuração estático incluído no site e são iguais para todos os visitantes",
+  "O site não possui tela de configuração; o dono edita o arquivo de configuração antes de publicar",
+  "Os serviços são exibidos como opções de seleção (radio) na tela principal",
+  "O horário de funcionamento é exibido como texto simples",
+  "Ao clicar no botão, o app gera a mensagem e abre o WhatsApp usando a URL https://wa.me/55{telefone}?text={mensagemCodificada}",
+  "O número de telefone inserido no arquivo de configuração deve conter apenas dígitos (DDD + número) com 10 ou 11 caracteres"
+ ],
+ "pendente": [],
+ "conflito": [],
+ "perguntas": [
+  {
+   "pergunta": "Qual o número de telefone (incluindo DDD, sem código do país) que receberá os pedidos de orçamento via WhatsApp?",
+   "adotado": "[seu telefone]"
+  },
+  {
+   "pergunta": "Quais são os serviços que devem aparecer na lista? Separe por vírgula.",
+   "adotado": "[serviço 1, serviço 2, serviço 3]"
+  },
+  {
+   "pergunta": "Qual o horário de funcionamento (ex.: Seg‑Sex 08:00‑18:00, Sáb 08:00‑12:00)?",
+   "adotado": "[horário de funcionamento]"
+  }
+ ],
+ "funcoes": [
+  {
+   "assinatura": "validarTelefone(telefone)",
+   "faz": "Remove espaços, parênteses e hífens do parâmetro, verifica se restam apenas dígitos e se o comprimento é 10 ou 11. Lança Error('Telefone inválido') caso falhe. Retorna true se válido.",
+   "exemplos": [
+    "validarTelefone('11987654321') -> true",
+    "validarTelefone('(11) 98765-4321') -> true",
+    "validarTelefone('12345') -> Error('Telefone inválido')"
+   ]
+  },
+  {
+   "assinatura": "selecionarServico(servicos, indice)",
+   "faz": "Retorna o serviço da lista na posição indicada. Lança Error('Serviço inválido') se o índice estiver fora do intervalo.",
+   "exemplos": [
+    "selecionarServico(['Troca de óleo','Alinhamento'], 0) -> 'Troca de óleo'",
+    "selecionarServico(['Troca de óleo'], 2) -> Error('Serviço inválido')"
+   ]
+  },
+  {
+   "assinatura": "formatarMensagemWhatsApp(servico)",
+   "faz": "Constrói a mensagem a ser enviada: 'Olá, gostaria de solicitar um orçamento para o serviço: {servico}'.",
+   "exemplos": [
+    "formatarMensagemWhatsApp('Troca de óleo') -> 'Olá, gostaria de solicitar um orçamento para o serviço: Troca de óleo'"
+   ]
+  },
+  {
+   "assinatura": "montarUrlWhatsApp(mensagem, telefone)",
+   "faz": "Chama validarTelefone(telefone). Se válido, prefixa o código do país '55', codifica a mensagem em URL e devolve a string no formato https://wa.me/55{telefone}?text={mensagemCodificada}. Lança Error('Telefone inválido') se a validação falhar.",
+   "exemplos": [
+    "montarUrlWhatsApp('Olá', '11987654321') -> 'https://wa.me/5511987654321?text=Ol%C3%A1'",
+    "montarUrlWhatsApp('Teste', '123') -> Error('Telefone inválido')"
+   ]
+  }
+ ],
+ "telas": [
+  {
+   "nome": "Home",
+   "campos": [
+    {
+     "rotulo": "Serviço",
+     "tipo": "radio",
+     "opcoes": "[serviço 1, serviço 2, serviço 3]"
+    },
+    {
+     "rotulo": "Horário de funcionamento",
+     "tipo": "texto",
+     "opcoes": null
+    }
+   ],
+   "botoes": [
+    "Pedir Orçamento via WhatsApp"
+   ],
+   "mostra": [
+    "Lista de serviços como opções de seleção (radio)",
+    "Horário de funcionamento em texto simples",
+    "Botão que ao ser clicado abre o WhatsApp com a mensagem pré‑preenchida"
+   ]
+  }
+ ],
+ "mensagens": [
+  "Selecione um serviço antes de solicitar o orçamento.",
+  "Abrindo WhatsApp para enviar o orçamento...",
+  "WhatsApp não está disponível no dispositivo.",
+  "Número de WhatsApp não configurado."
+ ],
+ "criterios": [
+  "O número de telefone no arquivo de configuração deve conter apenas dígitos (DDD + número) com 10 ou 11 caracteres; caso contrário, validarTelefone lança Error('Telefone inválido').",
+  "A função montarUrlWhatsApp chama validarTelefone antes de montar a URL e lança o mesmo erro se o telefone for inválido.",
+  "O serviço selecionado deve estar presente na lista de serviços; caso contrário, selecionarServico lança Error('Serviço inválido').",
+  "O botão 'Pedir Orçamento via WhatsApp' só funciona se um serviço estiver selecionado; caso contrário, exibe a mensagem 'Selecione um serviço antes de solicitar o orçamento.'.",
+  "A mensagem enviada ao WhatsApp tem o formato exato: 'Olá, gostaria de solicitar um orçamento para o serviço: {servico}'.",
+  "A URL gerada para o WhatsApp usa o esquema https://wa.me/55{telefone}?text={mensagemCodificada}.",
+  "Os serviços, horário e número de WhatsApp são fixos no código; não são alterados por usuários nem armazenados em localStorage.",
+  "Todas as datas exibidas (se houver) seguem o formato DD/MM/AAAA.",
+  "Qualquer entrada inválida nas funções puras lança Error com a mensagem descrita nos critérios.",
+  "O aplicativo funciona tanto em navegadores desktop quanto em navegadores mobile.",
+  "O botão de WhatsApp só é exibido se o número de telefone estiver definido no arquivo de configuração; caso contrário, exibe a mensagem 'Número de WhatsApp não configurado.'.",
+  "O site não requer login nem conexão com servidores externos para exibir informações; apenas ao abrir o WhatsApp pode ser necessária internet."
+ ],
+ "uso": "Ao abrir o site, o visitante vê a lista de serviços da oficina e o horário de funcionamento. Ele escolhe o serviço desejado marcando a opção correspondente e clica no botão 'Pedir Orçamento via WhatsApp'. O app valida a escolha, gera a mensagem, monta a URL correta (incluindo o código do país 55) e abre o WhatsApp com o número da oficina já preenchido. Se nenhum serviço for escolhido, aparece a mensagem solicitando a seleção. Todas as informações são estáticas e iguais para todos os visitantes.",
+ "tipo": "web"
+}

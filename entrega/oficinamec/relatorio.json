@@ -1,0 +1,116 @@
+{
+ "ideia": "Quero um site para a minha oficina mecânica, com os serviços, horário de funcionamento, e um botão para pedir orçamento pelo WhatsApp já com o serviço escolhido.",
+ "nome": "OficinaMec",
+ "tipo": "web",
+ "veredito": "pronto",
+ "motivo": "13 testes passaram; 10 deles caem num programa vazio",
+ "correcoes": 1,
+ "testes": 13,
+ "falhas": {},
+ "testes_retirados": [],
+ "skills": [
+  "ADS-003",
+  "FUS-011",
+  "NEG-024"
+ ],
+ "historico": [
+  {
+   "total": 13,
+   "falhas": [
+    "Solicitar orçamento com serviço escolhido"
+   ]
+  },
+  {
+   "total": 13,
+   "falhas": []
+  }
+ ],
+ "testes_consertados": [],
+ "equipe": {
+  "especifica": "openai",
+  "revisa": "anthropic",
+  "constroi": "anthropic",
+  "testa": "google"
+ },
+ "chamadas": [
+  {
+   "papel": "especifica",
+   "quem": "mistral-codestral",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "especifica",
+   "quem": "mistral-small",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "especifica",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 4076,
+   "segundos": 5.2
+  },
+  {
+   "papel": "revisa",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 400,
+   "segundos": 3.6
+  },
+  {
+   "papel": "especifica",
+   "quem": "groq-gpt-oss",
+   "ok": true,
+   "fichas": 4617,
+   "segundos": 4.0
+  },
+  {
+   "papel": "constroi",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 4298,
+   "segundos": 23.9
+  },
+  {
+   "papel": "testa",
+   "quem": "openrouter-nemotron",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.2
+  },
+  {
+   "papel": "testa",
+   "quem": "openrouter-glm",
+   "ok": false,
+   "fichas": 0,
+   "segundos": 0.4
+  },
+  {
+   "papel": "testa",
+   "quem": "gemini-flash-lite",
+   "ok": true,
+   "fichas": 2587,
+   "segundos": 20.4
+  },
+  {
+   "papel": "testa",
+   "quem": "gemini-flash-lite",
+   "ok": true,
+   "fichas": 2409,
+   "segundos": 7.6
+  },
+  {
+   "papel": "constroi",
+   "quem": "claude",
+   "ok": true,
+   "fichas": 4457,
+   "segundos": 24.0
+  }
+ ],
+ "fichas": 22844,
+ "segundos": 84
+}

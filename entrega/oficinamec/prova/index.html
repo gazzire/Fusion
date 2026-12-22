@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OficinaMec</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #f1f3f5;
+    color: #17202a;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  header {
+    background: #1c2530;
+    color: #fff;
+    padding: 28px 16px;
+    border-bottom: 6px solid #e8590c;
+    text-align: center;
+  }
+  h1 { margin: 0; font-size: 2rem; letter-spacing: .5px; }
+  header p { margin: 4px 0 0; color: #dbe2ea; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px; }
+  .cartao {
+    background: #fff;
+    border: 1px solid #d5dbe1;
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend, h2 { font-size: 1.2rem; font-weight: 700; margin: 0 0 12px; padding: 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { position: relative; margin-bottom: 10px; }
+  li:last-child { margin-bottom: 0; }
+  li input {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: #b4430a;
+  }
+  li label {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    padding: 12px 12px 12px 50px;
+    border: 2px solid #aeb8c2;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  li input:checked + label { border-color: #b4430a; background: #fff1e8; }
+  li input:focus-visible + label { outline: 3px solid #1c2530; outline-offset: 2px; }
+  #horario { margin: 0; white-space: pre-line; }
+  button {
+    display: block;
+    width: 100%;
+    min-height: 54px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: #b4430a;
+    color: #fff;
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover { background: #943607; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #1c2530; outline-offset: 2px; }
+  .aviso {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 2px solid #1c2530;
+    background: #fff;
+    font-weight: 600;
+  }
+  .aviso.erro { border-color: #a4161a; background: #fdecec; color: #7d0f12; }
+  #link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    margin-top: 8px;
+    color: #8a3307;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>OficinaMec</h1>
+  <p>Escolha o serviço e peça seu orçamento</p>
+</header>
+<main>
+  <section class="cartao">
+    <fieldset>
+      <legend><label for="servico-0" id="rotulo-servico">Serviço</label></legend>
+      <ul id="servicos"></ul>
+    </fieldset>
+  </section>
+
+  <section class="cartao">
+    <h2>Horário de funcionamento</h2>
+    <p id="horario"></p>
+  </section>
+
+  <button type="button" id="pedir" hidden>Pedir Orçamento via WhatsApp</button>
+  <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
+  <a id="link" target="_blank" rel="noopener" hidden>Abrir conversa no WhatsApp</a>
+</main>
+
+<script src="logica.js"></script>
+<script>
+(function () {
+  // CONFIGURAÇÃO DA OFICINA: troque pelos dados reais antes de publicar.
+  var SERVICOS = ['serviço 1', 'serviço 2', 'serviço 3'];
+  var HORARIO = 'Segunda a sexta: 08:00 às 18:00\nSábado: 08:00 às 12:00\nDomingo: fechado';
+  var TELEFONE = '11987654321'; // Número de exemplo. Use DDD + número, só dígitos.
+
+  var lista = document.getElementById('servicos');
+  var botao = document.getElementById('pedir');
+  var aviso = document.getElementById('aviso');
+  var link = document.getElementById('link');
+
+  function mostrar(texto, erro) {
+    aviso.textContent = texto;
+    aviso.className = erro ? 'aviso erro' : 'aviso';
+    aviso.hidden = false;
+  }
+
+  function limpar() {
+    if (TELEFONE === '') return;
+    aviso.hidden = true;
+    link.hidden = true;
+    link.removeAttribute('href');
+  }
+
+  SERVICOS.forEach(function (nome, indice) {
+    var item = document.createElement('li');
+    var opcao = document.createElement('input');
+    var rotulo = document.createElement('label');
+    opcao.type = 'radio';
+    opcao.name = 'servico';
+    opcao.id = 'servico-' + indice;
+    opcao.value = nome;
+    opcao.setAttribute('data-indice', indice);
+    opcao.autocomplete = 'off';
+    opcao.addEventListener('change', limpar);
+    rotulo.htmlFor = opcao.id;
+    rotulo.textContent = nome;
+    item.appendChild(opcao);
+    item.appendChild(rotulo);
+    lista.appendChild(item);
+  });
+
+  // O título do grupo não deve marcar a primeira opção ao ser tocado.
+  document.getElementById('rotulo-servico').addEventListener('click', function (e) {
+    e.preventDefault();
+  });
+
+  document.getElementById('horario').textContent = HORARIO;
+
+  if (TELEFONE === '') {
+    mostrar('Número de WhatsApp não configurado.', true);
+  } else {
+    botao.hidden = false;
+  }
+
+  botao.addEventListener('click', function () {
+    limpar();
+    var marcado = document.querySelector('input[name="servico"]:checked');
+    if (!marcado) {
+      mostrar('Selecione um serviço antes de solicitar o orçamento.', true);
+      return;
+    }
+    var url;
+    try {
+      var servico = selecionarServico(SERVICOS, Number(marcado.getAttribute('data-indice')));
+      url = montarUrlWhatsApp(formatarMensagemWhatsApp(servico), TELEFONE);
+    } catch (e) {
+      mostrar(e.message, true);
+      return;
+    }
+    link.href = url;
+    link.hidden = false;
+    var janela = null;
+    try {
+      janela = window.open(url, '_blank');
+      if (janela) janela.opener = null;
+    } catch (e) {
+      janela = null;
+    }
+    if (janela) {
+      mostrar('Abrindo WhatsApp para enviar o orçamento...', false);
+    } else {
+      mostrar('WhatsApp não está disponível no dispositivo.', true);
+    }
+  });
+})();
+</script>
+</body>
+</html>

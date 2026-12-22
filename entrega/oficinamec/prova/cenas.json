@@ -1,0 +1,42 @@
+[
+ {
+  "nome": "Solicitar orçamento sem selecionar serviço",
+  "passos": [
+   {
+    "acao": "clicar",
+    "botao": "Pedir Orçamento via WhatsApp"
+   },
+   {
+    "acao": "ver",
+    "texto": "Selecione um serviço antes de solicitar o orçamento."
+   }
+  ]
+ },
+ {
+  "nome": "Solicitar orçamento com serviço escolhido",
+  "passos": [
+   {
+    "acao": "escolher",
+    "campo": "Serviço",
+    "valor": "serviço 1"
+   },
+   {
+    "acao": "clicar",
+    "botao": "Pedir Orçamento via WhatsApp"
+   },
+   {
+    "acao": "nao_ver",
+    "texto": "Selecione um serviço antes de solicitar o orçamento."
+   }
+  ]
+ },
+ {
+  "nome": "Verificar informações na tela inicial",
+  "passos": [
+   {
+    "acao": "ver",
+    "texto": "Horário de funcionamento"
+   }
+  ]
+ }
+]

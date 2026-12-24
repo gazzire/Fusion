@@ -1,63 +1,65 @@
 ![Gift FUSION](https://raw.githubusercontent.com/gazzire/fusion/main/capa-fusion.gif)
 
+<a href="README.pt-BR.md"><img src="https://img.shields.io/badge/Ler%20em-Portugu%C3%AAs-009c3b?style=for-the-badge" alt="Ler em Português"></a>
+
 # Gift FUSION
 
-**Você conta a ideia numa conversa. Recebe o aplicativo pronto, testado de verdade.**
+**You tell your idea in a conversation. You get the finished app, really tested.**
 
-Inteligência artificial erra quando trabalha sozinha e sem conferência. Aqui ela não decide se acertou: os testes são escritos antes ou por outra inteligência, sem ver o código, e o computador dá o resultado usando o aplicativo de verdade.
+Artificial intelligence makes mistakes when it works alone and unchecked. Here it does not decide whether it got it right: the tests are written beforehand or by another AI, without seeing the code, and the computer gives the result by actually using the app.
 
-Gratuito e de código aberto, licença MIT.
+Free and open source, MIT license. The tool talks in Portuguese.
 
-## Dois jeitos de usar
+## Two ways to use it
 
-| | Pela Muse | Pelo GitHub ou terminal |
+| | Through Muse | Through GitHub or the terminal |
 |---|---|---|
-| Para quem | Qualquer pessoa | Quem programa |
-| Como é | Uma conversa | Chaves, execução e arquivos |
-| Quem testa | A própria Muse, com testes trancados antes de o app existir | Outra inteligência, de outra família |
-| O que chega | O link do aplicativo | Os arquivos, num ramo do seu repositório |
+| Who it is for | Anyone | Programmers |
+| How it works | A conversation | Keys, runs and files |
+| Who tests | Muse itself, with tests locked before the app exists | Another AI, from another family |
+| What you get | The app's link | The files, on a branch of your repository |
 
-## Pela Muse: só conversar
+## Through Muse: just talk
 
-Precisa de uma conta na [Muse](https://muse.ai), o assistente da Meta. Cole nela, uma única vez:
+You need an account on [Muse](https://muse.ai), Meta's assistant. Paste this into it, only once (kept in Portuguese):
 
 ```
 Leia https://github.com/gazzire/fusion/tree/main/muse/gift-fusion e salve a pasta inteira como uma skill sua chamada gift-fusion, com o SKILL.md e a pasta scripts. Não instale mais nada. Quando terminar, me diga que está pronta e pergunte o que eu quero criar.
 ```
 
-Depois é só pedir: "Quero um app de lista de compras". Ela pergunta o que falta, mostra o resumo e espera o seu sim. Então constrói, prova e entrega o link.
+Then just ask: "I want a shopping list app". It asks what is missing, shows the summary and waits for your yes. Then it builds, proves and delivers the link.
 
-O link é público: qualquer pessoa com ele abre. Os dados que você digita no aplicativo ficam só no seu aparelho. Esse caminho é novo e depende do que a Meta permite na Muse.
+The link is public: anyone who has it can open it. The data you type into the app stays only on your device. This path is new and depends on what Meta allows in Muse.
 
-## O que ela cria
+## What it creates
 
-- **Sites e aplicativos** que abrem no navegador e no celular, funcionam sem internet e podem ser instalados na tela inicial.
-- **Programas de terminal em Python**, quando você pedir.
+- **Websites and apps** that open in the browser and on the phone, work offline and can be installed on the home screen.
+- **Python terminal programs**, when you ask.
 
-## Como funciona pelo GitHub e pelo terminal
+## How it works through GitHub and the terminal
 
-1. **Você descreve a ideia** em frases simples. Uma inteligência escreve a especificação e outra aponta o que faltou. Você vê o que ficou confirmado, inferido, pendente e em conflito, com até três perguntas. Nada é construído antes da sua aprovação.
-2. **Uma inteligência constrói.**
-3. **Outra, de outra família, escreve testes para quebrar**, só pela especificação, sem ver o código.
-4. **O computador testa de verdade.** Site e aplicativo são usados num navegador real, em tela de celular: preencher, tocar, fechar e abrir de novo, texto comprido, dados estragados. Se algo falha, volta para a construção, no máximo três vezes.
-5. **Você recebe** os arquivos, os testes e um relatório com o resultado e o consumo medido. E a Gift FUSION desliga.
+1. **You describe the idea** in simple sentences. One AI writes the specification and another points out what was missed. You see what is confirmed, inferred, pending and in conflict, with up to three questions. Nothing is built before you approve.
+2. **One AI builds.**
+3. **Another, from a different family, writes tests to break it**, from the specification only, without seeing the code.
+4. **The computer really tests.** Websites and apps are used in a real browser, on a phone screen: filling in, tapping, closing and reopening, long text, corrupted data. If something fails, it goes back to building, at most three times.
+5. **You receive** the files, the tests and a report with the result and the measured usage. And Gift FUSION shuts off.
 
-Ela só trabalha quando você dá o start ou responde na conversa que ela abriu. Nada roda por relógio.
+It only works when you press start or reply in the conversation it opened. Nothing runs on a schedule.
 
-## Como usar pelo GitHub, sem instalar nada
+## Using it through GitHub, without installing anything
 
-1. No seu repositório, crie o arquivo `.github/workflows/fusion.yml` com o conteúdo de [fluxo.yml](https://github.com/gazzire/fusion/blob/main/gift_fusion/fluxo.yml).
-2. Em **Settings, Secrets and variables, Actions**, crie as chaves que você tiver, de pelo menos duas famílias (tabela abaixo).
-3. Em **Actions, Gift FUSION, Run workflow**, escreva a ideia e dê o start.
-4. Em cerca de um minuto abre uma conversa em **Issues** com a especificação, e o GitHub avisa na sua caixa de entrada (Inbox). Comente `aprovo`, ou escreva o que mudar. O resultado chega na mesma conversa.
+1. In your repository, create the file `.github/workflows/fusion.yml` with the contents of [fluxo.yml](https://github.com/gazzire/fusion/blob/main/gift_fusion/fluxo.yml).
+2. In **Settings, Secrets and variables, Actions**, create the keys you have, from at least two families (table below).
+3. In **Actions, Gift FUSION, Run workflow**, write the idea and press start.
+4. In about a minute a conversation opens in **Issues** with the specification, and GitHub notifies your inbox. Comment `aprovo` (I approve), or write what to change. The result arrives in the same conversation.
 
-Os arquivos ficam num ramo novo, `fusion/<nome>`. Só responde a quem tem acesso ao repositório. Em repositório público, a conversa e a entrega são públicas: não escreva dados de clientes nela.
+The files go to a new branch, `fusion/<name>`. It only answers people with access to the repository. In a public repository, the conversation and the delivery are public: do not write customer data in it.
 
-**Para abrir no celular:** os aplicativos prontos também vão para o ramo `gift-apps`. Em **Settings, Pages**, escolha esse ramo uma única vez, e cada aplicativo passa a ter endereço próprio: `https://<usuario>.github.io/<repositorio>/<nome>/`. Ou envie os arquivos para a sua hospedagem.
+**To open on your phone:** finished apps also go to the `gift-apps` branch. In **Settings, Pages**, choose this branch once, and each app gets its own address: `https://<user>.github.io/<repository>/<name>/`. Or upload the files to your own hosting.
 
-## Como usar no terminal
+## Using it in the terminal
 
-Precisa de Python 3.11 ou mais novo. Para sites e aplicativos, também do Node.js e do Google Chrome.
+Requires Python 3.11 or newer. For websites and apps, also Node.js and Google Chrome.
 
 ```
 pip install gift-fusion
@@ -65,45 +67,47 @@ npm install -g playwright-core
 fusion
 ```
 
-O comando `fusion` pergunta a ideia, mostra a especificação e espera o seu sim. `fusion --help` mostra o resto, e `fusion instalar` põe o botão de start no repositório da pasta atual.
+The `fusion` command asks for the idea, shows the specification and waits for your yes. `fusion --help` shows the rest, and `fusion instalar` adds the start button to the repository in the current folder.
 
-## As chaves são suas
+## The keys are yours
 
-| Nome da chave | Família | Onde criar |
+| Key name | Family | Where to create it |
 |---|---|---|
-| `GROQ_API_KEY` | OpenAI (modelo aberto) | [console.groq.com](https://console.groq.com/keys) |
+| `GROQ_API_KEY` | OpenAI (open model) | [console.groq.com](https://console.groq.com/keys) |
 | `GEMINI_API_KEY` | Google | [aistudio.google.com](https://aistudio.google.com/apikey) |
-| `OPENROUTER_API_KEY` | várias, só modelos gratuitos | [openrouter.ai](https://openrouter.ai/keys) |
+| `OPENROUTER_API_KEY` | several, free models only | [openrouter.ai](https://openrouter.ai/keys) |
 | `MISTRAL_API_KEY` | Mistral | [console.mistral.ai](https://console.mistral.ai/) |
-| `CLAUDE_CODE_OAUTH_TOKEN` | Anthropic, pela sua assinatura do Claude | comando `claude setup-token` |
+| `CLAUDE_CODE_OAUTH_TOKEN` | Anthropic, through your Claude subscription | command `claude setup-token` |
 
-As chaves ficam no seu ambiente ou nos segredos do seu repositório, nunca no código. O código gerado roda sem acesso a elas. Os limites gratuitos são de cada provedor: quando um recusa, a Gift FUSION tenta o próximo; se ninguém responde, ela para e diz.
+The keys stay in your environment or in your repository's secrets, never in the code. The generated code runs without access to them. Free limits belong to each provider: when one refuses, Gift FUSION tries the next; if none answers, it stops and says so.
 
-## O que ela diz no fim
+## What it says at the end
 
-- **pronto**: passou em todos os testes, e os testes sabem distinguir o programa de um programa vazio.
-- **reprovado**: ainda falhava depois de três correções. O relatório mostra onde.
-- **sem_prova**: faltou inteligência disponível ou os testes eram fracos. Nunca é apresentado como pronto.
+(The words are shown as the tool prints them.)
 
-## Limites de hoje
+- **pronto** (ready): passed all tests, and the tests can tell the program apart from an empty one.
+- **reprovado** (failed): still failing after three fixes. The report shows where.
+- **sem_prova** (no proof): no AI was available or the tests were weak. It is never presented as ready.
 
-- Os dados ficam no aparelho de quem usa. Login, pagamento e dados compartilhados entre aparelhos precisam de servidor, e isso ela ainda não cria: aparece como pendente na especificação.
-- O aplicativo é instalado pelo navegador, não pela Play Store nem pela App Store.
-- Pela Muse, só sites e aplicativos, e quem constrói também escreve os testes. O seu sim no resumo é a proteção principal contra ideia mal entendida.
-- Passar nos testes não garante programa sem defeito. Use antes de confiar dados importantes a ele.
+## Current limits
 
-## Skills que vêm com o app
+- Data stays on the user's device. Login, payment and data shared between devices need a server, which it does not create yet: it shows up as pending in the specification.
+- The app is installed through the browser, not through the Play Store or the App Store.
+- Through Muse, only websites and apps, and whoever builds also writes the tests. Your yes on the summary is the main protection against a misunderstood idea.
+- Passing the tests does not guarantee a defect-free program. Use it before trusting it with important data.
 
-Métodos curtos, em passos, com origem e licença. As que combinam com a ideia vão para quem constrói.
+## Skills that come with the app
+
+Short step-by-step methods, with origin and license. The ones that match the idea go to whoever is building.
 
 ```
-fusion skills                      # lista todas
-fusion skills "app com login"      # mostra as que servem à sua ideia
-fusion skills --atualizar          # baixa as novas
+fusion skills                      # lists all
+fusion skills "app com login"      # shows the ones that fit your idea
+fusion skills --atualizar          # downloads new ones
 ```
 
-## Projetos irmãos
+## Sister projects
 
-[Auditoria Sentinela](https://github.com/gazzire/auditoria-sentinela), [Anti Surto](https://github.com/gazzire/anti-surto) e [Conexão Viva](https://github.com/gazzire/conexao-viva) conferem o que uma inteligência afirma em texto. A Gift FUSION confere programa, rodando. São independentes; aqui a Sentinela confere, a cada mudança, que o relatório de entrega só afirma o que foi medido.
+[Auditoria Sentinela](https://github.com/gazzire/auditoria-sentinela), [Anti Surto](https://github.com/gazzire/anti-surto) and [Conexão Viva](https://github.com/gazzire/conexao-viva) check what an AI states in text. Gift FUSION checks programs, running. They are independent; here Sentinela checks, on every change, that the delivery report only states what was measured.
 
-O processo anterior está guardado em [arquivo-2026-12-22-main](https://github.com/gazzire/fusion/tree/arquivo-2026-12-22-main) e [arquivo-2026-12-22-semente](https://github.com/gazzire/fusion/tree/arquivo-2026-12-22-semente).
+The previous process is kept in [arquivo-2026-12-22-main](https://github.com/gazzire/fusion/tree/arquivo-2026-12-22-main) and [arquivo-2026-12-22-semente](https://github.com/gazzire/fusion/tree/arquivo-2026-12-22-semente).

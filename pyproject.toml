@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "gift-fusion"
 version = "0.2.1"
 description = "Gift FUSION: describe an idea, get a website or mobile app that was really tested. Works by chat in Muse, on GitHub or in the terminal"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 requires-python = ">=3.11"
 authors = [{ name = "Andre Luiz Gazire Maia" }]
 dependencies = []

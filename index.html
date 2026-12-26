@@ -10,8 +10,31 @@
  small{display:block;color:#555}
 </style>
 <h1>Aplicativos Gift FUSION</h1>
-<a href="escalarest/"><img src="escalarest/icone.png" alt=""><span><b>EscalaRest</b><small>Turnos da semana e horas trabalhadas</small></span></a>
+<div id="lista"><a href="escalarest/"><img src="escalarest/icone.png" alt=""><span><b>EscalaRest</b><small>Turnos da semana e horas trabalhadas</small></span></a>
 <a href="listacompras/"><img src="listacompras/icone.png" alt=""><span><b>ListaCompras</b><small>Lista de compras com quantidade</small></span></a>
 <a href="oficinaexemplo/"><img src="oficinaexemplo/icone.png" alt=""><span><b>OficinaExemplo</b><small>Site de oficina com orçamento por WhatsApp</small></span></a>
 <a href="playdrive/"><img src="playdrive/icone.png" alt=""><span><b>PlayDrive</b><small>Músicas do Google Drive sem internet</small></span></a>
+</div>
+<script>
+// A lista acima é a reserva; aqui ela é refeita com as pastas que existem no ramo.
+(async () => {
+  const dono = location.hostname.split('.')[0], repo = location.pathname.split('/')[1];
+  const r = await fetch(`https://api.github.com/repos/${dono}/${repo}/contents/?ref=gift-apps`);
+  if (!r.ok) return;
+  const pastas = (await r.json()).filter(x => x.type === 'dir');
+  const itens = await Promise.all(pastas.map(async ({name}) => {
+    const base = encodeURIComponent(name) + '/';
+    const m = await fetch(base + 'manifest.webmanifest').then(x => x.ok ? x.json() : null).catch(() => null);
+    if (!m) return null;
+    const a = document.createElement('a'), img = document.createElement('img');
+    const span = document.createElement('span'), b = document.createElement('b'), small = document.createElement('small');
+    a.href = base; img.src = base + 'icone.png'; img.alt = '';
+    b.textContent = m.name || name; small.textContent = m.description || '';
+    span.append(b, small); a.append(img, span);
+    return a;
+  }));
+  const prontos = itens.filter(Boolean);
+  if (prontos.length) document.getElementById('lista').replaceChildren(...prontos);
+})().catch(() => {});
+</script>
 </html>

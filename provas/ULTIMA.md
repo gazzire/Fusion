@@ -1,24 +1,13 @@
 # Prova semanal do FUSION: FUNCIONANDO
 
-Data: 2026-12-21, 19:48 (horario de Brasilia).
-Origem desta execucao: execucao automatica no GitHub Actions.
+Data: 2026-12-28, 14:58 (horario de Brasilia).
+Codigo provado: commit `e5c3a1fa11d296936772f4a90a14f97791f0029a` do main.
+Origem desta execucao: execucao local, no computador do dono (Windows, Python 3.14), sobre um clone publico. Nao foi uma execucao do GitHub Actions.
 
 | Verificacao | Resultado |
 | --- | --- |
-| Testes do ramo principal | 787 testes |
-| Juiz Sentinela fixado dentro do FUSION | de pe: aceita o certo e barra o errado |
+| Testes do ramo principal | 88 testes, todos aprovados |
+| Fabrica instalada do zero | aprova o certo e reprova os tres errados |
+| Juiz Sentinela fixado (c143fe7) | aceita o medido e barra o trocado |
 
-## Estado real das rodadas
-
-- Sem ramo de construcao para ler.
-
-## Movimento
-
-- Ramo principal: commit 1b8d6b6 em 2026-12-21T19:46:00-03:00, 0 dia(s) antes desta prova
-- Ramo de construcao semente-001: nao encontrado nesta prova (fundido ou removido); a prova cobriu o ramo principal
-
-Alcance desta prova: suites de testes e juiz Sentinela fixado,
-rodados contra o codigo real nesta data, com leitura do estado
-das rodadas. Os ataques completos de cada rodada rodam no juiz
-do ciclo, nao aqui. Se algo falhar, esta pagina diz FALHOU e a
-execucao fica vermelha. Nenhum numero aqui e escrito a mao.
+Alcance desta prova: os tres conjuntos de verificacao do CI do repositorio, rodados contra o codigo do main nesta data.

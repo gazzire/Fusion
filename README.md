@@ -6,9 +6,20 @@
 
 **You tell your idea in a conversation. You get the finished app, really tested.**
 
+[The idea](#the-idea) · [Two ways to use it](#two-ways-to-use-it) · [Architecture](#architecture) · [Limits](#current-limits)
+
+## The idea
+
 Artificial intelligence makes mistakes when it works alone and unchecked. Here it does not decide whether it got it right: the tests are written beforehand or by another AI, without seeing the code, and the computer gives the result by actually using the app.
 
 Free and open source, MIT license. The tool talks in Portuguese.
+
+## What it creates
+
+- **Websites and apps** that open in the browser and on the phone, work offline and can be installed on the home screen.
+- **Python terminal programs**, when you ask.
+
+<!-- IMAGEM: demonstração de uso, 960 de largura, até 15 s. Quando criar: ![demo](demo.gif) -->
 
 ## Two ways to use it
 
@@ -30,21 +41,6 @@ Leia https://github.com/gazzire/fusion/tree/main/muse/gift-fusion e salve a past
 Then just ask: "I want a shopping list app". It asks what is missing, shows the summary and waits for your yes. Then it builds, proves and delivers the link.
 
 The link is public: anyone who has it can open it. The data you type into the app stays only on your device. This path is new and depends on what Meta allows in Muse.
-
-## What it creates
-
-- **Websites and apps** that open in the browser and on the phone, work offline and can be installed on the home screen.
-- **Python terminal programs**, when you ask.
-
-## How it works through GitHub and the terminal
-
-1. **You describe the idea** in simple sentences. One AI writes the specification and another points out what was missed. You see what is confirmed, inferred, pending and in conflict, with up to three questions. Nothing is built before you approve.
-2. **One AI builds.**
-3. **Another, from a different family, writes tests to break it**, from the specification only, without seeing the code.
-4. **The computer really tests.** Websites and apps are used in a real browser, on a phone screen: filling in, tapping, closing and reopening, long text, corrupted data. If something fails, it goes back to building, at most three times.
-5. **You receive** the files, the tests and a report with the result and the measured usage. And Gift FUSION shuts off.
-
-It only works when you press start or reply in the conversation it opened. Nothing runs on a schedule.
 
 ## Using it through GitHub, without installing anything
 
@@ -80,6 +76,29 @@ The `fusion` command asks for the idea, shows the specification and waits for yo
 | `CLAUDE_CODE_OAUTH_TOKEN` | Anthropic, through your Claude subscription | command `claude setup-token` |
 
 The keys stay in your environment or in your repository's secrets, never in the code. The generated code runs without access to them. Free limits belong to each provider: when one refuses, Gift FUSION tries the next; if none answers, it stops and says so.
+
+## Architecture
+
+<!-- IMAGEM opcional da arquitetura, 1600 x 900, no lugar do desenho abaixo -->
+
+```mermaid
+flowchart LR
+  I[Your idea] --> E[Specification]
+  E -->|you approve| B[AI 1 builds]
+  E --> T[AI 2 writes tests, without seeing the code]
+  B --> P{Computer tests for real}
+  T --> P
+  P -->|failed, up to 3 times| B
+  P -->|passed| D[Files, tests and report]
+```
+
+1. **You describe the idea** in simple sentences. One AI writes the specification and another points out what was missed. You see what is confirmed, inferred, pending and in conflict, with up to three questions. Nothing is built before you approve.
+2. **One AI builds.**
+3. **Another, from a different family, writes tests to break it**, from the specification only, without seeing the code.
+4. **The computer really tests.** Websites and apps are used in a real browser, on a phone screen: filling in, tapping, closing and reopening, long text, corrupted data. If something fails, it goes back to building, at most three times.
+5. **You receive** the files, the tests and a report with the result and the measured usage. And Gift FUSION shuts off.
+
+It only works when you press start or reply in the conversation it opened. Nothing runs on a schedule.
 
 ## What it says at the end
 

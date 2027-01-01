@@ -6,9 +6,20 @@
 
 **Você conta a ideia numa conversa. Recebe o aplicativo pronto, testado de verdade.**
 
+[A ideia](#a-ideia) · [Dois jeitos de usar](#dois-jeitos-de-usar) · [Arquitetura](#arquitetura) · [Limites](#limites-de-hoje)
+
+## A ideia
+
 Inteligência artificial erra quando trabalha sozinha e sem conferência. Aqui ela não decide se acertou: os testes são escritos antes ou por outra inteligência, sem ver o código, e o computador dá o resultado usando o aplicativo de verdade.
 
 Gratuito e de código aberto, licença MIT.
+
+## O que ela cria
+
+- **Sites e aplicativos** que abrem no navegador e no celular, funcionam sem internet e podem ser instalados na tela inicial.
+- **Programas de terminal em Python**, quando você pedir.
+
+<!-- IMAGEM: demonstração de uso, 960 de largura, até 15 s. Quando criar: ![demo](demo.gif) -->
 
 ## Dois jeitos de usar
 
@@ -30,21 +41,6 @@ Leia https://github.com/gazzire/fusion/tree/main/muse/gift-fusion e salve a past
 Depois é só pedir: "Quero um app de lista de compras". Ela pergunta o que falta, mostra o resumo e espera o seu sim. Então constrói, prova e entrega o link.
 
 O link é público: qualquer pessoa com ele abre. Os dados que você digita no aplicativo ficam só no seu aparelho. Esse caminho é novo e depende do que a Meta permite na Muse.
-
-## O que ela cria
-
-- **Sites e aplicativos** que abrem no navegador e no celular, funcionam sem internet e podem ser instalados na tela inicial.
-- **Programas de terminal em Python**, quando você pedir.
-
-## Como funciona pelo GitHub e pelo terminal
-
-1. **Você descreve a ideia** em frases simples. Uma inteligência escreve a especificação e outra aponta o que faltou. Você vê o que ficou confirmado, inferido, pendente e em conflito, com até três perguntas. Nada é construído antes da sua aprovação.
-2. **Uma inteligência constrói.**
-3. **Outra, de outra família, escreve testes para quebrar**, só pela especificação, sem ver o código.
-4. **O computador testa de verdade.** Site e aplicativo são usados num navegador real, em tela de celular: preencher, tocar, fechar e abrir de novo, texto comprido, dados estragados. Se algo falha, volta para a construção, no máximo três vezes.
-5. **Você recebe** os arquivos, os testes e um relatório com o resultado e o consumo medido. E a Gift FUSION desliga.
-
-Ela só trabalha quando você dá o start ou responde na conversa que ela abriu. Nada roda por relógio.
 
 ## Como usar pelo GitHub, sem instalar nada
 
@@ -80,6 +76,29 @@ O comando `fusion` pergunta a ideia, mostra a especificação e espera o seu sim
 | `CLAUDE_CODE_OAUTH_TOKEN` | Anthropic, pela sua assinatura do Claude | comando `claude setup-token` |
 
 As chaves ficam no seu ambiente ou nos segredos do seu repositório, nunca no código. O código gerado roda sem acesso a elas. Os limites gratuitos são de cada provedor: quando um recusa, a Gift FUSION tenta o próximo; se ninguém responde, ela para e diz.
+
+## Arquitetura
+
+<!-- IMAGEM opcional da arquitetura, 1600 x 900, no lugar do desenho abaixo -->
+
+```mermaid
+flowchart LR
+  I[Sua ideia] --> E[Especificação]
+  E -->|você aprova| B[IA 1 constrói]
+  E --> T[IA 2 escreve testes, sem ver o código]
+  B --> P{Computador testa de verdade}
+  T --> P
+  P -->|falhou, até 3 vezes| B
+  P -->|passou| D[Arquivos, testes e relatório]
+```
+
+1. **Você descreve a ideia** em frases simples. Uma inteligência escreve a especificação e outra aponta o que faltou. Você vê o que ficou confirmado, inferido, pendente e em conflito, com até três perguntas. Nada é construído antes da sua aprovação.
+2. **Uma inteligência constrói.**
+3. **Outra, de outra família, escreve testes para quebrar**, só pela especificação, sem ver o código.
+4. **O computador testa de verdade.** Site e aplicativo são usados num navegador real, em tela de celular: preencher, tocar, fechar e abrir de novo, texto comprido, dados estragados. Se algo falha, volta para a construção, no máximo três vezes.
+5. **Você recebe** os arquivos, os testes e um relatório com o resultado e o consumo medido. E a Gift FUSION desliga.
+
+Ela só trabalha quando você dá o start ou responde na conversa que ela abriu. Nada roda por relógio.
 
 ## O que ela diz no fim
 
